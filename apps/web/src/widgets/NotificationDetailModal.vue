@@ -147,10 +147,17 @@ watch(
               class="font-medium"
             >
               {{ appNameFor(target.appId) }}
-              <span v-if="target.topic" class="font-mono ml-1">
+              <span
+                v-if="target.topic"
+                class="font-mono ml-1"
+                data-testid="detail-target-topic"
+                :data-topic="target.topic"
+              >
                 · Topic: {{ target.topic }}
               </span>
-              <span v-else class="ml-1 opacity-70">· All devices</span>
+              <span v-else class="ml-1 opacity-70" data-testid="detail-target-tokens">
+                · All devices
+              </span>
             </UBadge>
           </div>
         </div>

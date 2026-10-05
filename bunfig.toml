@@ -1,0 +1,9 @@
+# Bun configuration.
+#
+# e2e/ holds Playwright specs. They import from `@playwright/test` and must be
+# executed by `bun run e2e`, never by `bun test`, which would try to run them
+# with the wrong runner and fail with "Playwright Test did not expect
+# test.describe() to be called here". Ignore them here so a bare `bun test` is
+# safe regardless of which command a developer or CI reaches for.
+[test]
+pathIgnorePatterns = ["**/e2e/**"]

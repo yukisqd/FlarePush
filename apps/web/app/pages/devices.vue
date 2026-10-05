@@ -193,6 +193,7 @@ onMounted(async () => {
           value-key="id"
           label-key="name"
           placeholder="Select an application"
+          data-testid="devices-app-select"
           :search-input="false"
         />
       </div>

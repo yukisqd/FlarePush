@@ -106,6 +106,8 @@ const deselectAll = () => {
           <UCheckbox
             :model-value="modelValue.includes(app.id)"
             :disabled="!app.isActive || disabled"
+            :data-testid="`app-selector-${app.id}`"
+            :data-app-name="app.name"
             @update:model-value="app.isActive && toggleApp(app.id)"
           />
         </div>

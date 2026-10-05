@@ -159,6 +159,8 @@ const formatUtcDate = (dateStr: string) => {
             variant="subtle"
             size="sm"
             class="flex items-center gap-1.5 w-fit font-medium px-2.5 py-1"
+            data-testid="history-status-badge"
+            :data-status="row.original.status"
           >
             <UIcon :name="getStatusBadge(row.original.status).icon" class="w-3.5 h-3.5" />
             <span>{{ getStatusBadge(row.original.status).label }}</span>
@@ -178,11 +180,20 @@ const formatUtcDate = (dateStr: string) => {
             class="font-medium px-2 py-0.5"
             :title="app.topic ? `FCM topic: ${app.topic}` : 'All stored device tokens'"
           >
-            {{ app.name }}
-            <span v-if="app.topic" class="font-mono ml-1 opacity-80">
-              · {{ app.topic }}
+            <span data-testid="history-target-app" :data-app-id="app.id">
+              {{ app.name }}
+              <span
+                v-if="app.topic"
+                class="font-mono ml-1 opacity-80"
+                data-testid="history-target-topic"
+                :data-topic="app.topic"
+              >
+                · {{ app.topic }}
+              </span>
+              <span v-else class="ml-1 opacity-70" data-testid="history-target-tokens">
+                · All devices
+              </span>
             </span>
-            <span v-else class="ml-1 opacity-70">· All devices</span>
           </UBadge>
           <span v-if="!row.original.targetApps?.length" class="text-xs text-gray-400 font-mono">
             {{ row.original.targetAppIds?.length || 0 }} app(s)
@@ -216,7 +227,7 @@ const formatUtcDate = (dateStr: string) => {
           v-if="row.original.sendAt"
           class="text-[11px] font-mono text-primary-600 dark:text-primary-400 whitespace-nowrap block"
         >
-          ⏰ {{ formatUtcDate(row.original.sendAt) }}
+          <span data-testid="history-send-at">⏰ {{ formatUtcDate(row.original.sendAt) }}</span>
         </span>
       </template>
 
@@ -230,6 +241,8 @@ const formatUtcDate = (dateStr: string) => {
             variant="ghost"
             icon="i-heroicons-no-symbol"
             class="font-medium"
+            data-testid="history-cancel"
+            :data-notification-id="row.original.id"
             :loading="cancellingId === row.original.id"
             :disabled="loading"
             @click="emit('cancel', row.original)"

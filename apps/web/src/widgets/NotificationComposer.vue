@@ -337,6 +337,7 @@ const handleSubmit = () => {
                   class="shrink-0"
                   :disabled="loading"
                   :name="`target-mode-${appId}`"
+                  :data-testid="`composer-target-mode-${appId}`"
                   @update:model-value="setTargetMode(appId, $event as TargetMode)"
                 />
               </div>
@@ -352,6 +353,7 @@ const handleSubmit = () => {
                   placeholder="e.g. news.v2"
                   size="sm"
                   class="font-mono"
+                  :data-testid="`composer-topic-input-${appId}`"
                   :disabled="loading"
                   @update:model-value="targetTopics[appId] = $event; onTopicInput(appId)"
                 />
@@ -491,6 +493,7 @@ const handleSubmit = () => {
                 v-model="form.sendAt"
                 type="datetime-local"
                 size="md"
+                data-testid="composer-send-at"
                 :disabled="loading"
               />
             </UFormField>
@@ -567,6 +570,8 @@ const handleSubmit = () => {
             size="xl"
             icon="i-heroicons-paper-airplane"
             class="px-8 shadow-sm font-semibold"
+            data-testid="composer-submit"
+            :data-mode="form.sendAt ? 'schedule' : 'immediate'"
             :loading="loading"
             :disabled="!isValid"
           >

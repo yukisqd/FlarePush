@@ -38,7 +38,14 @@ export class UploadFailedError extends Error {
   }
 }
 
-function configFromEnv(): UploadConfig {
+/**
+ * Reads object-storage config from the environment.
+ *
+ * Exported so the health probe can report `s3: false` for unconfigured
+ * storage without duplicating the variable list. Throws UploadFailedError
+ * when anything required is missing.
+ */
+export function readUploadConfig(): UploadConfig {
   const endpoint = process.env.S3_ENDPOINT;
   const bucket = process.env.S3_BUCKET;
   const accessKeyId = process.env.S3_ACCESS_KEY;
@@ -110,7 +117,7 @@ export class UploadService {
       );
     }
 
-    const config = this.config ?? configFromEnv();
+    const config = this.config ?? readUploadConfig();
     const ext =
       IMAGE_EXT_BY_MIME[file.contentType as keyof typeof IMAGE_EXT_BY_MIME];
     const key = `notifications/${crypto.randomUUID()}.${ext}`;

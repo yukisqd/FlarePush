@@ -129,8 +129,20 @@ Phase	Outcome	Operator can…
 0 Setup	Empty running product shell	Log in to blank admin (no send yet)
 1 MVP send	Apps + Send + History (no image, devices optional)	Register 2 apps, send text to both, see log
 2 Rich + devices	Images + device list/register/delete	Send with image; inspect tokens
-3 Scale	Queue, templates, schedule, topics	Send to large lists / later / reuse copy
-4 Production	Deploy, monitoring, backups, extra admins	Use daily without engineering babysitting
+3 Scale (DONE)	Queue, templates, schedule, topics	Send to large lists / later / reuse copy
+4 Production	P4-A: health + e2e polish (in progress). P4-B: deploy, monitoring, backups, extra admins	Use daily without engineering babysitting
+
+Phase 3 outcome, for the record: an operator can reuse copy from a template,
+send now or schedule for a UTC time, cancel a schedule before it fires, and
+address each selected app either by all of its stored device tokens or by one
+FCM topic. Status vocabulary is `queued | scheduled | sent | partial | failed |
+cancelled` — `sent` is the all-success terminal state, not `completed`.
+
+Phase 4 P4-A adds operational confidence without new send features: a public
+`GET /api/v1/health` dependency probe (booleans only, `s3: false` does not
+impair sending) and a Playwright suite that proves what only a browser can see
+— UTC `sendAt` rendering, cancel, topic vs all-devices, and that raw device
+tokens never reach the DOM.
 MVP definition of done (product):
 An admin can add ≥2 real Firebase apps, send one notification to a subset of them, and see a history row with per-app result. Credentials never appear in the browser.
 

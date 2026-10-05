@@ -67,7 +67,7 @@ const formatDate = (dateStr: string) => {
       <template #maskedToken-cell="{ row }">
         <div class="py-1">
           <code class="px-2.5 py-1.5 rounded-md bg-gray-50 dark:bg-gray-800 text-xs font-mono text-gray-800 dark:text-gray-200 border border-gray-200/60 dark:border-gray-700/60 select-all">
-            {{ row.original.maskedToken }}
+            <span data-testid="device-token-cell">{{ row.original.maskedToken }}</span>
           </code>
         </div>
       </template>

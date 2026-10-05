@@ -9,6 +9,7 @@ import { deviceRoutes } from './routes/devices';
 import { notificationRoutes } from './routes/notifications';
 import { templateRoutes } from './routes/templates';
 import { uploadRoutes } from './routes/upload';
+import { healthService } from './services/health.service';
 import { startPushWorker } from './workers/push-worker';
 
 const port = Number(process.env.PORT) || 3001;
@@ -39,7 +40,9 @@ export const app = new Elysia()
   .use(authPlugin)
   .group('/api/v1', (app) =>
     app
-      .get('/health', () => ({ ok: true }))
+      // Public (JWT allowlist in plugins/auth.ts). Returns dependency booleans
+      // only — never hosts, buckets, connection strings or env values.
+      .get('/health', async () => healthService.check())
       .use(authRoutes)
       .use(appRoutes)
       .use(deviceRoutes)

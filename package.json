@@ -18,9 +18,12 @@
     "typecheck": "bun --filter '*' typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "bun test"
+    "test": "bun test apps packages",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install chromium"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@types/bun": "latest",
     "@types/node": "^20.14.0",
     "drizzle-kit": "^0.31.11",
