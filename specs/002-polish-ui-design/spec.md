@@ -1,7 +1,5 @@
 # Feature Specification: UI Design Polish & Typography Refinement
 
-**Feature Branch**: `002-polish-ui-design`
-
 **Created**: 2026-10-05
 
 **Status**: Ready for Planning

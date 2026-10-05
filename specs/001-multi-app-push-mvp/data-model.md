@@ -1,5 +1,10 @@
 # Data Model Specification: Multi-App Push Admin Panel (Phase 0 + Phase 1 MVP)
 
+&gt; **Status vocabulary (superseded):** Notification `status` is now  
+&gt; `queued | scheduled | sent | partial | failed | cancelled`.  
+&gt; There is no `completed`. See `specs/004-p3-templates-schedule-topics/`.  
+&gt; This file is an historical snapshot; do not “fix” the enum in place.
+
 ## Overview
 This document defines the relational database schema, entities, relationships, constraints, and validation rules for the Multi-App Firebase Push Admin Panel using **PostgreSQL 16+** and **Drizzle ORM**.
 

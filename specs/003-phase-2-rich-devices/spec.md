@@ -1,5 +1,13 @@
 # Feature Specification: Phase 2 Rich + Devices (Images, Device Management, Composer, History)
 
+&gt; **Status vocabulary (superseded):** Notification `status` is now
+
+&gt; `queued | scheduled | sent | partial | failed | cancelled`.
+
+&gt; There is no `completed`. See `specs/004-p3-templates-schedule-topics/`.
+
+&gt; This file is an historical snapshot; do not “fix” the enum in place.
+
 **Feature Branch**: `003-phase-2-rich-devices`
 
 **Created**: 2026-10-05

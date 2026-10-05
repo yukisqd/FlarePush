@@ -1,5 +1,10 @@
 # Quickstart & Validation Guide: Multi-App Push Admin Panel (Phase 0 + Phase 1 MVP)
 
+&gt; **Status vocabulary (superseded):** Notification `status` is now  
+&gt; `queued | scheduled | sent | partial | failed | cancelled`.  
+&gt; There is no `completed`. See `specs/004-p3-templates-schedule-topics/`.  
+&gt; This file is an historical snapshot; do not “fix” the enum in place.
+
 ## Purpose
 This guide defines the end-to-end setup and validation scenarios to prove that the Phase 0 and Phase 1 MVP features function properly across the multi-app registry, notification dispatch, history tracking, and admin authentication workflows.
 

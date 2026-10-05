@@ -2,6 +2,14 @@
 
 **Branch**: `003-phase-2-rich-devices` | **Spec**: [spec.md](./spec.md) | **Research**: [research.md](./research.md)
 
+&gt; **Status vocabulary (superseded):** Notification `status` is now
+
+&gt; `queued | scheduled | sent | partial | failed | cancelled`.
+
+&gt; There is no `completed`. See `specs/004-p3-templates-schedule-topics/`.
+
+&gt; This file is an historical snapshot; do not “fix” the enum in place.
+
 ## Principle: no new tables
 
 Phase 2 is a read/write enrichment of the 001 schema. `notifications.image_url`, `devices` UNIQUE(app,token), and `deliveries` diagnostics already exist in `drizzle/schema.ts` + migration `0000_icy_bedlam.sql`. Object bytes live in S3/MinIO, never in Postgres.
