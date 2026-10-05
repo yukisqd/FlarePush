@@ -92,6 +92,7 @@ export const RegisterDeviceRequestSchema = z.object({
   metadata: z.record(z.unknown()).optional().default({}),
 });
 export type RegisterDeviceRequest = z.infer<typeof RegisterDeviceRequestSchema>;
+export type RegisterDeviceInput = z.input<typeof RegisterDeviceRequestSchema>;
 
 export const DeviceResponseSchema = z.object({
   id: z.string().uuid(),

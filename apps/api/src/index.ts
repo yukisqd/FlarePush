@@ -5,6 +5,7 @@ import { errorHandlerPlugin } from './plugins/error-handler';
 import { authPlugin } from './plugins/auth';
 import { authRoutes } from './routes/auth';
 import { appRoutes } from './routes/apps';
+import { deviceRoutes } from './routes/devices';
 
 const port = Number(process.env.PORT) || 3001;
 
@@ -28,6 +29,7 @@ export const app = new Elysia()
       .get('/health', () => ({ ok: true }))
       .use(authRoutes)
       .use(appRoutes)
+      .use(deviceRoutes)
   )
   .listen(port);
 

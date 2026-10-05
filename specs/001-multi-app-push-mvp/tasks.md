@@ -92,16 +92,16 @@
 **Independent Test**: Register device tokens under an app, verify UNIQUE(firebase_app_id, token) constraint, view paginated devices with masked tokens, and delete a token.
 
 ### Tests for User Story 5 ⚠️
-- [ ] T038 [P] [US5] Write unit and integration tests for device token registration and pagination in apps/api/src/routes/devices.test.ts
+- [x] T038 [P] [US5] Write unit and integration tests for device token registration and pagination in apps/api/src/routes/devices.test.ts
 
 ### Implementation for User Story 5
-- [ ] T039 [US5] Define Drizzle devices table schema (id UUID PK, firebase_app_id UUID FK, token TEXT NOT NULL, platform VARCHAR(50) NOT NULL, last_seen TIMESTAMPTZ DEFAULT NOW(), metadata JSONB DEFAULT '{}', timestamps; UNIQUE(firebase_app_id, token)) in drizzle/schema/devices.ts
-- [ ] T040 [US5] Implement DeviceRepository for querying paginated tokens by app, upserting tokens, deleting tokens, and batch-pruning stale tokens in apps/api/src/repositories/device.repository.ts
-- [ ] T041 [US5] Implement DeviceService handling token validation, platform checks, and pruning in apps/api/src/services/device.service.ts
-- [ ] T042 [US5] Implement device routes (GET /api/v1/devices, POST /api/v1/devices, DELETE /api/v1/devices/:id) in apps/api/src/routes/devices.ts
-- [ ] T043 [P] [US5] Implement Device API client functions and token masking utility in apps/web/src/entities/device/api.ts
-- [ ] T044 [US5] Implement Device Table widget with app filter and pagination in apps/web/src/widgets/DeviceTable.vue
-- [ ] T045 [US5] Implement Devices management page in apps/web/pages/devices.vue
+- [x] T039 [US5] Define Drizzle devices table schema (id UUID PK, firebase_app_id UUID FK, token TEXT NOT NULL, platform VARCHAR(50) NOT NULL, last_seen TIMESTAMPTZ DEFAULT NOW(), metadata JSONB DEFAULT '{}', timestamps; UNIQUE(firebase_app_id, token)) in drizzle/schema/devices.ts
+- [x] T040 [US5] Implement DeviceRepository for querying paginated tokens by app, upserting tokens, deleting tokens, and batch-pruning stale tokens in apps/api/src/repositories/device.repository.ts
+- [x] T041 [US5] Implement DeviceService handling token validation, platform checks, and pruning in apps/api/src/services/device.service.ts
+- [x] T042 [US5] Implement device routes (GET /api/v1/devices, POST /api/v1/devices, DELETE /api/v1/devices/:id) in apps/api/src/routes/devices.ts
+- [x] T043 [P] [US5] Implement Device API client functions and token masking utility in apps/web/src/entities/device/api.ts
+- [x] T044 [US5] Implement Device Table widget with app filter and pagination in apps/web/src/widgets/DeviceTable.vue
+- [x] T045 [US5] Implement Devices management page in apps/web/pages/devices.vue
 
 **Checkpoint**: Device management is functional, establishing target token audiences for subsequent push testing.
 
