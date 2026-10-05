@@ -1,17 +1,17 @@
 # Graph Report - FlarePush  (2026-10-05)
 
 ## Corpus Check
-- 229 files · ~124,618 words
+- 240 files · ~143,058 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 13 file(s) not represented in the graph (top: (none) 11, .example 1, .lock 1)
+- Unclassified: 14 file(s) not represented in the graph (top: (none) 11, .example 1, .css 1)
 
 ## Summary
-- 2214 nodes · 2551 edges · 159 communities (148 shown, 11 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 17 edges (avg confidence: 0.81)
+- 2302 nodes · 2654 edges · 166 communities (155 shown, 11 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 19 edges (avg confidence: 0.83)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6db20b35`
+- Built from commit: `bccd6355`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -30,7 +30,7 @@
 - api/package.json
 - Data Fetching Best Practices
 - Deployment
-- appRepository
+- Customizing components
 - Config
 - Tasks: [FEATURE NAME]
 - OpenAPI Plugin
@@ -44,17 +44,17 @@
 - Drizzle ORM Schema Style Guide
 - app.service.ts
 - ElysiaJS: Routing, Handlers & Context
-- schemas.test.ts
-- Customizing components
+- schemas/index.ts
+- Design System
 - elysia
 - Nuxt Layers
-- notificationRepository
+- notification.service.ts
 - Conventions
 - push-worker.ts
 - Config
 - Unit Testing
 - CLI Commands
-- schemas/index.ts
+- auth.service.test.ts
 - Common field patterns
 - Model
 - AppModal.vue
@@ -66,7 +66,7 @@
 - Components
 - Execution Steps
 - Data Fetching
-- dependencies
+- Utilities
 - OpenTelemetry Plugin - SKILLS.md
 - Plugins
 - Validation Schema - SKILLS.md
@@ -136,7 +136,7 @@
 - Node.js Integration
 - Nuxt Integration
 - Prisma Integration
-- shared/src/index.ts
+- login.vue
 - nuxt/SKILL.md
 - speckit-clarify/SKILL.md
 - speckit-implement/SKILL.md
@@ -147,14 +147,15 @@
 - [AGENTS.md](http://AGENTS.md) — Firebase Push Admin Panel
 - Deno Integration
 - SvelteKit Integration
-- Parameters
 - Key components
+- Implementation Plan: UI Design Polish & Typography Refinement
 - speckit-constitution/SKILL.md
 - Overlays
 - apiFetch
 - Guard
 - Navigation
 - speckit-taskstoissues/SKILL.md
+- Building
 - [CHECKLIST TYPE] Checklist: [FEATURE NAME]
 - Bearer
 - Elysia Behavior Differences from TypeBox
@@ -166,6 +167,13 @@
 - Phase 4: User Story 2 - Firebase App Registry & Credential Management (Priority: P1)
 - Phase 6: User Story 3 - Multi-App Notification Composition & Fan-Out Dispatch (Priority: P1)
 - Phase 7: User Story 4 - Audit Trail & Delivery History (Priority: P2)
+- device.service.ts
+- Tasks: UI Design Polish & Typography Refinement
+- 1. Typography Integration Strategy: Geist & Geist Mono
+- 1. Design System Entities
+- Quickstart Validation Guide: UI Design Polish & Geist Typography
+- appRepository
+- Widget Styling Contract: UI Polish & Indentation Hierarchy
 
 ## God Nodes (most connected - your core abstractions)
 1. `elysia` - 23 edges
@@ -176,25 +184,25 @@
 6. `appRepository` - 15 edges
 7. `apiFetch()` - 15 edges
 8. `Data Fetching Best Practices` - 15 edges
-9. `Validation Schema - SKILLS.md` - 15 edges
-10. `Deployment` - 13 edges
+9. `drizzle-orm` - 15 edges
+10. `Validation Schema - SKILLS.md` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `6. `deliveries`` --references--> `error()`  [INFERRED]
   specs/001-multi-app-push-mvp/data-model.md → .agents/skills/elysiajs/examples/error.ts
+- `Constitution Check` --references--> `AppResponse`  [INFERRED]
+  specs/002-polish-ui-design/plan.md → packages/shared/src/schemas/index.ts
+- `Constitution Check` --references--> `CreateNotificationInput`  [INFERRED]
+  specs/002-polish-ui-design/plan.md → packages/shared/src/schemas/index.ts
 - `Deduplication` --references--> `seed()`  [INFERRED]
   .agents/skills/elysiajs/references/plugin.md → drizzle/seed.ts
 - `Rules` --references--> `error()`  [INFERRED]
   .agents/skills/nuxt-ui/references/guidelines/component-selection.md → .agents/skills/elysiajs/examples/error.ts
-- `Response` --references--> `error()`  [INFERRED]
-  .agents/skills/elysiajs/references/eden.md → .agents/skills/elysiajs/examples/error.ts
-- `Common Nitro Hooks` --references--> `error()`  [INFERRED]
-  .agents/skills/nuxt/references/advanced-hooks.md → .agents/skills/elysiajs/examples/error.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (159 total, 11 thin omitted)
+## Communities (166 total, 11 thin omitted)
 
 ### Community 0 - "devices.vue"
 Cohesion: 0.09
@@ -209,8 +217,8 @@ Cohesion: 0.04
 Nodes (46): 1.1 Installation, 1.2 Why Bun?, 1. Getting Started, 2.1 Create New Project, 2.2 package.json, 2.3 tsconfig.json (Bun-optimized), 2. Project Setup, 3.1 Installing Packages (+38 more)
 
 ### Community 3 - "api/src/index.ts"
-Cohesion: 0.07
-Nodes (26): db, pool, app, NewFirebaseApp, DeviceEntity, deviceRepository, FindDevicesFilter, DeliveryWithApp (+18 more)
+Cohesion: 0.11
+Nodes (24): db, pool, app, NewFirebaseApp, FindDevicesFilter, DeliveryEntity, DeliveryWithApp, TargetAppSummary (+16 more)
 
 ### Community 4 - "ElysiaJS Development Skill"
 Cohesion: 0.05
@@ -238,11 +246,11 @@ Nodes (9): actionLoadingId, apps, appToEdit, errorMessage, handleDelete(), handl
 
 ### Community 10 - "package.json"
 Cohesion: 0.06
-Nodes (33): devDependencies, drizzle-kit, drizzle-orm, eslint, postgres, prettier, @types/bun, @types/node (+25 more)
+Nodes (32): devDependencies, drizzle-kit, drizzle-orm, eslint, postgres, prettier, @types/bun, @types/node (+24 more)
 
 ### Community 11 - "api/package.json"
-Cohesion: 0.09
-Nodes (21): devDependencies, @types/bun, typescript, drizzle-orm, @flare/shared, postgres, @types/bun, typescript (+13 more)
+Cohesion: 0.06
+Nodes (33): dependencies, bullmq, drizzle-orm, elysia, @elysiajs/cors, @elysiajs/jwt, @elysiajs/swagger, firebase-admin (+25 more)
 
 ### Community 12 - "Data Fetching Best Practices"
 Cohesion: 0.06
@@ -251,6 +259,10 @@ Nodes (31): ❌ Avoid: Auto-generated Keys, Avoid Double Fetching, Avoid useAsyn
 ### Community 13 - "Deployment"
 Cohesion: 0.07
 Nodes (29): Basic Dockerfile, Best Practices, Build and Run, Cloudflare Workers, Cluster Mode (Multiple CPU Cores), Compile to Binary (Recommended), Compile to JavaScript, Custom Logging (+21 more)
+
+### Community 14 - "Customizing components"
+Cohesion: 0.18
+Nodes (11): `class` prop, Customizing components, Finding slot names, Global config, Global `defaultVariants`, Replace instead of merge, Theme component, `theme.prefix` (+3 more)
 
 ### Community 15 - "Config"
 Cohesion: 0.07
@@ -277,8 +289,8 @@ Cohesion: 0.08
 Nodes (25): add - Update Specific Properties, Basic Usage, Config, Cookie, Cookie Attributes, Cookie Rotation, Cookie Schema, Cookie Signature (+17 more)
 
 ### Community 21 - "auth.service.ts"
-Cohesion: 0.16
-Nodes (6): userRepository, authService, JwtSigner, mockJwt, LoginRequest, UserResponse
+Cohesion: 0.23
+Nodes (4): authService, JwtSigner, LoginRequest, UserResponse
 
 ### Community 22 - "Components Auto-imports"
 Cohesion: 0.08
@@ -289,7 +301,7 @@ Cohesion: 0.08
 Nodes (25): Alternatives Considered, Alternatives Considered, Alternatives Considered, Alternatives Considered, Alternatives Considered, Decision, Decision, Decision 1: Monorepo Architecture & Workspace Boundaries (+17 more)
 
 ### Community 24 - "send.vue"
-Cohesion: 0.18
+Cohesion: 0.17
 Nodes (5): apps, errorMessage, isLoadingApps, isSubmitting, successNotificationId
 
 ### Community 25 - "Drizzle ORM Schema Style Guide"
@@ -304,13 +316,13 @@ Nodes (7): FirebaseAppEntity, appService, deleteApp(), AppResponse, CreateAppInp
 Cohesion: 0.08
 Nodes (24): Affix (Bulk Remap), Assignment Patterns, Context Extension, Context Properties, Context Utilities, decorate() - Additional Context Props, derive() - Create from Existing (Transform Lifecycle), Dynamic Paths (+16 more)
 
-### Community 28 - "schemas.test.ts"
-Cohesion: 0.12
-Nodes (11): deviceRoutes, notificationRoutes, DEVICE_PLATFORMS, DevicePlatform, FCM_MULTICAST_LIMIT, NOTIFICATION_STATUSES, NotificationStatus, USER_ROLES (+3 more)
-
-### Community 29 - "Customizing components"
+### Community 28 - "schemas/index.ts"
 Cohesion: 0.08
-Nodes (24): Backgrounds, Black/white as primary, Borders, Breakpoints, `class` prop, Color shade overrides, CSS `@theme` customization, CSS variables (+16 more)
+Nodes (24): appRoutes, deviceRoutes, notificationRoutes, DEVICE_PLATFORMS, DevicePlatform, FCM_MULTICAST_LIMIT, NOTIFICATION_STATUSES, NotificationStatus (+16 more)
+
+### Community 29 - "Design System"
+Cohesion: 0.14
+Nodes (13): Backgrounds, Black/white as primary, Borders, Breakpoints, Color shade overrides, CSS `@theme` customization, CSS variables, Design System (+5 more)
 
 ### Community 30 - "elysia"
 Cohesion: 0.09
@@ -320,17 +332,17 @@ Nodes (10): app, app, loggerPlugin, app, prettyJson, myPlugin, app, app (+2 more
 Cohesion: 0.09
 Nodes (21): As npm Package, Auto-scanned Layers, Creating a Layer, Disable Layer Modules, Example: Theme Layer, From Git Repository, From Local Directory, From npm Package (+13 more)
 
-### Community 32 - "notificationRepository"
-Cohesion: 0.15
-Nodes (3): notificationRepository, notificationService, CreateNotificationRequest
+### Community 32 - "notification.service.ts"
+Cohesion: 0.12
+Nodes (6): NotificationEntity, notificationRepository, NotificationDetailResponse, notificationService, CreateNotificationRequest, NotificationResponse
 
 ### Community 33 - "Conventions"
 Cohesion: 0.09
 Nodes (22): Auto-registered modules, Color mode, Composables, Content module integration, Conventions, Custom locale from scratch, Default icon overrides, defineShortcuts (+14 more)
 
 ### Community 34 - "push-worker.ts"
-Cohesion: 0.14
-Nodes (13): DeliveryEntity, NotificationEntity, NotificationDetailResponse, MessagingGetter, PushJobPayload, pushWorkerProcessor, startPushWorker(), createRedisConnection() (+5 more)
+Cohesion: 0.19
+Nodes (9): MessagingGetter, PushJobPayload, pushWorkerProcessor, startPushWorker(), createRedisConnection(), getPushQueue(), getRedisUrl(), PUSH_QUEUE_NAME (+1 more)
 
 ### Community 35 - "Config"
 Cohesion: 0.10
@@ -341,12 +353,8 @@ Cohesion: 0.10
 Nodes (20): Auth Module, Auth Module Test, Basic Test, Basic Test Setup, Complete Example, Eden Tests, Eden Treaty Testing, GET Request (+12 more)
 
 ### Community 37 - "CLI Commands"
-Cohesion: 0.07
-Nodes (26): Add Module, After Cloning, Analyze Bundle, Build Module (for module authors), Building, Cleanup, CLI Commands, Common Workflows (+18 more)
-
-### Community 38 - "schemas/index.ts"
-Cohesion: 0.14
-Nodes (13): appRoutes, AppResponseSchema, CreateAppRequestSchema, CreateNotificationInput, DevicePlatformSchema, DeviceResponseSchema, NotificationResponseSchema, NotificationStatusSchema (+5 more)
+Cohesion: 0.12
+Nodes (15): Add Module, After Cloning, Build Module (for module authors), CLI Commands, Common Workflows, Create New Project, Development, Development (+7 more)
 
 ### Community 39 - "Common field patterns"
 Cohesion: 0.11
@@ -365,8 +373,8 @@ Cohesion: 0.11
 Nodes (17): App Hooks (Runtime), Build-time Hooks (Nuxt), Call Custom Hooks, Common App Hooks, Common Build Hooks, Custom Hooks, Define Custom Hook Types, Hook Examples (+9 more)
 
 ### Community 43 - "Key Directories"
-Cohesion: 0.17
-Nodes (12): `app/assets/` Directory, `app/components/`, `app/composables/`, `app/` Directory, `app/layouts/`, `app/middleware/`, `app/pages/`, `app/plugins/` (+4 more)
+Cohesion: 0.12
+Nodes (16): `app/assets/` Directory, `app/components/`, `app/composables/`, `app/` Directory, `app/layouts/`, `app/middleware/`, `app/pages/`, `app/plugins/` (+8 more)
 
 ### Community 44 - "Routing"
 Cohesion: 0.12
@@ -377,8 +385,8 @@ Cohesion: 0.12
 Nodes (16): Built-in Auto-imports, Composable Context Rules, Composables Auto-imports, Creating Composables, Custom Composables (`app/composables/`), Disabling Auto-imports, Explicit Imports, File Scanning Rules (+8 more)
 
 ### Community 46 - "firebase.service.ts"
-Cohesion: 0.19
-Nodes (4): FirebaseAppInitializer, firebaseService, ServiceAccountJson, firebase-admin
+Cohesion: 0.13
+Nodes (5): cryptoService, FirebaseAppInitializer, firebaseService, ServiceAccountJson, firebase-admin
 
 ### Community 47 - "Components"
 Cohesion: 0.12
@@ -392,9 +400,9 @@ Nodes (15): 1. Initialize Convergence Context, 2. Load Artifacts (Progressive Di
 Cohesion: 0.12
 Nodes (15): Caching, Computed URL, Custom Fetchers: createUseFetch / createUseAsyncData, Data Fetching, $fetch, Interceptors, Lazy Fetching, Multiple Requests (+7 more)
 
-### Community 50 - "dependencies"
-Cohesion: 0.17
-Nodes (12): dependencies, bullmq, drizzle-orm, elysia, @elysiajs/cors, @elysiajs/jwt, @elysiajs/swagger, firebase-admin (+4 more)
+### Community 50 - "Utilities"
+Cohesion: 0.29
+Nodes (7): Analyze Bundle, Cleanup, Info, Prepare (Type Generation), Type Check, Upgrade, Utilities
 
 ### Community 51 - "OpenTelemetry Plugin - SKILLS.md"
 Cohesion: 0.13
@@ -541,8 +549,8 @@ Cohesion: 0.20
 Nodes (9): allow, Allow Condition, Basic Usage, Config, enabled, Installation, Pattern, Server Timing Plugin (+1 more)
 
 ### Community 87 - "Eden Treaty"
-Cohesion: 0.20
-Nodes (9): Common Errors & Fixes, Eden Treaty, Installation, Monorepo Path Alias, Stream/SSE, Syntax Mapping, Utility Types, WebSocket (+1 more)
+Cohesion: 0.12
+Nodes (15): Common Errors & Fixes, Eden Treaty, Empty body with query/headers:, Fetch options:, File upload:, Installation, Monorepo Path Alias, No body (GET/HEAD): (+7 more)
 
 ### Community 88 - "Macro"
 Cohesion: 0.20
@@ -645,8 +653,8 @@ Cohesion: 0.25
 Nodes (7): Basic table, Data Tables, Tips, With async data (Nuxt), With pagination, With row selection, With search and filters (dashboard)
 
 ### Community 114 - "routes/auth.ts"
-Cohesion: 0.23
-Nodes (7): authPlugin, AuthUser, AppError, errorHandlerPlugin, authRoutes, LoginRequestSchema, @elysiajs/jwt
+Cohesion: 0.29
+Nodes (6): authPlugin, AuthUser, AppError, errorHandlerPlugin, authRoutes, @elysiajs/jwt
 
 ### Community 115 - "AppSelector.vue"
 Cohesion: 0.36
@@ -672,13 +680,13 @@ Nodes (6): Installation, Nuxt Integration, pnpm, Prefix, Setup, What It Is
 Cohesion: 0.29
 Nodes (6): Flow, Installation, Prisma Integration, Prisma Schema, Using Generated Models, What It Is
 
-### Community 121 - "shared/src/index.ts"
-Cohesion: 0.15
+### Community 121 - "login.vue"
+Cohesion: 0.13
 Nodes (12): colorMode, isDark, links, { user, logout, fetchProfile }, { login, isLoading, error }, onSubmit(), state, useAuth() (+4 more)
 
 ### Community 122 - "nuxt/SKILL.md"
-Cohesion: 0.17
-Nodes (9): Directory Structure, File Naming Conventions, Special Files, Standard Project Structure (Nuxt 4), Advanced, Best Practices, Core, Features (+1 more)
+Cohesion: 0.29
+Nodes (5): Advanced, Best Practices, Core, Features, Rendering
 
 ### Community 123 - "speckit-clarify/SKILL.md"
 Cohesion: 0.29
@@ -716,13 +724,13 @@ Nodes (5): Deno Integration, pnpm, Port Config, Setup, What It Is
 Cohesion: 0.33
 Nodes (5): pnpm, Prefix for Non-Root, Setup, SvelteKit Integration, What It Is
 
-### Community 132 - "Parameters"
-Cohesion: 0.33
-Nodes (6): Empty body with query/headers:, Fetch options:, File upload:, No body (GET/HEAD):, Parameters, With body (POST/PUT/PATCH/DELETE):
-
-### Community 133 - "Key components"
+### Community 132 - "Key components"
 Cohesion: 0.33
 Nodes (6): DashboardGroup, DashboardNavbar / DashboardToolbar, DashboardPanel, DashboardSidebar, Key components, UNavigationMenu in sidebar
+
+### Community 133 - "Implementation Plan: UI Design Polish & Typography Refinement"
+Cohesion: 0.07
+Nodes (26): CreateNotificationInput, Content Quality, Feature Readiness, Notes, Requirement Completeness, Specification Quality Checklist: UI Design Polish & Typography Refinement, Complexity Tracking, Constitution Check (+18 more)
 
 ### Community 134 - "speckit-constitution/SKILL.md"
 Cohesion: 0.33
@@ -747,6 +755,10 @@ Nodes (5): Breadcrumbs, Header with mobile menu, Navigation, Sidebar navigation 
 ### Community 139 - "speckit-taskstoissues/SKILL.md"
 Cohesion: 0.40
 Nodes (4): Outline, Post-Execution Checks, Pre-Execution Checks, User Input
+
+### Community 140 - "Building"
+Cohesion: 0.50
+Nodes (4): Building, Preview Production Build, Production Build, Static Generation
 
 ### Community 141 - "[CHECKLIST TYPE] Checklist: [FEATURE NAME]"
 Cohesion: 0.40
@@ -788,24 +800,48 @@ Nodes (3): Implementation for User Story 3, Phase 6: User Story 3 - Multi-App No
 Cohesion: 0.67
 Nodes (3): Implementation for User Story 4, Phase 7: User Story 4 - Audit Trail & Delivery History (Priority: P2), Tests for User Story 4 ⚠️
 
+### Community 159 - "device.service.ts"
+Cohesion: 0.17
+Nodes (5): DeviceEntity, deviceRepository, deviceService, DeviceResponse, RegisterDeviceInput
+
+### Community 160 - "Tasks: UI Design Polish & Typography Refinement"
+Cohesion: 0.12
+Nodes (16): Dependencies & Execution Order, Implementation for User Story 1, Implementation for User Story 2, Implementation for User Story 3, Implementation Strategy, Incremental Delivery, MVP First (User Story 1 Only), Parallel Opportunities (+8 more)
+
+### Community 161 - "1. Typography Integration Strategy: Geist & Geist Mono"
+Cohesion: 0.14
+Nodes (13): 1. Typography Integration Strategy: Geist & Geist Mono, 2. Indentation Hierarchy & Layout Spacing System, 3. Strict Nuxt UI & TailwindCSS Compliance (`AGENTS.md`), Decision, Decision, Decision, Findings & Evaluations, Indentation Architecture Model (+5 more)
+
+### Community 163 - "1. Design System Entities"
+Cohesion: 0.20
+Nodes (9): 1.1 Typography Tokens (`TypographyToken`), 1.2 Spacing & Indentation Scale (`SpacingScale`), 1.3 Nested Form Section Structure (`NestedFormLayout`), 1. Design System Entities, 2.1 NotificationComposer Layout, 2.2 AppSelector Layout, 2.3 Live Device Preview Card, 2. Component Layout Contracts (+1 more)
+
+### Community 164 - "Quickstart Validation Guide: UI Design Polish & Geist Typography"
+Cohesion: 0.22
+Nodes (8): Automated Checks, Prerequisites, Quickstart Validation Guide: UI Design Polish & Geist Typography, Scenario 1: Typography Inspection (Geist Sans & Geist Mono), Scenario 2: Indentation & Breathing Room in Notification Composer, Scenario 3: Responsive Breakpoints & Theme Toggle, Setup Commands, Validation Scenarios
+
+### Community 169 - "Widget Styling Contract: UI Polish & Indentation Hierarchy"
+Cohesion: 0.50
+Nodes (3): 1. Scope & Component Matrix, 2. Structural Indentation Rules, Widget Styling Contract: UI Polish & Indentation Hierarchy
+
 ## Knowledge Gaps
-- **1422 isolated node(s):** `{ user, logout, fetchProfile }`, `colorMode`, `isDark`, `links`, `apps` (+1417 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1566 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **1471 isolated node(s):** `apps`, `isLoading`, `actionLoadingId`, `isModalOpen`, `appToEdit` (+1466 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1619 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `error()` connect `error` to `Component Selection`, `Detailed Table Specifications`?**
-  _High betweenness centrality (0.153) - this node is a cross-community bridge._
-- **Why does `elysia` connect `elysia` to `api/src/index.ts`, `schemas/index.ts`, `api/package.json`, `routes/auth.ts`, `error`, `schemas.test.ts`?**
-  _High betweenness centrality (0.131) - this node is a cross-community bridge._
+  _High betweenness centrality (0.164) - this node is a cross-community bridge._
+- **Why does `elysia` connect `elysia` to `api/src/index.ts`, `api/package.json`, `routes/auth.ts`, `error`, `schemas/index.ts`?**
+  _High betweenness centrality (0.142) - this node is a cross-community bridge._
 - **Why does `Data Fetching` connect `Data Fetching` to `error`?**
   _High betweenness centrality (0.112) - this node is a cross-community bridge._
-- **What connects `{ user, logout, fetchProfile }`, `colorMode`, `isDark` to the rest of the system?**
-  _1422 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `apps`, `isLoading`, `actionLoadingId` to the rest of the system?**
+  _1471 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `devices.vue` be split into smaller, more focused modules?**
-  _Cohesion score 0.09486166007905138 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09057971014492754 - nodes in this community are weakly interconnected._
 - **Should `speckit-analyze/SKILL.md` be split into smaller, more focused modules?**
   _Cohesion score 0.07692307692307693 - nodes in this community are weakly interconnected._
 - **Should `⚡ Bun Development - Detailed Guide` be split into smaller, more focused modules?**
