@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FlarePushThemeTokens",
+  "type": "object",
+  "required": ["typography", "spacing", "indentation"],
+  "properties": {
+    "typography": {
+      "type": "object",
+      "required": ["sans", "mono"],
+      "properties": {
+        "sans": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["Geist", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"]
+        },
+        "mono": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["Geist Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"]
+        },
+        "weights": {
+          "type": "object",
+          "properties": {
+            "normal": { "type": "number", "default": 400 },
+            "medium": { "type": "number", "default": 500 },
+            "semibold": { "type": "number", "default": 600 },
+            "bold": { "type": "number", "default": 700 }
+          }
+        }
+      }
+    },
+    "spacing": {
+      "type": "object",
+      "properties": {
+        "pagePadding": { "type": "string", "default": "px-4 py-8 sm:px-6 sm:py-10 lg:px-8" },
+        "cardPadding": { "type": "string", "default": "p-6 sm:p-7" },
+        "groupGap": { "type": "string", "default": "space-y-6" },
+        "elementGap": { "type": "string", "default": "gap-3" }
+      }
+    },
+    "indentation": {
+      "type": "object",
+      "properties": {
+        "nestedSubpanel": {
+          "type": "object",
+          "properties": {
+            "padding": { "type": "string", "default": "p-4 sm:p-5" },
+            "borderLeft": { "type": "string", "default": "border-l-4 border-primary-500" },
+            "margin": { "type": "string", "default": "ml-3 sm:ml-4" },
+            "rounded": { "type": "string", "default": "rounded-r-xl" }
+          }
+        },
+        "nestedDataRow": {
+          "type": "object",
+          "properties": {
+            "padding": { "type": "string", "default": "p-3" },
+            "gap": { "type": "string", "default": "gap-3" },
+            "background": { "type": "string", "default": "bg-gray-50/80 dark:bg-gray-900/50" }
+          }
+        }
+      }
+    }
+  }
+}

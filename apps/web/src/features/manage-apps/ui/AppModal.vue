@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, watch, computed } from 'vue';
-import type { AppResponse, CreateAppRequest, UpdateAppRequest } from '@flare/shared';
+import type { AppResponse } from '@flare/shared';
 import { ServiceAccountJsonSchema } from '@flare/shared';
 
 const props = defineProps<{
@@ -110,8 +110,17 @@ const handleSubmit = async () => {
     emit('saved');
     handleClose();
   } catch (err: any) {
-    errorMessage.value =
-      err?.data?.error?.message || err?.message || 'Failed to save application';
+    const errorData = err?.data?.error;
+    let msg = errorData?.message || err?.message || 'Failed to save application';
+    if (errorData?.issues?.fieldErrors) {
+      const details = Object.entries(errorData.issues.fieldErrors)
+        .map(([field, errs]: [string, any]) => `${field}: ${errs.join(', ')}`)
+        .join('; ');
+      if (details) {
+        msg = `${msg}: ${details}`;
+      }
+    }
+    errorMessage.value = msg;
   } finally {
     isSubmitting.value = false;
   }
@@ -119,52 +128,42 @@ const handleSubmit = async () => {
 </script>
 
 <template>
-  <UModal :model-value="modelValue" @update:model-value="handleClose">
-    <UCard>
-      <template #header>
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-semibold leading-6 text-gray-900 dark:text-white">
-            {{ isEdit ? 'Edit Application' : 'Register Firebase Application' }}
-          </h3>
-          <UButton
-            color="gray"
-            variant="ghost"
-            icon="i-heroicons-x-mark-20-solid"
-            class="-my-1"
-            @click="handleClose"
-          />
-        </div>
-      </template>
-
-      <form @submit.prevent="handleSubmit" class="space-y-4">
+  <UModal
+    :open="modelValue"
+    :title="isEdit ? 'Edit Application' : 'Register Firebase Application'"
+    @update:open="(v: boolean) => (v ? emit('update:modelValue', true) : handleClose())"
+  >
+    <template #body>
+      <form @submit.prevent="handleSubmit" class="space-y-5">
         <div
           v-if="errorMessage"
-          class="p-3 text-sm text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-400 rounded-md border border-red-200 dark:border-red-900"
+          class="p-4 text-sm text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-400 rounded-xl border border-red-200 dark:border-red-900 font-medium"
         >
           {{ errorMessage }}
         </div>
 
-        <UFormGroup label="Application Name" name="name" required>
+        <UFormField label="Application Name" name="name" required>
           <UInput
             v-model="form.name"
             placeholder="e.g. My App Production"
+            size="md"
             :disabled="isSubmitting"
             required
           />
-        </UFormGroup>
+        </UFormField>
 
         <template v-if="!isEdit">
-          <UFormGroup
+          <UFormField
             label="Service Account Key JSON"
             name="serviceAccountJson"
             help="Upload the Google service account JSON key file or paste its contents."
             required
           >
-            <div class="mb-2">
+            <div class="mb-2.5">
               <input
                 type="file"
                 accept=".json,application/json"
-                class="block w-full text-xs text-gray-500 file:mr-4 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 dark:file:bg-primary-950 dark:file:text-primary-300 cursor-pointer"
+                class="block w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 dark:file:bg-primary-950 dark:file:text-primary-300 cursor-pointer transition-colors"
                 @change="handleFileUpload"
               />
             </div>
@@ -173,28 +172,28 @@ const handleSubmit = async () => {
               v-model="form.serviceAccountJson"
               :rows="6"
               placeholder='{ "type": "service_account", "project_id": "...", "private_key": "...", "client_email": "..." }'
-              font="mono"
+              class="font-mono text-xs"
               :disabled="isSubmitting"
               required
             />
-          </UFormGroup>
+          </UFormField>
 
           <div
             v-if="detectedProjectId"
-            class="text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800/50 p-2.5 rounded border border-gray-200 dark:border-gray-700"
+            class="text-xs text-gray-600 dark:text-gray-300 bg-gray-50/80 dark:bg-gray-800/50 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 flex items-center gap-2"
           >
-            Detected Project ID:
-            <span class="font-mono font-medium text-primary-600 dark:text-primary-400">
+            <span>Detected Project ID:</span>
+            <span class="font-mono font-bold text-primary-600 dark:text-primary-400">
               {{ detectedProjectId }}
             </span>
           </div>
         </template>
 
         <template v-else>
-          <div class="text-xs text-gray-500 dark:text-gray-400 space-y-1">
+          <div class="text-xs text-gray-500 dark:text-gray-400 space-y-1.5 p-3.5 rounded-xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
             <p>
               Project ID:
-              <span class="font-mono font-medium text-gray-700 dark:text-gray-300">
+              <span class="font-mono font-semibold text-gray-800 dark:text-gray-200">
                 {{ appToEdit?.firebaseProjectId }}
               </span>
             </p>
@@ -203,25 +202,27 @@ const handleSubmit = async () => {
             </p>
           </div>
         </template>
-
-        <div class="flex justify-end gap-2 pt-4">
-          <UButton
-            color="gray"
-            variant="ghost"
-            :disabled="isSubmitting"
-            @click="handleClose"
-          >
-            Cancel
-          </UButton>
-          <UButton
-            type="submit"
-            color="primary"
-            :loading="isSubmitting"
-          >
-            {{ isEdit ? 'Save Changes' : 'Register Project' }}
-          </UButton>
-        </div>
       </form>
-    </UCard>
+    </template>
+
+    <template #footer>
+      <div class="flex justify-end gap-2.5 w-full">
+        <UButton
+          color="neutral"
+          variant="ghost"
+          :disabled="isSubmitting"
+          @click="handleClose"
+        >
+          Cancel
+        </UButton>
+        <UButton
+          color="primary"
+          :loading="isSubmitting"
+          @click="handleSubmit"
+        >
+          {{ isEdit ? 'Save Changes' : 'Register Project' }}
+        </UButton>
+      </div>
+    </template>
   </UModal>
 </template>

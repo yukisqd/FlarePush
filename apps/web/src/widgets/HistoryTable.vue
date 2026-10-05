@@ -1,42 +1,71 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import type { TableColumn } from '@nuxt/ui';
+
+type HistoryRow = {
+  id: string;
+  title: string;
+  body: string;
+  status: string;
+  targetApps?: { id: string; name: string }[];
+  targetAppIds?: string[];
+  totalSuccess?: number;
+  totalFailure?: number;
+  createdAt: string;
+};
 
 const props = defineProps<{
-  notifications: any[];
+  notifications: HistoryRow[];
   loading?: boolean;
 }>();
 
 const emit = defineEmits<{
-  (e: 'view-detail', notification: any): void;
+  (e: 'view-detail', notification: HistoryRow): void;
 }>();
 
-const columns = [
-  { key: 'notification', label: 'Notification' },
-  { key: 'status', label: 'Status' },
-  { key: 'targets', label: 'Target Applications' },
-  { key: 'stats', label: 'Delivery Stats' },
-  { key: 'createdAt', label: 'Sent At' },
-  { key: 'actions', label: 'Actions' },
+const columns: TableColumn<HistoryRow>[] = [
+  {
+    accessorKey: 'title',
+    header: 'Notification',
+  },
+  {
+    accessorKey: 'status',
+    header: 'Status',
+  },
+  {
+    id: 'targets',
+    header: 'Target Applications',
+  },
+  {
+    id: 'stats',
+    header: 'Delivery Stats',
+  },
+  {
+    accessorKey: 'createdAt',
+    header: 'Sent At',
+  },
+  {
+    id: 'actions',
+  },
 ];
 
 const getStatusBadge = (
   status: string
 ): {
-  color: 'green' | 'amber' | 'red' | 'blue';
+  color: 'success' | 'warning' | 'error' | 'info';
   label: string;
   icon: string;
 } => {
   switch (status?.toLowerCase()) {
     case 'completed':
-      return { color: 'green', label: 'Completed', icon: 'i-heroicons-check-circle' };
+      return { color: 'success', label: 'Completed', icon: 'i-heroicons-check-circle' };
     case 'partial':
       // User non-negotiable: Partial success is a status, not a green check!
-      return { color: 'amber', label: 'Partial Success', icon: 'i-heroicons-exclamation-triangle' };
+      return { color: 'warning', label: 'Partial Success', icon: 'i-heroicons-exclamation-triangle' };
     case 'failed':
-      return { color: 'red', label: 'Failed', icon: 'i-heroicons-x-circle' };
+      return { color: 'error', label: 'Failed', icon: 'i-heroicons-x-circle' };
     case 'queued':
     default:
-      return { color: 'blue', label: 'Queued', icon: 'i-heroicons-clock' };
+      return { color: 'info', label: 'Queued', icon: 'i-heroicons-clock' };
   }
 };
 
@@ -55,91 +84,103 @@ const formatDate = (dateStr: string) => {
 </script>
 
 <template>
-  <div class="border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden bg-white dark:bg-gray-900">
+  <div class="border border-gray-200/80 dark:border-gray-800/80 rounded-2xl overflow-hidden bg-white dark:bg-gray-900 shadow-xs">
     <UTable
+      :data="notifications"
       :columns="columns"
-      :rows="notifications"
       :loading="loading"
-      :empty-state="{ icon: 'i-heroicons-paper-airplane', label: 'No notifications dispatched yet.' }"
     >
       <!-- Title & Body -->
-      <template #notification-data="{ row }">
-        <div class="max-w-xs sm:max-w-sm truncate">
-          <div class="font-semibold text-xs text-gray-900 dark:text-white truncate">
-            {{ row.title }}
+      <template #title-cell="{ row }">
+        <div class="space-y-1 pr-6 max-w-sm py-1">
+          <div class="font-semibold text-sm text-gray-900 dark:text-white leading-snug truncate">
+            {{ row.original.title }}
           </div>
-          <div class="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-            {{ row.body }}
+          <div class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-2">
+            {{ row.original.body }}
           </div>
         </div>
       </template>
 
       <!-- Status Badge -->
-      <template #status-data="{ row }">
-        <UBadge
-          :color="getStatusBadge(row.status).color"
-          variant="subtle"
-          size="xs"
-          class="flex items-center gap-1 w-fit"
-        >
-          <UIcon :name="getStatusBadge(row.status).icon" class="w-3.5 h-3.5" />
-          <span>{{ getStatusBadge(row.status).label }}</span>
-        </UBadge>
+      <template #status-cell="{ row }">
+        <div class="py-1">
+          <UBadge
+            :color="getStatusBadge(row.original.status).color"
+            variant="subtle"
+            size="sm"
+            class="flex items-center gap-1.5 w-fit font-medium px-2.5 py-1"
+          >
+            <UIcon :name="getStatusBadge(row.original.status).icon" class="w-3.5 h-3.5" />
+            <span>{{ getStatusBadge(row.original.status).label }}</span>
+          </UBadge>
+        </div>
       </template>
 
       <!-- Target Apps -->
-      <template #targets-data="{ row }">
-        <div class="flex flex-wrap gap-1 max-w-xs">
+      <template #targets-cell="{ row }">
+        <div class="flex flex-wrap items-center gap-1.5 py-1 max-w-xs">
           <UBadge
-            v-for="app in (row.targetApps || [])"
+            v-for="app in (row.original.targetApps || [])"
             :key="app.id"
-            color="gray"
+            color="neutral"
             variant="soft"
             size="xs"
+            class="font-medium px-2 py-0.5"
           >
             {{ app.name }}
           </UBadge>
-          <span v-if="!row.targetApps?.length" class="text-xs text-gray-400">
-            {{ row.targetAppIds?.length || 0 }} app(s)
+          <span v-if="!row.original.targetApps?.length" class="text-xs text-gray-400 font-mono">
+            {{ row.original.targetAppIds?.length || 0 }} app(s)
           </span>
         </div>
       </template>
 
       <!-- Delivery Stats -->
-      <template #stats-data="{ row }">
-        <div class="flex items-center gap-2 text-xs">
-          <span class="inline-flex items-center gap-1 text-green-600 dark:text-green-400 font-medium">
+      <template #stats-cell="{ row }">
+        <div class="flex items-center gap-3 text-xs font-mono py-1">
+          <span class="inline-flex items-center gap-1.5 text-green-600 dark:text-green-400 font-semibold bg-green-50/70 dark:bg-green-950/40 px-2 py-1 rounded-md">
             <UIcon name="i-heroicons-arrow-up-right" class="w-3.5 h-3.5" />
-            {{ row.totalSuccess || 0 }}
+            {{ row.original.totalSuccess || 0 }}
           </span>
           <span
-            v-if="row.totalFailure > 0"
-            class="inline-flex items-center gap-1 text-red-500 font-medium"
+            v-if="(row.original.totalFailure || 0) > 0"
+            class="inline-flex items-center gap-1.5 text-red-500 font-semibold bg-red-50/70 dark:bg-red-950/40 px-2 py-1 rounded-md"
           >
             <UIcon name="i-heroicons-arrow-down-right" class="w-3.5 h-3.5" />
-            {{ row.totalFailure }}
+            {{ row.original.totalFailure }}
           </span>
         </div>
       </template>
 
       <!-- Created At -->
-      <template #createdAt-data="{ row }">
-        <span class="text-xs text-gray-500 dark:text-gray-400">
-          {{ formatDate(row.createdAt) }}
+      <template #createdAt-cell="{ row }">
+        <span class="text-xs font-mono text-gray-500 dark:text-gray-400 whitespace-nowrap block py-1">
+          {{ formatDate(row.original.createdAt) }}
         </span>
       </template>
 
       <!-- Actions -->
-      <template #actions-data="{ row }">
-        <UButton
-          size="xs"
-          color="gray"
-          variant="ghost"
-          icon="i-heroicons-chart-bar"
-          @click="emit('view-detail', row)"
-        >
-          Details
-        </UButton>
+      <template #actions-cell="{ row }">
+        <div class="flex justify-end py-1">
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-heroicons-chart-bar"
+            class="font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
+            @click="emit('view-detail', row.original)"
+          >
+            Details
+          </UButton>
+        </div>
+      </template>
+
+      <template #empty>
+        <div class="flex flex-col items-center justify-center gap-2 py-10 text-sm text-gray-500 dark:text-gray-400">
+          <UIcon name="i-heroicons-paper-airplane" class="w-6 h-6" />
+          <span>No notifications dispatched yet.</span>
+        </div>
       </template>
     </UTable>
   </div>

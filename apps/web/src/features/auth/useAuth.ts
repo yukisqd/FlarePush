@@ -19,7 +19,7 @@ export function useAuth() {
     error.value = null;
 
     try {
-      const res = await apiFetch<{ token: string; user: UserResponse }>('/auth/login', {
+      const res = await apiFetch<{ token: string; user: UserResponse }>('/api/v1/auth/login', {
         method: 'POST',
         body: credentials,
       });
@@ -45,7 +45,7 @@ export function useAuth() {
     }
 
     try {
-      const res = await apiFetch<{ user: UserResponse }>('/auth/me');
+      const res = await apiFetch<{ user: UserResponse }>('/api/v1/auth/me');
       user.value = res.user;
       return res.user;
     } catch (err) {
@@ -57,7 +57,7 @@ export function useAuth() {
 
   async function logout() {
     try {
-      await apiFetch('/auth/logout', { method: 'POST' });
+      await apiFetch('/api/v1/auth/logout', { method: 'POST' });
     } catch {
       // Ignore logout errors
     } finally {

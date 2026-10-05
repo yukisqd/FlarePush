@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui';
 import type { DeviceResponse } from '@flare/shared';
 
 const props = defineProps<{
@@ -10,23 +11,34 @@ const emit = defineEmits<{
   (e: 'delete', device: DeviceResponse): void;
 }>();
 
-const columns = [
-  { key: 'maskedToken', label: 'Device Token (Masked)' },
-  { key: 'platform', label: 'Platform' },
-  { key: 'lastSeen', label: 'Last Seen' },
-  { key: 'actions', label: 'Actions' },
+const columns: TableColumn<DeviceResponse>[] = [
+  {
+    accessorKey: 'maskedToken',
+    header: 'Device Token (Masked)',
+  },
+  {
+    accessorKey: 'platform',
+    header: 'Platform',
+  },
+  {
+    accessorKey: 'lastSeen',
+    header: 'Last Seen',
+  },
+  {
+    id: 'actions',
+  },
 ];
 
-const getPlatformBadgeColor = (platform: string) => {
+const getPlatformBadgeColor = (platform: string): 'success' | 'info' | 'warning' | 'neutral' => {
   switch (platform.toLowerCase()) {
     case 'android':
-      return 'green';
+      return 'success';
     case 'ios':
-      return 'blue';
+      return 'info';
     case 'web':
-      return 'orange';
+      return 'warning';
     default:
-      return 'gray';
+      return 'neutral';
   }
 };
 
@@ -46,46 +58,59 @@ const formatDate = (dateStr: string) => {
 </script>
 
 <template>
-  <div class="border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden bg-white dark:bg-gray-900">
+  <div class="border border-gray-200/80 dark:border-gray-800/80 rounded-2xl overflow-hidden bg-white dark:bg-gray-900 shadow-xs">
     <UTable
+      :data="devices"
       :columns="columns"
-      :rows="devices"
       :loading="loading"
-      :empty-state="{ icon: 'i-heroicons-device-phone-mobile', label: 'No devices registered for this application.' }"
     >
-      <template #maskedToken-data="{ row }">
-        <code class="px-2 py-1 rounded bg-gray-100 dark:bg-gray-800 text-xs font-mono text-gray-800 dark:text-gray-200">
-          {{ row.maskedToken }}
-        </code>
+      <template #maskedToken-cell="{ row }">
+        <div class="py-1">
+          <code class="px-2.5 py-1.5 rounded-md bg-gray-50 dark:bg-gray-800 text-xs font-mono text-gray-800 dark:text-gray-200 border border-gray-200/60 dark:border-gray-700/60 select-all">
+            {{ row.original.maskedToken }}
+          </code>
+        </div>
       </template>
 
-      <template #platform-data="{ row }">
-        <UBadge
-          :color="getPlatformBadgeColor(row.platform)"
-          variant="subtle"
-          size="xs"
-          class="capitalize"
-        >
-          {{ row.platform }}
-        </UBadge>
+      <template #platform-cell="{ row }">
+        <div class="py-1">
+          <UBadge
+            :color="getPlatformBadgeColor(row.original.platform)"
+            variant="subtle"
+            size="sm"
+            class="capitalize font-medium px-2.5 py-1"
+          >
+            {{ row.original.platform }}
+          </UBadge>
+        </div>
       </template>
 
-      <template #lastSeen-data="{ row }">
-        <span class="text-xs text-gray-500 dark:text-gray-400">
-          {{ formatDate(row.lastSeen) }}
+      <template #lastSeen-cell="{ row }">
+        <span class="text-xs font-mono text-gray-500 dark:text-gray-400 whitespace-nowrap block py-1">
+          {{ formatDate(row.original.lastSeen) }}
         </span>
       </template>
 
-      <template #actions-data="{ row }">
-        <UButton
-          size="xs"
-          color="red"
-          variant="ghost"
-          icon="i-heroicons-trash"
-          @click="emit('delete', row)"
-        >
-          Delete
-        </UButton>
+      <template #actions-cell="{ row }">
+        <div class="flex justify-end py-1">
+          <UButton
+            size="xs"
+            color="error"
+            variant="ghost"
+            icon="i-heroicons-trash"
+            class="hover:bg-red-50 dark:hover:bg-red-950/40"
+            @click="emit('delete', row.original)"
+          >
+            Delete
+          </UButton>
+        </div>
+      </template>
+
+      <template #empty>
+        <div class="flex flex-col items-center justify-center gap-2 py-10 text-sm text-gray-500 dark:text-gray-400">
+          <UIcon name="i-heroicons-device-phone-mobile" class="w-6 h-6" />
+          <span>No devices registered for this application.</span>
+        </div>
       </template>
     </UTable>
   </div>
