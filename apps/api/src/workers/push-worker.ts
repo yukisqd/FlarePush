@@ -1,0 +1,174 @@
+import { Worker, type Job } from 'bullmq';
+import { getMessaging } from 'firebase-admin/messaging';
+import type { App } from 'firebase-admin/app';
+import { PUSH_QUEUE_NAME, createRedisConnection } from './queue';
+import { deviceRepository, DeviceRepository } from '../repositories/device.repository';
+import { notificationRepository, NotificationRepository } from '../repositories/notification.repository';
+import { firebaseService, FirebaseService } from '../services/firebase.service';
+import { buildFcmMulticastPayload, FCM_MULTICAST_LIMIT } from '@flare/shared';
+
+export interface PushJobPayload {
+  notificationId: string;
+  appId: string;
+  title: string;
+  body: string;
+  imageUrl?: string | null;
+  data?: Record<string, string>;
+}
+
+export type MessagingGetter = (app: App) => {
+  sendEachForMulticast: (message: any) => Promise<{
+    successCount: number;
+    failureCount: number;
+    responses: Array<{
+      success: boolean;
+      messageId?: string;
+      error?: { code?: string; message?: string };
+    }>;
+  }>;
+};
+
+export class PushWorkerProcessor {
+  constructor(
+    private deviceRepo: DeviceRepository = deviceRepository,
+    private notificationRepo: NotificationRepository = notificationRepository,
+    private firebase: FirebaseService = firebaseService,
+    private getMessagingClient: MessagingGetter = (app) => getMessaging(app) as any
+  ) {}
+
+  async processPushJob(payload: PushJobPayload): Promise<{
+    successCount: number;
+    failureCount: number;
+    prunedTokensCount: number;
+  }> {
+    const tokens = await this.deviceRepo.findTokensByAppId(payload.appId);
+
+    // If no tokens registered for this application
+    if (tokens.length === 0) {
+      await this.notificationRepo.recordDelivery({
+        notificationId: payload.notificationId,
+        firebaseAppId: payload.appId,
+        successCount: 0,
+        failureCount: 0,
+        error: { message: 'No registered device tokens for application' },
+      });
+
+      await this.checkAndUpdateOverallStatus(payload.notificationId);
+      return { successCount: 0, failureCount: 0, prunedTokensCount: 0 };
+    }
+
+    const appClient = await this.firebase.getAppClient(payload.appId);
+    const messaging = this.getMessagingClient(appClient);
+
+    let totalSuccess = 0;
+    let totalFailure = 0;
+    let totalPruned = 0;
+    const failures: Array<{ token: string; code?: string; message?: string }> = [];
+
+    // Chunk tokens in batches of <= 500 per FCM limits
+    for (let i = 0; i < tokens.length; i += FCM_MULTICAST_LIMIT) {
+      const chunk = tokens.slice(i, i + FCM_MULTICAST_LIMIT);
+      const multicastMessage = buildFcmMulticastPayload({
+        tokens: chunk,
+        title: payload.title,
+        body: payload.body,
+        imageUrl: payload.imageUrl,
+        data: payload.data,
+      });
+
+      const response = await messaging.sendEachForMulticast(multicastMessage);
+      totalSuccess += response.successCount;
+      totalFailure += response.failureCount;
+
+      const staleTokensInChunk: string[] = [];
+      response.responses.forEach((resp, idx) => {
+        if (!resp.success) {
+          const code = resp.error?.code;
+          const msg = resp.error?.message;
+          failures.push({
+            token: chunk[idx],
+            code,
+            message: msg,
+          });
+
+          // Identify invalid or unregistered device tokens for pruning
+          if (
+            code === 'messaging/invalid-registration-token' ||
+            code === 'messaging/registration-token-not-registered'
+          ) {
+            staleTokensInChunk.push(chunk[idx]);
+          }
+        }
+      });
+
+      // Prune stale tokens from database
+      if (staleTokensInChunk.length > 0) {
+        const deletedCount = await this.deviceRepo.deleteByTokens(
+          payload.appId,
+          staleTokensInChunk
+        );
+        totalPruned += deletedCount;
+      }
+    }
+
+    // Write deliveries row
+    await this.notificationRepo.recordDelivery({
+      notificationId: payload.notificationId,
+      firebaseAppId: payload.appId,
+      successCount: totalSuccess,
+      failureCount: totalFailure,
+      error: failures.length > 0 ? failures.slice(0, 50) : null,
+    });
+
+    await this.checkAndUpdateOverallStatus(payload.notificationId);
+
+    return {
+      successCount: totalSuccess,
+      failureCount: totalFailure,
+      prunedTokensCount: totalPruned,
+    };
+  }
+
+  private async checkAndUpdateOverallStatus(notificationId: string): Promise<void> {
+    const summary = await this.notificationRepo.getDeliverySummary(notificationId);
+    if (summary.deliveryCount >= summary.targetCount && summary.targetCount > 0) {
+      let finalStatus = 'completed';
+      if (summary.totalFailure > 0 && summary.totalSuccess === 0) {
+        finalStatus = 'failed';
+      } else if (summary.totalFailure > 0 && summary.totalSuccess > 0) {
+        finalStatus = 'completed';
+      }
+      await this.notificationRepo.updateStatus(notificationId, finalStatus);
+    }
+  }
+}
+
+export const pushWorkerProcessor = new PushWorkerProcessor();
+
+let workerInstance: Worker | null = null;
+
+export function startPushWorker(): Worker {
+  if (!workerInstance) {
+    const connection = createRedisConnection();
+    workerInstance = new Worker<PushJobPayload>(
+      PUSH_QUEUE_NAME,
+      async (job: Job<PushJobPayload>) => {
+        return await pushWorkerProcessor.processPushJob(job.data);
+      },
+      {
+        connection,
+        concurrency: 5,
+      }
+    );
+
+    workerInstance.on('completed', (job) => {
+      console.log(`[PushWorker] Job ${job.id} completed for app ${job.data.appId}`);
+    });
+
+    workerInstance.on('failed', (job, err) => {
+      console.error(`[PushWorker] Job ${job?.id} failed:`, err);
+    });
+  }
+
+  return workerInstance;
+}

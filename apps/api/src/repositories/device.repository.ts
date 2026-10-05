@@ -1,4 +1,4 @@
-import { eq, and, sql, desc, count } from 'drizzle-orm';
+import { eq, and, sql, desc, count, inArray } from 'drizzle-orm';
 import { db } from '../db';
 import { devices } from '../../../../drizzle/schema';
 import type { InferSelectModel } from 'drizzle-orm';
@@ -112,6 +112,17 @@ export class DeviceRepository {
       .where(eq(devices.firebaseAppId, appId));
 
     return rows.map((r) => r.token);
+  }
+
+  async deleteByTokens(appId: string, tokens: string[]): Promise<number> {
+    if (tokens.length === 0) return 0;
+
+    const result = await db
+      .delete(devices)
+      .where(and(eq(devices.firebaseAppId, appId), inArray(devices.token, tokens)))
+      .returning({ id: devices.id });
+
+    return result.length;
   }
 }
 

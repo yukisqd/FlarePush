@@ -6,8 +6,19 @@ import { authPlugin } from './plugins/auth';
 import { authRoutes } from './routes/auth';
 import { appRoutes } from './routes/apps';
 import { deviceRoutes } from './routes/devices';
+import { notificationRoutes } from './routes/notifications';
+import { startPushWorker } from './workers/push-worker';
 
 const port = Number(process.env.PORT) || 3001;
+
+const isTest =
+  process.env.NODE_ENV === 'test' ||
+  process.argv.some((arg) => arg.includes('test'));
+
+// Start BullMQ push worker when running server daemon
+if (!isTest) {
+  startPushWorker();
+}
 
 export const app = new Elysia()
   .use(cors())
@@ -30,6 +41,7 @@ export const app = new Elysia()
       .use(authRoutes)
       .use(appRoutes)
       .use(deviceRoutes)
+      .use(notificationRoutes)
   )
   .listen(port);
 

@@ -114,21 +114,21 @@
 **Independent Test**: Select 2 registered apps with device tokens, submit a notification with title/body/data, verify immediate non-blocking 202 response, verify BullMQ worker triggers multicast send per app with mocked Firebase, and verify delivery log is created.
 
 ### Tests for User Story 3 ⚠️
-- [ ] T046 [P] [US3] Write unit tests for FCM payload builder utility in packages/shared/src/payload/builder.test.ts
-- [ ] T047 [P] [US3] Write unit tests for BullMQ push worker chunking and stale token pruning logic in apps/api/src/workers/push-worker.test.ts
-- [ ] T048 [P] [US3] Write integration test for dispatching notification to multiple apps in apps/api/src/routes/notifications.test.ts
+- [x] T046 [P] [US3] Write unit tests for FCM payload builder utility in packages/shared/src/payload/builder.test.ts
+- [x] T047 [P] [US3] Write unit tests for BullMQ push worker chunking and stale token pruning logic in apps/api/src/workers/push-worker.test.ts
+- [x] T048 [P] [US3] Write integration test for dispatching notification to multiple apps in apps/api/src/routes/notifications.test.ts
 
 ### Implementation for User Story 3
-- [ ] T049 [US3] Define Drizzle schemas for notifications (id UUID PK, title VARCHAR(255) NOT NULL, body TEXT NOT NULL, image_url TEXT NULLABLE, data JSONB DEFAULT '{}', status VARCHAR(50) DEFAULT 'queued', created_by UUID FK, timestamps) and notification_targets in drizzle/schema/notifications.ts
-- [ ] T050 [US3] Define Drizzle deliveries table schema (id UUID PK, notification_id UUID FK, firebase_app_id UUID FK, success_count INT DEFAULT 0, failure_count INT DEFAULT 0, error JSONB NULLABLE, timestamps) in drizzle/schema/deliveries.ts
-- [ ] T051 [US3] Implement NotificationRepository for creating notification records, linking target apps, and updating status in apps/api/src/repositories/notification.repository.ts
-- [ ] T052 [US3] Implement FCM message payload builder function in packages/shared/src/payload/builder.ts
-- [ ] T053 [US3] Implement NotificationService for validating targets, inserting records, and enqueueing BullMQ jobs per app in apps/api/src/services/notification.service.ts
-- [ ] T054 [US3] Implement BullMQ push worker processing jobs: batches tokens <= 500, calls sendEachForMulticast, auto-prunes invalid tokens, and records delivery stats in apps/api/src/workers/push-worker.ts
-- [ ] T055 [US3] Implement notification creation endpoint (POST /api/v1/notifications) returning 202 Accepted in apps/api/src/routes/notifications.ts
-- [ ] T056 [P] [US3] Implement App multi-select widget with active-state badges in apps/web/src/widgets/AppSelector.vue
-- [ ] T057 [US3] Implement Notification Composer widget with title, body, key-value data fields, and target selection in apps/web/src/widgets/NotificationComposer.vue
-- [ ] T058 [US3] Implement Send Notification page in apps/web/pages/notifications/send.vue
+- [x] T049 [US3] Define Drizzle schemas for notifications (id UUID PK, title VARCHAR(255) NOT NULL, body TEXT NOT NULL, image_url TEXT NULLABLE, data JSONB DEFAULT '{}', status VARCHAR(50) DEFAULT 'queued', created_by UUID FK, timestamps) and notification_targets in drizzle/schema/notifications.ts
+- [x] T050 [US3] Define Drizzle deliveries table schema (id UUID PK, notification_id UUID FK, firebase_app_id UUID FK, success_count INT DEFAULT 0, failure_count INT DEFAULT 0, error JSONB NULLABLE, timestamps) in drizzle/schema/deliveries.ts
+- [x] T051 [US3] Implement NotificationRepository for creating notification records, linking target apps, and updating status in apps/api/src/repositories/notification.repository.ts
+- [x] T052 [US3] Implement FCM message payload builder function in packages/shared/src/payload/builder.ts
+- [x] T053 [US3] Implement NotificationService for validating targets, inserting records, and enqueueing BullMQ jobs per app in apps/api/src/services/notification.service.ts
+- [x] T054 [US3] Implement BullMQ push worker processing jobs: batches tokens <= 500, calls sendEachForMulticast, auto-prunes invalid tokens, and records delivery stats in apps/api/src/workers/push-worker.ts
+- [x] T055 [US3] Implement notification creation endpoint (POST /api/v1/notifications) returning 202 Accepted in apps/api/src/routes/notifications.ts
+- [x] T056 [P] [US3] Implement App multi-select widget with active-state badges in apps/web/src/widgets/AppSelector.vue
+- [x] T057 [US3] Implement Notification Composer widget with title, body, key-value data fields, and target selection in apps/web/src/widgets/NotificationComposer.vue
+- [x] T058 [US3] Implement Send Notification page in apps/web/pages/notifications/send.vue
 
 **Checkpoint**: Core push sending workflow complete: Single notification can fan-out to 1..N Firebase projects asynchronously.
 

@@ -109,15 +109,18 @@ export const NotificationStatusSchema = z.enum(NOTIFICATION_STATUSES);
 export const CreateNotificationRequestSchema = z.object({
   title: z.string().min(1, 'Title is required').max(255),
   body: z.string().min(1, 'Body is required').max(4096),
+  imageUrl: z.string().url('Must be a valid URL').optional().nullable().or(z.literal('')),
   data: z.record(z.string()).optional().default({}),
   appIds: z.array(z.string().uuid()).min(1, 'At least one target app must be selected'),
 });
 export type CreateNotificationRequest = z.infer<typeof CreateNotificationRequestSchema>;
+export type CreateNotificationInput = z.input<typeof CreateNotificationRequestSchema>;
 
 export const NotificationResponseSchema = z.object({
   id: z.string().uuid(),
   title: z.string(),
   body: z.string(),
+  imageUrl: z.string().nullable().optional(),
   status: NotificationStatusSchema,
   data: z.record(z.string()),
   targetAppIds: z.array(z.string().uuid()),
