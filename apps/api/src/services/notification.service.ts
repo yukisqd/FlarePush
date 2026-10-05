@@ -93,7 +93,7 @@ export class NotificationService {
     };
   }
 
-  async getNotificationDetail(id: string): Promise<NotificationDetailResponse | null> {
+  async getNotificationDetail(id: string): Promise<any | null> {
     const item = await this.notificationRepo.findById(id);
     if (!item) return null;
 
@@ -105,10 +105,13 @@ export class NotificationService {
       data: item.data as Record<string, string>,
       status: item.status,
       targetAppIds: item.targetAppIds,
+      targetApps: item.targetApps,
       createdAt: item.createdAt.toISOString(),
       deliveries: item.deliveries.map((d) => ({
         id: d.id,
         appId: d.firebaseAppId,
+        appName: d.appName,
+        firebaseProjectId: d.firebaseProjectId,
         successCount: d.successCount,
         failureCount: d.failureCount,
         error: d.error,
@@ -131,6 +134,7 @@ export class NotificationService {
         status: n.status,
         data: n.data,
         targetAppIds: n.targetAppIds,
+        targetApps: n.targetApps,
         createdAt: n.createdAt.toISOString(),
         deliveriesCount: n.deliveries.length,
         totalSuccess: n.deliveries.reduce((sum, d) => sum + d.successCount, 0),

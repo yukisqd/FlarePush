@@ -14,10 +14,13 @@ export interface NotificationDetail {
   data: Record<string, string>;
   status: string;
   targetAppIds: string[];
+  targetApps?: Array<{ id: string; name: string; firebaseProjectId: string }>;
   createdAt: string;
   deliveries: Array<{
     id: string;
     appId: string;
+    appName?: string;
+    firebaseProjectId?: string;
     successCount: number;
     failureCount: number;
     error: any;

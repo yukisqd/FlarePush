@@ -11,6 +11,25 @@ import type { InferSelectModel } from 'drizzle-orm';
 export type NotificationEntity = InferSelectModel<typeof notifications>;
 export type DeliveryEntity = InferSelectModel<typeof deliveries>;
 
+export interface DeliveryWithApp {
+  id: string;
+  notificationId: string;
+  firebaseAppId: string;
+  appName: string;
+  firebaseProjectId: string;
+  successCount: number;
+  failureCount: number;
+  error: any;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface TargetAppSummary {
+  id: string;
+  name: string;
+  firebaseProjectId: string;
+}
+
 export class NotificationRepository {
   async create(data: {
     title: string;
@@ -53,7 +72,8 @@ export class NotificationRepository {
   async findById(id: string): Promise<
     | (NotificationEntity & {
         targetAppIds: string[];
-        deliveries: DeliveryEntity[];
+        targetApps: TargetAppSummary[];
+        deliveries: DeliveryWithApp[];
       })
     | null
   > {
@@ -65,19 +85,37 @@ export class NotificationRepository {
 
     if (!notification) return null;
 
-    const targets = await db
-      .select({ firebaseAppId: notificationTargets.firebaseAppId })
+    const targetApps = await db
+      .select({
+        id: firebaseApps.id,
+        name: firebaseApps.name,
+        firebaseProjectId: firebaseApps.firebaseProjectId,
+      })
       .from(notificationTargets)
+      .innerJoin(firebaseApps, eq(notificationTargets.firebaseAppId, firebaseApps.id))
       .where(eq(notificationTargets.notificationId, id));
 
     const deliveryRows = await db
-      .select()
+      .select({
+        id: deliveries.id,
+        notificationId: deliveries.notificationId,
+        firebaseAppId: deliveries.firebaseAppId,
+        appName: firebaseApps.name,
+        firebaseProjectId: firebaseApps.firebaseProjectId,
+        successCount: deliveries.successCount,
+        failureCount: deliveries.failureCount,
+        error: deliveries.error,
+        createdAt: deliveries.createdAt,
+        updatedAt: deliveries.updatedAt,
+      })
       .from(deliveries)
+      .innerJoin(firebaseApps, eq(deliveries.firebaseAppId, firebaseApps.id))
       .where(eq(deliveries.notificationId, id));
 
     return {
       ...notification,
-      targetAppIds: targets.map((t) => t.firebaseAppId),
+      targetAppIds: targetApps.map((t) => t.id),
+      targetApps,
       deliveries: deliveryRows,
     };
   }
@@ -140,7 +178,8 @@ export class NotificationRepository {
   async findAll(options: { limit?: number; offset?: number }): Promise<{
     notifications: (NotificationEntity & {
       targetAppIds: string[];
-      deliveries: DeliveryEntity[];
+      targetApps: TargetAppSummary[];
+      deliveries: DeliveryWithApp[];
     })[];
     total: number;
   }> {
@@ -161,22 +200,46 @@ export class NotificationRepository {
     }
 
     const allTargets = await db
-      .select()
+      .select({
+        notificationId: notificationTargets.notificationId,
+        id: firebaseApps.id,
+        name: firebaseApps.name,
+        firebaseProjectId: firebaseApps.firebaseProjectId,
+      })
       .from(notificationTargets)
+      .innerJoin(firebaseApps, eq(notificationTargets.firebaseAppId, firebaseApps.id))
       .where(inArray(notificationTargets.notificationId, ids));
 
     const allDeliveries = await db
-      .select()
+      .select({
+        id: deliveries.id,
+        notificationId: deliveries.notificationId,
+        firebaseAppId: deliveries.firebaseAppId,
+        appName: firebaseApps.name,
+        firebaseProjectId: firebaseApps.firebaseProjectId,
+        successCount: deliveries.successCount,
+        failureCount: deliveries.failureCount,
+        error: deliveries.error,
+        createdAt: deliveries.createdAt,
+        updatedAt: deliveries.updatedAt,
+      })
       .from(deliveries)
+      .innerJoin(firebaseApps, eq(deliveries.firebaseAppId, firebaseApps.id))
       .where(inArray(deliveries.notificationId, ids));
 
-    const populated = rows.map((r) => ({
-      ...r,
-      targetAppIds: allTargets
-        .filter((t) => t.notificationId === r.id)
-        .map((t) => t.firebaseAppId),
-      deliveries: allDeliveries.filter((d) => d.notificationId === r.id),
-    }));
+    const populated = rows.map((r) => {
+      const targets = allTargets.filter((t) => t.notificationId === r.id);
+      return {
+        ...r,
+        targetAppIds: targets.map((t) => t.id),
+        targetApps: targets.map((t) => ({
+          id: t.id,
+          name: t.name,
+          firebaseProjectId: t.firebaseProjectId,
+        })),
+        deliveries: allDeliveries.filter((d) => d.notificationId === r.id),
+      };
+    });
 
     return {
       notifications: populated,

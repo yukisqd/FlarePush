@@ -136,7 +136,7 @@ export class PushWorkerProcessor {
       if (summary.totalFailure > 0 && summary.totalSuccess === 0) {
         finalStatus = 'failed';
       } else if (summary.totalFailure > 0 && summary.totalSuccess > 0) {
-        finalStatus = 'completed';
+        finalStatus = 'partial';
       }
       await this.notificationRepo.updateStatus(notificationId, finalStatus);
     }

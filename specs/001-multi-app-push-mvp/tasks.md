@@ -141,15 +141,15 @@
 **Independent Test**: Dispatch a notification, open `/notifications`, verify the send row appears with status and app targets, click to inspect per-app delivery counts and diagnostics.
 
 ### Tests for User Story 4 ⚠️
-- [ ] T059 [P] [US4] Write integration tests for notification history and detail routes in apps/api/src/routes/history.test.ts
+- [x] T059 [P] [US4] Write integration tests for notification history and detail routes in apps/api/src/routes/history.test.ts
 
 ### Implementation for User Story 4
-- [ ] T060 [US4] Implement repository query for paginated notification history with target app aggregations in apps/api/src/repositories/delivery.repository.ts
-- [ ] T061 [US4] Implement routes for listing history (GET /api/v1/notifications) and viewing detail (GET /api/v1/notifications/:id) in apps/api/src/routes/notifications.ts
-- [ ] T062 [P] [US4] Implement notification entity API client in apps/web/src/entities/notification/api.ts
-- [ ] T063 [US4] Implement History Table widget with status badges and detail slideover in apps/web/src/widgets/HistoryTable.vue
-- [ ] T064 [US4] Implement Notification History page in apps/web/pages/notifications/index.vue
-- [ ] T065 [US4] Implement dashboard index page showing system summary counts and recent send activity in apps/web/pages/index.vue
+- [x] T060 [US4] Implement repository query for paginated notification history with target app aggregations in apps/api/src/repositories/delivery.repository.ts
+- [x] T061 [US4] Implement routes for listing history (GET /api/v1/notifications) and viewing detail (GET /api/v1/notifications/:id) in apps/api/src/routes/notifications.ts
+- [x] T062 [P] [US4] Implement notification entity API client in apps/web/src/entities/notification/api.ts
+- [x] T063 [US4] Implement History Table widget with status badges and detail slideover in apps/web/src/widgets/HistoryTable.vue
+- [x] T064 [US4] Implement Notification History page in apps/web/pages/notifications/index.vue
+- [x] T065 [US4] Implement dashboard index page showing system summary counts and recent send activity in apps/web/pages/index.vue
 
 **Checkpoint**: All user stories complete: Admin can authenticate, register apps, add device tokens, compose and fan-out notifications, and review history.
 
