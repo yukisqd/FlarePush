@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import type { NotificationStatus } from '@flare/shared';
 import type { NotificationDetail } from '../entities/notification';
 
 const props = defineProps<{
@@ -11,31 +12,31 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void;
 }>();
 
-const getStatusBadge = (
-  status?: string
-): {
+type StatusBadge = {
   color: 'success' | 'warning' | 'error' | 'info' | 'neutral';
   label: string;
   icon: string;
-} => {
-  switch (status?.toLowerCase()) {
-    case 'completed':
-    case 'sent':
-      return { color: 'success', label: status?.toLowerCase() === 'sent' ? 'Sent' : 'Completed', icon: 'i-heroicons-check-circle' };
-    case 'scheduled':
-      return { color: 'info', label: 'Scheduled', icon: 'i-heroicons-clock' };
-    case 'cancelled':
-      return { color: 'neutral', label: 'Cancelled', icon: 'i-heroicons-no-symbol' };
-    case 'partial':
-      // User non-negotiable: Partial success is a status, not a green check!
-      return { color: 'warning', label: 'Partial Success', icon: 'i-heroicons-exclamation-triangle' };
-    case 'failed':
-      return { color: 'error', label: 'Failed', icon: 'i-heroicons-x-circle' };
-    case 'queued':
-    default:
-      return { color: 'info', label: 'Queued', icon: 'i-heroicons-clock' };
-  }
 };
+
+// Exhaustive over the shared vocabulary, so adding a status to
+// NOTIFICATION_STATUSES is a compile error until it gets a badge here.
+// No 'completed' alias: 'sent' is the one all-success terminal state.
+const STATUS_BADGES: Record<NotificationStatus, StatusBadge> = {
+  queued: { color: 'info', label: 'Queued', icon: 'i-heroicons-clock' },
+  scheduled: { color: 'info', label: 'Scheduled', icon: 'i-heroicons-clock' },
+  sent: { color: 'success', label: 'Sent', icon: 'i-heroicons-check-circle' },
+  partial: {
+    // User non-negotiable: Partial success is a status, not a green check!
+    color: 'warning',
+    label: 'Partial Success',
+    icon: 'i-heroicons-exclamation-triangle',
+  },
+  failed: { color: 'error', label: 'Failed', icon: 'i-heroicons-x-circle' },
+  cancelled: { color: 'neutral', label: 'Cancelled', icon: 'i-heroicons-no-symbol' },
+};
+
+const getStatusBadge = (status?: string): StatusBadge =>
+  STATUS_BADGES[status?.toLowerCase() as NotificationStatus] ?? STATUS_BADGES.queued;
 
 type SanitizedFailure = {
   token: string;

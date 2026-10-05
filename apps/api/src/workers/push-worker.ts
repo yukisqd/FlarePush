@@ -5,7 +5,7 @@ import { PUSH_QUEUE_NAME, createRedisConnection } from './queue';
 import { deviceRepository, DeviceRepository } from '../repositories/device.repository';
 import { notificationRepository, NotificationRepository } from '../repositories/notification.repository';
 import { firebaseService, FirebaseService } from '../services/firebase.service';
-import { buildFcmMulticastPayload, FCM_MULTICAST_LIMIT } from '@flare/shared';
+import { buildFcmMulticastPayload, FCM_MULTICAST_LIMIT, type NotificationStatus } from '@flare/shared';
 
 export interface PushJobPayload {
   notificationId: string;
@@ -144,7 +144,7 @@ export class PushWorkerProcessor {
   private async checkAndUpdateOverallStatus(notificationId: string): Promise<void> {
     const summary = await this.notificationRepo.getDeliverySummary(notificationId);
     if (summary.deliveryCount >= summary.targetCount && summary.targetCount > 0) {
-      let finalStatus = 'completed';
+      let finalStatus: NotificationStatus = 'sent';
       if (summary.totalFailure > 0 && summary.totalSuccess === 0) {
         finalStatus = 'failed';
       } else if (summary.totalFailure > 0 && summary.totalSuccess > 0) {

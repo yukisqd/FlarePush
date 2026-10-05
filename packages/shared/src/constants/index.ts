@@ -1,5 +1,9 @@
 export const FCM_MULTICAST_LIMIT = 500;
 
+// The single source of truth for the notification status vocabulary.
+// Lifecycle: queued -> (scheduled ->) sent | partial | failed, or cancelled.
+// 'completed' was the legacy all-success terminal state; it is gone, and
+// migration 0003 backfills historical rows to 'sent'. No aliases.
 export const NOTIFICATION_STATUSES = [
   'queued',
   'scheduled',
@@ -7,9 +11,6 @@ export const NOTIFICATION_STATUSES = [
   'partial',
   'failed',
   'cancelled',
-  // 'completed' is the legacy all-success terminal state written by the push
-  // worker for immediate sends. Kept so existing rows and history keep working.
-  'completed',
 ] as const;
 export type NotificationStatus = (typeof NOTIFICATION_STATUSES)[number];
 

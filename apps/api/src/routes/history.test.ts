@@ -10,7 +10,7 @@ describe('Notification History & Detail Routes (Integration)', () => {
   let testApp1Id = '';
   let testApp2Id = '';
   let partialNotifId = '';
-  let completedNotifId = '';
+  let sentNotifId = '';
 
   beforeAll(async () => {
     // 1. Ensure admin user exists and get token
@@ -62,25 +62,25 @@ describe('Notification History & Detail Routes (Integration)', () => {
       .returning();
     testApp2Id = app2.id;
 
-    // 3. Seed a completed notification
-    const [notifComp] = await db
+    // 3. Seed an all-success notification (status 'sent')
+    const [notifSent] = await db
       .insert(notifications)
       .values({
         title: 'Full Success Campaign',
         body: 'Sent to all users',
-        status: 'completed',
+        status: 'sent',
         createdBy: userId,
       })
       .returning();
-    completedNotifId = notifComp.id;
+    sentNotifId = notifSent.id;
 
     await db.insert(notificationTargets).values([
-      { notificationId: completedNotifId, firebaseAppId: testApp1Id },
+      { notificationId: sentNotifId, firebaseAppId: testApp1Id },
     ]);
 
     await db.insert(deliveries).values([
       {
-        notificationId: completedNotifId,
+        notificationId: sentNotifId,
         firebaseAppId: testApp1Id,
         successCount: 150,
         failureCount: 0,
@@ -156,12 +156,12 @@ describe('Notification History & Detail Routes (Integration)', () => {
     expect(partial.targetApps).toBeDefined();
     expect(partial.targetApps.length).toBe(2);
 
-    // Verify completed notification in list
-    const completed = json.notifications.find((n: any) => n.id === completedNotifId);
-    expect(completed).toBeDefined();
-    expect(completed.status).toBe('completed');
-    expect(completed.totalSuccess).toBe(150);
-    expect(completed.totalFailure).toBe(0);
+    // Verify all-success notification in list
+    const sent = json.notifications.find((n: any) => n.id === sentNotifId);
+    expect(sent).toBeDefined();
+    expect(sent.status).toBe('sent');
+    expect(sent.totalSuccess).toBe(150);
+    expect(sent.totalFailure).toBe(0);
   });
 
   it('GET /api/v1/notifications/:id - retrieves full detail with per-app delivery stats', async () => {

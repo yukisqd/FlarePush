@@ -76,7 +76,7 @@ describe('PushWorkerProcessor (Unit)', () => {
     expect(result.successCount).toBe(1200);
     expect(result.failureCount).toBe(0);
     expect(mockNotificationRepo.recordDelivery).toHaveBeenCalledTimes(1);
-    expect(mockNotificationRepo.updateStatus).toHaveBeenCalledWith('notif-1', 'completed');
+    expect(mockNotificationRepo.updateStatus).toHaveBeenCalledWith('notif-1', 'sent');
   });
 
   it('prunes stale tokens on invalid-registration-token error', async () => {

@@ -1,0 +1,12 @@
+-- Data backfill: retire the 'completed' notification status.
+--
+-- 'sent' is now the single all-success terminal state written by the push
+-- worker (apps/api/src/workers/push-worker.ts). 'completed' is removed from
+-- NOTIFICATION_STATUSES rather than kept as an alias, so every historical row
+-- must be renamed or it would fail NotificationStatusSchema on read.
+--
+-- updated_at is deliberately left untouched: this is a vocabulary rename, not
+-- a state transition, and bumping it would falsify the delivery timeline.
+--
+-- Idempotent: re-running matches zero rows once the backfill has been applied.
+UPDATE "notifications" SET "status" = 'sent' WHERE "status" = 'completed';

@@ -4,6 +4,7 @@ import {
   CreateAppRequestSchema,
   RegisterDeviceRequestSchema,
   CreateNotificationRequestSchema,
+  NotificationStatusSchema,
   FCM_MULTICAST_LIMIT,
   NOTIFICATION_STATUSES,
   DEVICE_PLATFORMS,
@@ -12,8 +13,31 @@ import {
 describe('Shared Schemas & Constants', () => {
   it('has expected constant values', () => {
     expect(FCM_MULTICAST_LIMIT).toBe(500);
-    expect(NOTIFICATION_STATUSES).toEqual(['queued', 'scheduled', 'sent', 'partial', 'failed', 'cancelled', 'completed']);
+    expect(NOTIFICATION_STATUSES).toEqual(['queued', 'scheduled', 'sent', 'partial', 'failed', 'cancelled']);
     expect(DEVICE_PLATFORMS).toEqual(['android', 'ios', 'web']);
+  });
+
+  describe('NotificationStatusSchema', () => {
+    it('accepts every status in the vocabulary', () => {
+      for (const status of NOTIFICATION_STATUSES) {
+        expect(NotificationStatusSchema.safeParse(status).success).toBe(true);
+      }
+    });
+
+    it('accepts sent as the single all-success terminal state', () => {
+      expect(NotificationStatusSchema.safeParse('sent').success).toBe(true);
+    });
+
+    // Guards the P3 status cleanup: 'completed' was retired, not aliased.
+    it('rejects the retired completed status', () => {
+      expect(NotificationStatusSchema.safeParse('completed').success).toBe(false);
+    });
+
+    it('rejects statuses outside the vocabulary', () => {
+      for (const status of ['', 'Completed', 'SENT ', 'pending', 'done']) {
+        expect(NotificationStatusSchema.safeParse(status).success).toBe(false);
+      }
+    });
   });
 
   describe('LoginRequestSchema', () => {
