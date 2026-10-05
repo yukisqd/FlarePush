@@ -99,5 +99,54 @@ describe('Shared Schemas & Constants', () => {
       });
       expect(parsed.success).toBe(false);
     });
+
+    it('accepts public HTTPS image URLs', () => {
+      const parsed = CreateNotificationRequestSchema.safeParse({
+        title: 'Rich push',
+        body: 'Banner included',
+        imageUrl: 'https://images.flarepush.internal/banner.png',
+        appIds: ['123e4567-e89b-12d3-a456-426614174000'],
+      });
+      expect(parsed.success).toBe(true);
+    });
+
+    it('rejects http:// image URLs', () => {
+      const parsed = CreateNotificationRequestSchema.safeParse({
+        title: 'Rich push',
+        body: 'Banner included',
+        imageUrl: 'http://example.com/banner.png',
+        appIds: ['123e4567-e89b-12d3-a456-426614174000'],
+      });
+      expect(parsed.success).toBe(false);
+    });
+
+    it('rejects localhost http:// image URLs (FCM cannot fetch them)', () => {
+      const parsed = CreateNotificationRequestSchema.safeParse({
+        title: 'Rich push',
+        body: 'Banner included',
+        imageUrl: 'http://localhost:9000/flarepush/notifications/x.png',
+        appIds: ['123e4567-e89b-12d3-a456-426614174000'],
+      });
+      expect(parsed.success).toBe(false);
+    });
+
+    it('rejects data: image URLs', () => {
+      const parsed = CreateNotificationRequestSchema.safeParse({
+        title: 'Rich push',
+        body: 'Banner included',
+        imageUrl: 'data:image/png;base64,iVBORw0KGgo=',
+        appIds: ['123e4567-e89b-12d3-a456-426614174000'],
+      });
+      expect(parsed.success).toBe(false);
+    });
+
+    it('allows missing imageUrl (optional)', () => {
+      const parsed = CreateNotificationRequestSchema.safeParse({
+        title: 'Plain push',
+        body: 'No image',
+        appIds: ['123e4567-e89b-12d3-a456-426614174000'],
+      });
+      expect(parsed.success).toBe(true);
+    });
   });
 });

@@ -69,7 +69,16 @@ NUXT_PUBLIC_API_BASE=    # same, for Nuxt runtimeConfig
 
 ```
 
-ENCRYPTION_KEY encrypts service-account JSON at rest. Rotate with a documented re-encrypt job — do not change it casually on a DB that already has apps.  
+ENCRYPTION_KEY encrypts service-account JSON at rest. Rotate with a documented re-encrypt job — do not change it casually on a DB that already has apps.
+
+Uploads (`POST /api/v1/upload/image`) are stored in the S3-compatible bucket and served by public URL so FCM can fetch the image. The bucket must allow public reads of uploaded keys. For local MinIO:
+
+```bash
+mc alias set local http://localhost:9000 minioadmin minioadmin
+mc mb local/flarepush 2>/dev/null; mc anonymous set public local/flarepush
+```
+
+In production, attach an equivalent public-read bucket policy (or serve via `S3_PUBLIC_BASE_URL` CDN) — never expose credentials; only the returned `url` leaves the server.  
 
 ## Scripts  
 

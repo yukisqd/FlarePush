@@ -175,4 +175,49 @@ describe('Notification Routes (Integration)', () => {
 
     expect(res.status).toBe(404);
   });
+
+  it('POST /api/v1/notifications - rejects non-HTTPS imageUrl with 422', async () => {
+    const res = await app.handle(
+      new Request('http://localhost/api/v1/notifications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({
+          title: 'Plain http image',
+          body: 'Should be rejected',
+          imageUrl: 'http://example.com/banner.png',
+          appIds: [app1Id],
+        }),
+      })
+    );
+
+    expect(res.status).toBe(422);
+    const json = await res.json();
+    expect(json.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('POST /api/v1/notifications - accepts https imageUrl with 202', async () => {
+    const res = await app.handle(
+      new Request('http://localhost/api/v1/notifications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({
+          title: 'Rich push',
+          body: 'Banner included',
+          imageUrl: 'https://images.flarepush.internal/banner.png',
+          appIds: [app1Id],
+        }),
+      })
+    );
+
+    expect(res.status).toBe(202);
+    const json = await res.json();
+    expect(json.notificationId).toBeDefined();
+    expect(json.status).toBe('queued');
+  });
 });

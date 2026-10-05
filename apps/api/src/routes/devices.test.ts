@@ -54,6 +54,45 @@ describe('Device Routes (Integration)', () => {
     expect(res.status).toBe(401);
   });
 
+  it('POST /api/v1/devices/register - rejects unauthenticated requests with 401', async () => {
+    const res = await app.handle(
+      new Request('http://localhost/api/v1/devices/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          appId: testAppId,
+          token: 'fcm_token_unauth_probe_1234567890',
+          platform: 'android',
+        }),
+      })
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it('DELETE /api/v1/devices/:id - rejects unauthenticated requests with 401', async () => {
+    const res = await app.handle(
+      new Request('http://localhost/api/v1/devices/00000000-0000-0000-0000-000000000000', {
+        method: 'DELETE',
+      })
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it('GET /api/v1/devices - rejects invalid platform with 422', async () => {
+    const res = await app.handle(
+      new Request(`http://localhost/api/v1/devices?appId=${testAppId}&platform=windows_phone`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+        },
+      })
+    );
+
+    expect(res.status).toBe(422);
+    const json = await res.json();
+    expect(json.error.code).toBe('VALIDATION_ERROR');
+  });
+
   let createdDeviceId = '';
   const rawToken = 'fcm_token_abcdef1234567890_test_device_token';
 

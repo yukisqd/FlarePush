@@ -108,6 +108,35 @@ describe('PushWorkerProcessor (Unit)', () => {
     expect(mockDeviceRepo.deleteByTokens).toHaveBeenCalledWith('app-1', ['stale-token-1']);
   });
 
+  it('passes imageUrl into the multicast payload image fields', async () => {
+    const imageUrl = 'https://images.flarepush.internal/banner.png';
+    let captured: any = null;
+    mockMessaging.sendEachForMulticast = mock(async (payload: any) => {
+      captured = payload;
+      return {
+        successCount: payload.tokens.length,
+        failureCount: 0,
+        responses: payload.tokens.map((_: any, idx: number) => ({
+          success: true,
+          messageId: `msg-${idx}`,
+        })),
+      };
+    });
+
+    await processor.processPushJob({
+      notificationId: 'notif-img',
+      appId: 'app-1',
+      title: 'With image',
+      body: 'Banner included',
+      imageUrl,
+    });
+
+    expect(mockMessaging.sendEachForMulticast).toHaveBeenCalledTimes(1);
+    expect(captured.notification?.imageUrl).toBe(imageUrl);
+    expect(captured.android?.notification?.imageUrl).toBe(imageUrl);
+    expect(captured.apns?.fcm_options?.image).toBe(imageUrl);
+  });
+
   it('handles 0 tokens gracefully and writes delivery row with 0 sent', async () => {
     mockDeviceRepo.findTokensByAppId = mock(async () => []);
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted } from 'vue';
+import { ref, reactive, watch, computed, onMounted } from 'vue';
 import type { AppResponse, DeviceResponse, DevicePlatform } from '@flare/shared';
 import { fetchApps } from '../../src/entities/app';
 import { fetchDevices, registerDevice, deleteDevice } from '../../src/entities/device';
@@ -16,6 +16,16 @@ const devices = ref<DeviceResponse[]>([]);
 const totalDevices = ref(0);
 const isLoading = ref(false);
 const errorMessage = ref('');
+const currentPage = ref(0);
+const pageSize = 20;
+
+const pageCount = computed(() => Math.max(1, Math.ceil(totalDevices.value / pageSize)));
+const rangeStart = computed(() =>
+  totalDevices.value === 0 ? 0 : currentPage.value * pageSize + 1
+);
+const rangeEnd = computed(() =>
+  Math.min((currentPage.value + 1) * pageSize, totalDevices.value)
+);
 
 // Registration modal state
 const isModalOpen = ref(false);
@@ -58,8 +68,8 @@ const loadDevices = async () => {
     const res = await fetchDevices({
       appId: selectedAppId.value,
       platform: selectedPlatform.value === 'all' ? undefined : selectedPlatform.value,
-      limit: 50,
-      offset: 0,
+      limit: pageSize,
+      offset: currentPage.value * pageSize,
     });
     devices.value = res.devices;
     totalDevices.value = res.total;
@@ -71,12 +81,20 @@ const loadDevices = async () => {
 };
 
 watch(selectedAppId, () => {
+  currentPage.value = 0;
   loadDevices();
 });
 
 watch(selectedPlatform, () => {
+  currentPage.value = 0;
   loadDevices();
 });
+
+const goToPage = (page: number) => {
+  if (page < 0 || page >= pageCount.value || page === currentPage.value) return;
+  currentPage.value = page;
+  loadDevices();
+};
 
 const handleDelete = async (device: DeviceResponse) => {
   if (!confirm(`Are you sure you want to remove token ${device.maskedToken}?`)) {
@@ -85,6 +103,10 @@ const handleDelete = async (device: DeviceResponse) => {
 
   try {
     await deleteDevice(device.id);
+    // If the last row of a later page was removed, step back so the view is not empty.
+    if (devices.value.length <= 1 && currentPage.value > 0) {
+      currentPage.value -= 1;
+    }
     await loadDevices();
   } catch (err: any) {
     alert(err?.data?.error?.message || err?.message || 'Failed to delete device');
@@ -112,6 +134,8 @@ const handleRegisterSubmit = async () => {
     // Immediately clear token from memory
     registerForm.token = '';
     isModalOpen.value = false;
+    // New tokens sort first (lastSeen desc), so return to the first page.
+    currentPage.value = 0;
     await loadDevices();
   } catch (err: any) {
     modalError.value = err?.data?.error?.message || err?.message || 'Failed to register device';
@@ -217,6 +241,41 @@ onMounted(async () => {
         :loading="isLoading"
         @delete="handleDelete"
       />
+
+      <!-- Pagination -->
+      <div
+        v-if="totalDevices > pageSize"
+        class="flex items-center justify-between mt-4 px-1"
+      >
+        <p class="text-xs text-gray-500 dark:text-gray-400 font-mono">
+          Showing {{ rangeStart }}–{{ rangeEnd }} of {{ totalDevices }}
+        </p>
+        <div class="flex items-center gap-2">
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="soft"
+            icon="i-heroicons-chevron-left"
+            :disabled="currentPage === 0 || isLoading"
+            @click="goToPage(currentPage - 1)"
+          >
+            Prev
+          </UButton>
+          <span class="text-xs text-gray-500 dark:text-gray-400 font-mono">
+            Page {{ currentPage + 1 }} of {{ pageCount }}
+          </span>
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="soft"
+            icon="i-heroicons-chevron-right"
+            :disabled="currentPage + 1 >= pageCount || isLoading"
+            @click="goToPage(currentPage + 1)"
+          >
+            Next
+          </UButton>
+        </div>
+      </div>
     </div>
 
     <!-- Register Device Modal (Admin) -->

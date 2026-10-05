@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed, watch } from 'vue';
 import type { AppResponse, CreateNotificationInput } from '@flare/shared';
+import { CreateNotificationRequestSchema, IMAGE_MIME } from '@flare/shared';
+import { useImageUpload } from '../features/upload-image';
 import AppSelector from './AppSelector.vue';
 
 const props = defineProps<{
@@ -21,6 +23,13 @@ const form = reactive({
 });
 
 const formError = ref('');
+const fieldErrors = ref<Record<string, string>>({});
+const imageMode = ref<'upload' | 'url'>('upload');
+const previewBroken = ref(false);
+const selectedFile = ref<File | null>(null);
+
+const { isUploading, uploadError, uploadFile, clearUploadError } = useImageUpload();
+const acceptMime = IMAGE_MIME.join(',');
 
 // Helper to add data entry
 const addDataEntry = () => {
@@ -32,6 +41,28 @@ const removeDataEntry = (index: number) => {
   form.dataEntries.splice(index, 1);
 };
 
+const clearImage = () => {
+  form.imageUrl = '';
+  selectedFile.value = null;
+  previewBroken.value = false;
+  clearUploadError();
+};
+
+const onUrlInput = () => {
+  previewBroken.value = false;
+  if (fieldErrors.value.imageUrl) delete fieldErrors.value.imageUrl;
+};
+
+watch(selectedFile, async (file) => {
+  if (!file) return;
+  previewBroken.value = false;
+  const url = await uploadFile(file);
+  if (url) {
+    form.imageUrl = url;
+    if (fieldErrors.value.imageUrl) delete fieldErrors.value.imageUrl;
+  }
+});
+
 const isValid = computed(() => {
   return (
     form.title.trim().length > 0 &&
@@ -42,6 +73,7 @@ const isValid = computed(() => {
 
 const handleSubmit = () => {
   formError.value = '';
+  fieldErrors.value = {};
 
   if (form.appIds.length === 0) {
     formError.value = 'Please select at least 1 active target application';
@@ -65,7 +97,29 @@ const handleSubmit = () => {
     appIds: form.appIds,
   };
 
-  emit('submit', payload);
+  // Validate against the shared zod schema (single source of truth).
+  const parsed = CreateNotificationRequestSchema.safeParse(payload);
+  if (!parsed.success) {
+    const flat = parsed.error.flatten();
+    const fields: Record<string, string> = {};
+    for (const [key, messages] of Object.entries(flat.fieldErrors)) {
+      if (messages && messages.length > 0 && messages[0]) {
+        fields[key] = messages[0];
+      }
+    }
+    fieldErrors.value = fields;
+    const appErr = fields.appIds;
+    formError.value =
+      appErr ||
+      fields.title ||
+      fields.body ||
+      fields.imageUrl ||
+      fields.data ||
+      'Please fix the highlighted fields before sending.';
+    return;
+  }
+
+  emit('submit', parsed.data);
 };
 </script>
 
@@ -104,7 +158,7 @@ const handleSubmit = () => {
           </template>
 
           <div class="space-y-6 p-6 sm:p-7">
-            <UFormField label="Notification Title" name="title" required help="Keep under 50 characters for best display on mobile screens.">
+            <UFormField label="Notification Title" name="title" required help="Keep under 50 characters for best display on mobile screens." :error="fieldErrors.title">
               <UInput
                 v-model="form.title"
                 placeholder="e.g. Flash Sale Alert! ⚡"
@@ -115,7 +169,7 @@ const handleSubmit = () => {
               />
             </UFormField>
 
-            <UFormField label="Message Body" name="body" required help="The main body text displayed when the push alert is received.">
+            <UFormField label="Message Body" name="body" required help="The main body text displayed when the push alert is received." :error="fieldErrors.body">
               <UTextarea
                 v-model="form.body"
                 :rows="4"
@@ -128,17 +182,71 @@ const handleSubmit = () => {
             </UFormField>
 
             <UFormField
-              label="Notification Image URL (Optional)"
+              label="Notification Image (Optional)"
               name="imageUrl"
-              help="Public image URL (HTTPS) for rich notification banners."
+              help="Upload PNG/JPG/WEBP (max 1MB) or paste a public HTTPS image URL."
+              :error="fieldErrors.imageUrl || uploadError"
             >
-              <UInput
-                v-model="form.imageUrl"
-                placeholder="https://example.com/images/banner.jpg"
-                type="url"
-                size="md"
-                :disabled="loading"
-              />
+              <div class="space-y-3">
+                <div class="flex items-center gap-1.5">
+                  <UButton
+                    size="xs"
+                    :color="imageMode === 'upload' ? 'primary' : 'neutral'"
+                    :variant="imageMode === 'upload' ? 'solid' : 'ghost'"
+                    :disabled="loading"
+                    @click="imageMode = 'upload'"
+                  >
+                    Upload file
+                  </UButton>
+                  <UButton
+                    size="xs"
+                    :color="imageMode === 'url' ? 'primary' : 'neutral'"
+                    :variant="imageMode === 'url' ? 'solid' : 'ghost'"
+                    :disabled="loading"
+                    @click="imageMode = 'url'"
+                  >
+                    Paste URL
+                  </UButton>
+                </div>
+
+                <UFileUpload
+                  v-if="imageMode === 'upload'"
+                  v-model="selectedFile"
+                  :accept="acceptMime"
+                  variant="button"
+                  :label="isUploading ? 'Uploading…' : 'Choose image'"
+                  :disabled="loading || isUploading"
+                />
+
+                <UInput
+                  v-else
+                  v-model="form.imageUrl"
+                  placeholder="https://example.com/images/banner.jpg"
+                  type="url"
+                  size="md"
+                  :disabled="loading"
+                  @input="onUrlInput"
+                />
+
+                <div
+                  v-if="form.imageUrl"
+                  class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700"
+                >
+                  <span class="text-[11px] font-mono text-gray-600 dark:text-gray-300 truncate">
+                    {{ form.imageUrl }}
+                  </span>
+                  <UButton
+                    size="xs"
+                    color="error"
+                    variant="ghost"
+                    icon="i-heroicons-x-mark"
+                    :disabled="loading"
+                    @click="clearImage"
+                  >
+                    Remove
+                  </UButton>
+                </div>
+              </div>
             </UFormField>
           </div>
         </UCard>
@@ -253,13 +361,20 @@ const handleSubmit = () => {
             </p>
           </div>
 
-          <div v-if="form.imageUrl" class="mt-3 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 max-h-48 bg-gray-100 dark:bg-gray-800">
+          <div v-if="form.imageUrl && !previewBroken" class="mt-3 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 max-h-48 bg-gray-100 dark:bg-gray-800">
             <img
               :src="form.imageUrl"
               alt="Notification image preview"
               class="w-full h-auto object-cover"
-              @error="() => {}"
+              @error="previewBroken = true"
             />
+          </div>
+          <div
+            v-else-if="form.imageUrl && previewBroken"
+            class="mt-3 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 p-4 flex items-center gap-2.5 text-xs text-gray-500 dark:text-gray-400"
+          >
+            <UIcon name="i-heroicons-photo" class="w-5 h-5 shrink-0" />
+            <span>Image failed to load. Check the URL or replace the file.</span>
           </div>
         </div>
 

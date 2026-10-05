@@ -6,6 +6,7 @@ type HistoryRow = {
   title: string;
   body: string;
   status: string;
+  imageUrl?: string | null;
   targetApps?: { id: string; name: string }[];
   targetAppIds?: string[];
   totalSuccess?: number;
@@ -23,6 +24,10 @@ const emit = defineEmits<{
 }>();
 
 const columns: TableColumn<HistoryRow>[] = [
+  {
+    id: 'image',
+    header: '',
+  },
   {
     accessorKey: 'title',
     header: 'Notification',
@@ -90,6 +95,26 @@ const formatDate = (dateStr: string) => {
       :columns="columns"
       :loading="loading"
     >
+      <!-- Image Thumbnail -->
+      <template #image-cell="{ row }">
+        <div class="py-1 pr-1">
+          <img
+            v-if="row.original.imageUrl"
+            :src="row.original.imageUrl || ''"
+            alt=""
+            class="w-11 h-11 rounded-lg object-cover border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800"
+            loading="lazy"
+            @error="($event.target as HTMLImageElement).style.display = 'none'"
+          />
+          <div
+            v-else
+            class="w-11 h-11 rounded-lg border border-dashed border-gray-200 dark:border-gray-700 flex items-center justify-center text-gray-300 dark:text-gray-600"
+          >
+            <UIcon name="i-heroicons-photo" class="w-5 h-5" />
+          </div>
+        </div>
+      </template>
+
       <!-- Title & Body -->
       <template #title-cell="{ row }">
         <div class="space-y-1 pr-6 max-w-sm py-1">

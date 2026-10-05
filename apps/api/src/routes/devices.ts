@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia';
 import { deviceService } from '../services/device.service';
-import { RegisterDeviceRequestSchema } from '@flare/shared';
+import { DEVICE_PLATFORMS, RegisterDeviceRequestSchema } from '@flare/shared';
 
 export const deviceRoutes = new Elysia({ prefix: '/devices' })
   .get('/', async ({ query, set }) => {
@@ -16,6 +16,15 @@ export const deviceRoutes = new Elysia({ prefix: '/devices' })
     }
 
     const platform = query.platform as string | undefined;
+    if (platform && !(DEVICE_PLATFORMS as readonly string[]).includes(platform)) {
+      set.status = 422;
+      return {
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: `Invalid platform. Allowed values: ${DEVICE_PLATFORMS.join(', ')}`,
+        },
+      };
+    }
     const limit = query.limit ? parseInt(query.limit as string, 10) : 50;
     const offset = query.offset ? parseInt(query.offset as string, 10) : 0;
 

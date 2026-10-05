@@ -106,10 +106,34 @@ export type DeviceResponse = z.infer<typeof DeviceResponseSchema>;
 
 export const NotificationStatusSchema = z.enum(NOTIFICATION_STATUSES);
 
+const ImageUrlSchema = z
+  .string()
+  .url('Must be a valid URL')
+  .refine(
+    (url) => {
+      try {
+        // FCM can only fetch public HTTPS images. http:// and data: URLs
+        // (including localhost MinIO URLs) are rejected: use S3_PUBLIC_BASE_URL
+        // with a public HTTPS endpoint for image delivery.
+        return new URL(url).protocol === 'https:';
+      } catch {
+        return false;
+      }
+    },
+    {
+      message: 'Image URL must be a public HTTPS URL',
+    }
+  );
+
+export const UploadImageResponseSchema = z.object({
+  url: z.string().url('Must be a valid URL'),
+});
+export type UploadImageResponse = z.infer<typeof UploadImageResponseSchema>;
+
 export const CreateNotificationRequestSchema = z.object({
   title: z.string().min(1, 'Title is required').max(255),
   body: z.string().min(1, 'Body is required').max(4096),
-  imageUrl: z.string().url('Must be a valid URL').optional().nullable().or(z.literal('')),
+  imageUrl: ImageUrlSchema.optional().nullable().or(z.literal('')),
   data: z.record(z.string(), z.string()).optional().default({}),
   appIds: z.array(z.string().uuid()).min(1, 'At least one target app must be selected'),
 });

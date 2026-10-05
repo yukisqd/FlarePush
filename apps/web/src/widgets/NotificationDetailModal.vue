@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue';
 import type { NotificationDetail } from '../entities/notification';
 
 const props = defineProps<{
@@ -30,6 +31,40 @@ const getStatusBadge = (
       return { color: 'info', label: 'Queued', icon: 'i-heroicons-clock' };
   }
 };
+
+type SanitizedFailure = {
+  token: string;
+  code?: string;
+  message?: string;
+};
+
+/**
+ * Render only safe failure fields (code/message/masked token).
+ * Never renders a raw `token` key even if a future backend includes one.
+ */
+const sanitizeFailures = (error: unknown): SanitizedFailure[] => {
+  const list = Array.isArray(error) ? error : error ? [error] : [];
+  return list
+    .filter((e): e is Record<string, unknown> => typeof e === 'object' && e !== null)
+    .map((e) => ({
+      token:
+        typeof e.maskedToken === 'string'
+          ? e.maskedToken
+          : typeof e.token === 'string'
+            ? '****' + String(e.token).slice(-6)
+            : '—',
+      code: typeof e.code === 'string' ? e.code : undefined,
+      message: typeof e.message === 'string' ? e.message : undefined,
+    }));
+};
+
+const imageBroken = ref(false);
+watch(
+  () => props.notification?.id,
+  () => {
+    imageBroken.value = false;
+  }
+);
 </script>
 
 <template>
@@ -60,15 +95,25 @@ const getStatusBadge = (
           <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
             {{ notification.body }}
           </p>
-          <div v-if="notification.imageUrl" class="pt-1.5 flex items-center gap-1 text-[11px] text-gray-500">
-            <span class="font-medium">Image:</span>
-            <a
-              :href="notification.imageUrl"
-              target="_blank"
-              class="text-primary-600 hover:text-primary-700 underline truncate inline-block max-w-sm font-mono"
-            >
-              {{ notification.imageUrl }}
-            </a>
+          <div v-if="notification.imageUrl" class="pt-2 space-y-2">
+            <img
+              v-if="!imageBroken"
+              :src="notification.imageUrl"
+              alt="Notification image"
+              class="w-full max-h-44 rounded-lg object-cover border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800"
+              loading="lazy"
+              @error="imageBroken = true"
+            />
+            <div class="flex items-center gap-1 text-[11px] text-gray-500">
+              <span class="font-medium">Image:</span>
+              <a
+                :href="notification.imageUrl"
+                target="_blank"
+                class="text-primary-600 hover:text-primary-700 underline truncate inline-block max-w-sm font-mono"
+              >
+                {{ notification.imageUrl }}
+              </a>
+            </div>
           </div>
         </div>
 
@@ -115,12 +160,22 @@ const getStatusBadge = (
                 </div>
               </div>
 
-              <!-- Error details if failures occurred -->
+              <!-- Sanitized error details: code/message/masked token only -->
               <div
                 v-if="delivery.error"
-                class="mt-2.5 p-3 bg-red-50/60 dark:bg-red-950/40 rounded-lg border border-red-200/80 dark:border-red-900/60 text-xs text-red-600 dark:text-red-400 font-mono overflow-x-auto max-h-36"
+                class="mt-2.5 p-3 bg-red-50/60 dark:bg-red-950/40 rounded-lg border border-red-200/80 dark:border-red-900/60 text-xs text-red-600 dark:text-red-400 max-h-36 overflow-y-auto"
               >
-                <pre class="text-[11px] leading-relaxed">{{ JSON.stringify(delivery.error, null, 2) }}</pre>
+                <ul class="space-y-1.5 font-mono text-[11px] leading-relaxed">
+                  <li
+                    v-for="(failure, idx) in sanitizeFailures(delivery.error)"
+                    :key="idx"
+                    class="break-words"
+                  >
+                    <span class="font-semibold">{{ failure.token }}</span>
+                    <span v-if="failure.code"> · {{ failure.code }}</span>
+                    <span v-if="failure.message"> — {{ failure.message }}</span>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
