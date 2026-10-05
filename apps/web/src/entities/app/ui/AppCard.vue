@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { AppResponse } from '@flare/shared';
 
 const props = defineProps<{
@@ -26,12 +27,21 @@ const formattedDate = computed(() => {
 </script>
 
 <template>
-  <UCard class="shadow-sm hover:shadow transition-shadow">
+  <UCard
+    :ui="{
+      header: { padding: 'px-6 py-4.5' },
+      body: { padding: 'p-6' },
+      footer: { padding: 'px-6 py-4' },
+    }"
+    class="shadow-xs hover:shadow-md transition-all duration-200 border border-gray-200/80 dark:border-gray-800/80 rounded-xl"
+  >
     <template #header>
       <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <UIcon name="i-heroicons-fire" class="w-6 h-6 text-orange-500" />
-          <h3 class="text-base font-semibold text-gray-900 dark:text-white">
+        <div class="flex items-center gap-2.5">
+          <div class="p-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-500">
+            <UIcon name="i-heroicons-fire" class="w-5 h-5" />
+          </div>
+          <h3 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
             {{ app.name }}
           </h3>
         </div>
@@ -39,25 +49,26 @@ const formattedDate = computed(() => {
           :color="app.isActive ? 'green' : 'gray'"
           variant="subtle"
           size="sm"
+          class="font-medium"
         >
           {{ app.isActive ? 'Active' : 'Inactive' }}
         </UBadge>
       </div>
     </template>
 
-    <div class="space-y-3">
+    <div class="space-y-4">
       <div>
-        <label class="text-xs font-medium text-gray-500 dark:text-gray-400 block mb-1">
+        <label class="text-xs font-medium text-gray-500 dark:text-gray-400 block mb-1.5">
           Firebase Project ID
         </label>
-        <code class="px-2 py-1 rounded bg-gray-100 dark:bg-gray-800 text-xs font-mono text-gray-700 dark:text-gray-300">
+        <div class="px-2.5 py-1.5 rounded-md bg-gray-50 dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 text-xs font-mono text-gray-800 dark:text-gray-200 truncate select-all">
           {{ app.firebaseProjectId }}
-        </code>
+        </div>
       </div>
 
-      <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 pt-2 border-t border-gray-100 dark:border-gray-800">
+      <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 pt-3 border-t border-gray-100 dark:border-gray-800/80">
         <span>Registered</span>
-        <span>{{ formattedDate }}</span>
+        <span class="font-mono text-gray-600 dark:text-gray-300">{{ formattedDate }}</span>
       </div>
     </div>
 
@@ -73,7 +84,7 @@ const formattedDate = computed(() => {
           {{ app.isActive ? 'Deactivate' : 'Activate' }}
         </UButton>
 
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-1.5">
           <UButton
             size="xs"
             color="gray"

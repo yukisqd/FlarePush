@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, watch, computed } from 'vue';
-import type { AppResponse, CreateAppRequest, UpdateAppRequest } from '@flare/shared';
+import type { AppResponse } from '@flare/shared';
 import { ServiceAccountJsonSchema } from '@flare/shared';
 
 const props = defineProps<{
@@ -120,10 +120,16 @@ const handleSubmit = async () => {
 
 <template>
   <UModal :model-value="modelValue" @update:model-value="handleClose">
-    <UCard>
+    <UCard
+      :ui="{
+        header: { padding: 'px-6 py-4.5' },
+        body: { padding: 'p-6' },
+      }"
+      class="rounded-2xl shadow-xl border border-gray-200/80 dark:border-gray-800/80"
+    >
       <template #header>
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-semibold leading-6 text-gray-900 dark:text-white">
+          <h3 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
             {{ isEdit ? 'Edit Application' : 'Register Firebase Application' }}
           </h3>
           <UButton
@@ -136,10 +142,10 @@ const handleSubmit = async () => {
         </div>
       </template>
 
-      <form @submit.prevent="handleSubmit" class="space-y-4">
+      <form @submit.prevent="handleSubmit" class="space-y-5">
         <div
           v-if="errorMessage"
-          class="p-3 text-sm text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-400 rounded-md border border-red-200 dark:border-red-900"
+          class="p-4 text-sm text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-400 rounded-xl border border-red-200 dark:border-red-900 font-medium"
         >
           {{ errorMessage }}
         </div>
@@ -148,6 +154,7 @@ const handleSubmit = async () => {
           <UInput
             v-model="form.name"
             placeholder="e.g. My App Production"
+            size="md"
             :disabled="isSubmitting"
             required
           />
@@ -160,11 +167,11 @@ const handleSubmit = async () => {
             help="Upload the Google service account JSON key file or paste its contents."
             required
           >
-            <div class="mb-2">
+            <div class="mb-2.5">
               <input
                 type="file"
                 accept=".json,application/json"
-                class="block w-full text-xs text-gray-500 file:mr-4 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 dark:file:bg-primary-950 dark:file:text-primary-300 cursor-pointer"
+                class="block w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 dark:file:bg-primary-950 dark:file:text-primary-300 cursor-pointer transition-colors"
                 @change="handleFileUpload"
               />
             </div>
@@ -173,7 +180,7 @@ const handleSubmit = async () => {
               v-model="form.serviceAccountJson"
               :rows="6"
               placeholder='{ "type": "service_account", "project_id": "...", "private_key": "...", "client_email": "..." }'
-              font="mono"
+              class="font-mono text-xs"
               :disabled="isSubmitting"
               required
             />
@@ -181,20 +188,20 @@ const handleSubmit = async () => {
 
           <div
             v-if="detectedProjectId"
-            class="text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800/50 p-2.5 rounded border border-gray-200 dark:border-gray-700"
+            class="text-xs text-gray-600 dark:text-gray-300 bg-gray-50/80 dark:bg-gray-800/50 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 flex items-center gap-2"
           >
-            Detected Project ID:
-            <span class="font-mono font-medium text-primary-600 dark:text-primary-400">
+            <span>Detected Project ID:</span>
+            <span class="font-mono font-bold text-primary-600 dark:text-primary-400">
               {{ detectedProjectId }}
             </span>
           </div>
         </template>
 
         <template v-else>
-          <div class="text-xs text-gray-500 dark:text-gray-400 space-y-1">
+          <div class="text-xs text-gray-500 dark:text-gray-400 space-y-1.5 p-3.5 rounded-xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
             <p>
               Project ID:
-              <span class="font-mono font-medium text-gray-700 dark:text-gray-300">
+              <span class="font-mono font-semibold text-gray-800 dark:text-gray-200">
                 {{ appToEdit?.firebaseProjectId }}
               </span>
             </p>
@@ -204,7 +211,7 @@ const handleSubmit = async () => {
           </div>
         </template>
 
-        <div class="flex justify-end gap-2 pt-4">
+        <div class="flex justify-end gap-2.5 pt-4 border-t border-gray-100 dark:border-gray-800">
           <UButton
             color="gray"
             variant="ghost"

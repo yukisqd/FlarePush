@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted, computed } from 'vue';
+import { ref, reactive, watch, onMounted } from 'vue';
 import type { AppResponse, DeviceResponse, DevicePlatform } from '@flare/shared';
 import { fetchApps } from '../src/entities/app';
 import { fetchDevices, registerDevice, deleteDevice } from '../src/entities/device';
@@ -127,8 +127,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div class="space-y-8 max-w-7xl mx-auto">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
           Device Tokens
@@ -142,6 +142,7 @@ onMounted(async () => {
         v-if="apps.length > 0"
         icon="i-heroicons-plus"
         color="primary"
+        size="md"
         @click="openRegisterModal"
       >
         Register Device
@@ -151,15 +152,15 @@ onMounted(async () => {
     <!-- Error Alert -->
     <div
       v-if="errorMessage"
-      class="p-4 rounded-md bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900"
+      class="p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm"
     >
       {{ errorMessage }}
     </div>
 
     <!-- App Filter and Controls -->
-    <div v-if="apps.length > 0" class="flex flex-wrap items-center gap-4 bg-gray-50 dark:bg-gray-800/40 p-4 rounded-lg border border-gray-200 dark:border-gray-800">
+    <div v-if="apps.length > 0" class="flex flex-wrap items-center gap-5 bg-gray-50/80 dark:bg-gray-900/60 p-5 rounded-xl border border-gray-200/80 dark:border-gray-800">
       <div class="w-72">
-        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
           Selected Application
         </label>
         <USelectMenu
@@ -172,7 +173,7 @@ onMounted(async () => {
       </div>
 
       <div class="w-48">
-        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
           Platform Filter
         </label>
         <USelectMenu
@@ -183,24 +184,26 @@ onMounted(async () => {
         />
       </div>
 
-      <div class="sm:ml-auto self-end text-xs text-gray-500 dark:text-gray-400 pb-2">
-        Total Tokens: <span class="font-semibold text-gray-900 dark:text-white">{{ totalDevices }}</span>
+      <div class="sm:ml-auto self-end text-xs text-gray-500 dark:text-gray-400 pb-2 font-medium">
+        Total Tokens: <span class="font-bold text-gray-900 dark:text-white font-mono">{{ totalDevices }}</span>
       </div>
     </div>
 
     <!-- Empty apps state -->
     <div
       v-if="apps.length === 0 && !isLoading"
-      class="text-center py-12 px-4 border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-lg"
+      class="text-center py-16 px-6 border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-2xl bg-gray-50/50 dark:bg-gray-900/30"
     >
-      <UIcon name="i-heroicons-device-phone-mobile" class="w-12 h-12 mx-auto text-gray-400 mb-3" />
-      <h3 class="text-base font-semibold text-gray-900 dark:text-white">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-primary-50 dark:bg-primary-950/50 text-primary-500 flex items-center justify-center">
+        <UIcon name="i-heroicons-device-phone-mobile" class="w-8 h-8" />
+      </div>
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
         No applications available
       </h3>
-      <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm mx-auto mt-1 mb-4">
+      <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm mx-auto mt-1.5 mb-6">
         You must register at least one Firebase application before managing device tokens.
       </p>
-      <UButton to="/apps" color="primary">
+      <UButton to="/apps" color="primary" size="md">
         Go to Applications
       </UButton>
     </div>
@@ -216,7 +219,12 @@ onMounted(async () => {
 
     <!-- Register Device Modal (Admin) -->
     <UModal v-model="isModalOpen">
-      <UCard>
+      <UCard
+        :ui="{
+          header: { padding: 'px-6 py-4.5' },
+          body: { padding: 'p-6' },
+        }"
+      >
         <template #header>
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-gray-900 dark:text-white">
@@ -232,10 +240,10 @@ onMounted(async () => {
           </div>
         </template>
 
-        <form @submit.prevent="handleRegisterSubmit" class="space-y-4">
+        <form @submit.prevent="handleRegisterSubmit" class="space-y-5">
           <div
             v-if="modalError"
-            class="p-3 text-sm text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-400 rounded-md border border-red-200 dark:border-red-900"
+            class="p-3 text-sm text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-400 rounded-lg border border-red-200 dark:border-red-900"
           >
             {{ modalError }}
           </div>
@@ -245,7 +253,7 @@ onMounted(async () => {
               v-model="registerForm.token"
               :rows="3"
               placeholder="Paste FCM registration token (min 10 characters)"
-              font="mono"
+              class="font-mono text-xs"
               required
             />
           </UFormGroup>
@@ -257,7 +265,7 @@ onMounted(async () => {
             />
           </UFormGroup>
 
-          <div class="flex justify-end gap-2 pt-4">
+          <div class="flex justify-end gap-2.5 pt-4 border-t border-gray-100 dark:border-gray-800">
             <UButton
               color="gray"
               variant="ghost"

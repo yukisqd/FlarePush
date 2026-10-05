@@ -71,8 +71,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div class="space-y-8">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
           Firebase Applications
@@ -85,6 +85,7 @@ onMounted(() => {
       <UButton
         icon="i-heroicons-plus"
         color="primary"
+        size="md"
         @click="handleCreate"
       >
         Add Application
@@ -94,14 +95,14 @@ onMounted(() => {
     <!-- Error Alert -->
     <div
       v-if="errorMessage"
-      class="p-4 rounded-md bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900"
+      class="p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900"
     >
       {{ errorMessage }}
     </div>
 
     <!-- Loading State -->
     <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <UCard v-for="i in 3" :key="i" class="animate-pulse">
+      <UCard v-for="i in 3" :key="i" :ui="{ body: { padding: 'p-6' } }" class="animate-pulse rounded-xl border border-gray-200/80 dark:border-gray-800/80">
         <div class="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2 mb-4"></div>
         <div class="h-3 bg-gray-100 dark:bg-gray-800 rounded w-3/4 mb-2"></div>
         <div class="h-3 bg-gray-100 dark:bg-gray-800 rounded w-1/4"></div>
@@ -111,19 +112,22 @@ onMounted(() => {
     <!-- Empty State -->
     <div
       v-else-if="apps.length === 0"
-      class="text-center py-12 px-4 border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-lg"
+      class="text-center py-16 px-6 border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-2xl bg-gray-50/50 dark:bg-gray-900/30"
     >
-      <UIcon name="i-heroicons-squares-plus" class="w-12 h-12 mx-auto text-gray-400 mb-3" />
-      <h3 class="text-base font-semibold text-gray-900 dark:text-white">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-primary-50 dark:bg-primary-950/50 text-primary-500 flex items-center justify-center">
+        <UIcon name="i-heroicons-squares-plus" class="w-8 h-8" />
+      </div>
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
         No applications registered
       </h3>
-      <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm mx-auto mt-1 mb-4">
+      <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm mx-auto mt-1.5 mb-6">
         Register your first Firebase project by providing the service account JSON key to begin sending notifications.
       </p>
       <UButton
         icon="i-heroicons-plus"
         color="primary"
         variant="solid"
+        size="md"
         @click="handleCreate"
       >
         Register Project

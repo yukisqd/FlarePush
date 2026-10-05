@@ -52,9 +52,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-8 max-w-7xl mx-auto">
+  <div class="space-y-10 max-w-7xl mx-auto">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
           Overview Dashboard
@@ -64,12 +64,13 @@ onMounted(() => {
         </p>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2.5">
         <UButton
           to="/apps"
           color="gray"
           variant="ghost"
           icon="i-heroicons-squares-plus"
+          size="md"
         >
           Manage Apps
         </UButton>
@@ -77,6 +78,7 @@ onMounted(() => {
           to="/notifications/send"
           color="primary"
           icon="i-heroicons-paper-airplane"
+          size="md"
         >
           Send Push
         </UButton>
@@ -85,31 +87,31 @@ onMounted(() => {
 
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-      <UCard>
+      <UCard :ui="{ body: { padding: 'p-6 sm:p-7' } }" class="shadow-xs hover:shadow-sm transition-shadow border border-gray-200/80 dark:border-gray-800/80 rounded-2xl">
         <div class="flex items-center gap-4">
-          <div class="p-3 bg-orange-50 dark:bg-orange-950/50 rounded-lg text-orange-600 dark:text-orange-400">
+          <div class="p-3.5 bg-orange-50 dark:bg-orange-950/50 rounded-xl text-orange-600 dark:text-orange-400 ring-1 ring-orange-500/10">
             <UIcon name="i-heroicons-fire" class="w-6 h-6" />
           </div>
           <div>
             <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Registered Apps</p>
-            <h3 class="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">
+            <h3 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mt-0.5">
               {{ totalApps }}
             </h3>
-            <p class="text-[11px] text-green-600 dark:text-green-400 mt-0.5">
+            <p class="text-[11px] font-medium text-green-600 dark:text-green-400 mt-0.5">
               {{ activeAppsCount }} active
             </p>
           </div>
         </div>
       </UCard>
 
-      <UCard>
+      <UCard :ui="{ body: { padding: 'p-6 sm:p-7' } }" class="shadow-xs hover:shadow-sm transition-shadow border border-gray-200/80 dark:border-gray-800/80 rounded-2xl">
         <div class="flex items-center gap-4">
-          <div class="p-3 bg-primary-50 dark:bg-primary-950/50 rounded-lg text-primary-600 dark:text-primary-400">
+          <div class="p-3.5 bg-primary-50 dark:bg-primary-950/50 rounded-xl text-primary-600 dark:text-primary-400 ring-1 ring-primary-500/10">
             <UIcon name="i-heroicons-paper-airplane" class="w-6 h-6" />
           </div>
           <div>
             <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Dispatched Notifications</p>
-            <h3 class="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">
+            <h3 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mt-0.5">
               {{ totalNotifications }}
             </h3>
             <p class="text-[11px] text-gray-400 mt-0.5">Total lifetime sends</p>
@@ -117,17 +119,17 @@ onMounted(() => {
         </div>
       </UCard>
 
-      <UCard>
+      <UCard :ui="{ body: { padding: 'p-6 sm:p-7' } }" class="shadow-xs hover:shadow-sm transition-shadow border border-gray-200/80 dark:border-gray-800/80 rounded-2xl">
         <div class="flex items-center gap-4">
-          <div class="p-3 bg-blue-50 dark:bg-blue-950/50 rounded-lg text-blue-600 dark:text-blue-400">
+          <div class="p-3.5 bg-blue-50 dark:bg-blue-950/50 rounded-xl text-blue-600 dark:text-blue-400 ring-1 ring-blue-500/10">
             <UIcon name="i-heroicons-device-phone-mobile" class="w-6 h-6" />
           </div>
           <div>
             <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Device Token Audience</p>
-            <h3 class="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">
+            <h3 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mt-0.5">
               Multi-App
             </h3>
-            <NuxtLink to="/devices" class="text-[11px] text-primary-600 hover:underline mt-0.5 block">
+            <NuxtLink to="/devices" class="text-[11px] text-primary-600 hover:text-primary-700 dark:text-primary-400 hover:underline mt-0.5 block font-medium">
               Inspect device tokens &rarr;
             </NuxtLink>
           </div>
@@ -135,18 +137,27 @@ onMounted(() => {
       </UCard>
     </div>
 
-    <!-- Recent Activity Section -->
-    <div class="space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-semibold text-gray-900 dark:text-white">
-          Recent Notifications
-        </h2>
-        <NuxtLink
+    <!-- Recent Activity Section with Distinct Header & Spacing -->
+    <div class="space-y-4 pt-2">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-1">
+        <div>
+          <h2 class="text-lg font-bold tracking-tight text-gray-900 dark:text-white">
+            Recent Notifications
+          </h2>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            Latest push campaigns and fan-out delivery statuses across registered applications.
+          </p>
+        </div>
+        <UButton
           to="/notifications"
-          class="text-xs font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
+          color="primary"
+          variant="ghost"
+          size="sm"
+          trailing-icon="i-heroicons-arrow-right"
+          class="font-medium self-start sm:self-auto"
         >
-          View all history &rarr;
-        </NuxtLink>
+          View all history
+        </UButton>
       </div>
 
       <HistoryTable

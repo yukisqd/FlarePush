@@ -70,42 +70,62 @@ const handleSubmit = () => {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
     <!-- Left column: Composition Form -->
     <div class="lg:col-span-7 space-y-6">
       <form @submit.prevent="handleSubmit" class="space-y-6">
         <div
           v-if="formError"
-          class="p-4 rounded-md bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm"
+          class="p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm font-medium"
         >
           {{ formError }}
         </div>
 
         <!-- Target App Selector -->
-        <AppSelector
-          v-model="form.appIds"
-          :apps="apps"
-          :disabled="loading"
-        />
+        <UCard :ui="{ body: { padding: 'p-6 sm:p-7' } }" class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80">
+          <AppSelector
+            v-model="form.appIds"
+            :apps="apps"
+            :disabled="loading"
+          />
+        </UCard>
 
-        <UCard>
-          <div class="space-y-4">
-            <UFormGroup label="Notification Title" name="title" required>
+        <!-- Message Details Card -->
+        <UCard
+          :ui="{
+            header: { padding: 'px-6 py-4.5' },
+            body: { padding: 'p-6 sm:p-7' },
+          }"
+          class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80"
+        >
+          <template #header>
+            <h3 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
+              Message Content
+            </h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              Specify the primary alert title, body text, and optional banner image.
+            </p>
+          </template>
+
+          <div class="space-y-6">
+            <UFormGroup label="Notification Title" name="title" required help="Keep under 50 characters for best display on mobile screens.">
               <UInput
                 v-model="form.title"
                 placeholder="e.g. Flash Sale Alert! ⚡"
                 maxlength="255"
+                size="md"
                 :disabled="loading"
                 required
               />
             </UFormGroup>
 
-            <UFormGroup label="Message Body" name="body" required>
+            <UFormGroup label="Message Body" name="body" required help="The main body text displayed when the push alert is received.">
               <UTextarea
                 v-model="form.body"
                 :rows="4"
                 placeholder="Write your push notification message..."
                 maxlength="4096"
+                size="md"
                 :disabled="loading"
                 required
               />
@@ -114,29 +134,41 @@ const handleSubmit = () => {
             <UFormGroup
               label="Notification Image URL (Optional)"
               name="imageUrl"
-              help="Public image URL (HTTPS) to display in the push notification."
+              help="Public image URL (HTTPS) for rich notification banners."
             >
               <UInput
                 v-model="form.imageUrl"
                 placeholder="https://example.com/images/banner.jpg"
                 type="url"
+                size="md"
                 :disabled="loading"
               />
             </UFormGroup>
           </div>
         </UCard>
 
-        <!-- Custom Data Key-Value Pairs -->
-        <UCard>
+        <!-- Custom Data Key-Value Pairs Card with Indented Sub-panel -->
+        <UCard
+          :ui="{
+            header: { padding: 'px-6 py-4.5' },
+            body: { padding: 'p-6 sm:p-7' },
+          }"
+          class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80"
+        >
           <template #header>
             <div class="flex items-center justify-between">
-              <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
-                Custom Data Payload (Optional)
-              </h4>
+              <div>
+                <h4 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
+                  Custom Data Payload (Optional)
+                </h4>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  Arbitrary key-value strings delivered silently in the FCM data packet.
+                </p>
+              </div>
               <UButton
                 size="xs"
-                color="gray"
-                variant="ghost"
+                color="primary"
+                variant="soft"
                 icon="i-heroicons-plus"
                 @click="addDataEntry"
               >
@@ -145,43 +177,50 @@ const handleSubmit = () => {
             </div>
           </template>
 
-          <div class="space-y-3">
+          <!-- Hierarchical Indented Sub-panel -->
+          <div class="p-5 rounded-xl border-l-4 border-primary-500 bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800 ml-1 space-y-3.5">
+            <div
+              v-if="form.dataEntries.length === 0"
+              class="text-xs text-gray-500 dark:text-gray-400 text-center py-2"
+            >
+              No custom payload keys added. Click "Add Key" to attach custom data parameters.
+            </div>
+
             <div
               v-for="(entry, index) in form.dataEntries"
               :key="index"
-              class="flex items-center gap-2"
+              class="flex items-center gap-3"
             >
               <UInput
                 v-model="entry.key"
-                placeholder="key"
-                size="xs"
-                class="w-1/3"
-                font="mono"
+                placeholder="key (e.g. screen_id)"
+                size="sm"
+                class="w-1/3 font-mono text-xs"
               />
               <UInput
                 v-model="entry.value"
-                placeholder="value"
-                size="xs"
-                class="flex-1"
-                font="mono"
+                placeholder="value (e.g. promo_99)"
+                size="sm"
+                class="flex-1 font-mono text-xs"
               />
               <UButton
                 color="red"
                 variant="ghost"
                 icon="i-heroicons-trash"
-                size="xs"
+                size="sm"
                 @click="removeDataEntry(index)"
               />
             </div>
           </div>
         </UCard>
 
-        <div class="flex justify-end pt-2">
+        <div class="flex justify-end pt-3">
           <UButton
             type="submit"
             color="primary"
-            size="lg"
+            size="xl"
             icon="i-heroicons-paper-airplane"
+            class="px-8 shadow-sm font-semibold"
             :loading="loading"
             :disabled="!isValid"
           >
@@ -193,31 +232,36 @@ const handleSubmit = () => {
 
     <!-- Right column: Live Notification Preview -->
     <div class="lg:col-span-5">
-      <div class="sticky top-6 space-y-4">
-        <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300">
-          Device Notification Preview
-        </h4>
+      <div class="sticky top-24 space-y-5">
+        <div class="flex items-center justify-between pb-1">
+          <h4 class="text-sm font-semibold tracking-tight text-gray-800 dark:text-gray-200">
+            Device Notification Preview
+          </h4>
+          <span class="text-xs text-gray-500 dark:text-gray-400">Live Simulation</span>
+        </div>
 
-        <!-- Mock Phone Notification Card -->
-        <div class="border border-gray-300 dark:border-gray-700 rounded-2xl p-4 bg-gray-50/70 dark:bg-gray-800/50 shadow-sm space-y-3">
-          <div class="flex items-center justify-between text-xs text-gray-500">
-            <div class="flex items-center gap-1.5">
-              <UIcon name="i-heroicons-bell" class="w-3.5 h-3.5 text-primary-500" />
-              <span class="font-medium text-gray-700 dark:text-gray-300">FlarePush</span>
+        <!-- Simulated Phone Notification Card with generous inner padding -->
+        <div class="border border-gray-200 dark:border-gray-800 rounded-2xl p-5 bg-white dark:bg-gray-900 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+            <div class="flex items-center gap-2">
+              <div class="p-1 rounded-md bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400">
+                <UIcon name="i-heroicons-bell" class="w-4 h-4" />
+              </div>
+              <span class="font-semibold text-gray-900 dark:text-gray-100">FlarePush</span>
             </div>
-            <span>Now</span>
+            <span class="font-mono text-[11px] text-gray-400 dark:text-gray-500">Now</span>
           </div>
 
-          <div class="space-y-1">
-            <h5 class="text-sm font-semibold text-gray-900 dark:text-white leading-tight">
+          <div class="space-y-1.5 pt-1">
+            <h5 class="text-sm font-bold tracking-tight text-gray-900 dark:text-gray-100 leading-snug break-words">
               {{ form.title || 'Notification Title' }}
             </h5>
-            <p class="text-xs text-gray-600 dark:text-gray-300 leading-normal">
-              {{ form.body || 'Your notification message preview will appear here as you type.' }}
+            <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed break-words whitespace-pre-wrap">
+              {{ form.body || 'Your notification message preview will appear here in real-time as you compose it.' }}
             </p>
           </div>
 
-          <div v-if="form.imageUrl" class="mt-2 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 max-h-48 bg-gray-100">
+          <div v-if="form.imageUrl" class="mt-3 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 max-h-48 bg-gray-100 dark:bg-gray-800">
             <img
               :src="form.imageUrl"
               alt="Notification image preview"
@@ -227,12 +271,16 @@ const handleSubmit = () => {
           </div>
         </div>
 
-        <div class="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-800">
-          <p class="font-semibold text-gray-700 dark:text-gray-300 mb-1">Fan-out Delivery Mechanism:</p>
-          <p>
-            When submitted, a job is enqueued in BullMQ for each of the
-            <span class="font-bold text-primary-600">{{ form.appIds.length }}</span> selected app(s).
-            Workers automatically chunk recipient device tokens into batches of 500 and multicast via Firebase.
+        <!-- Fan-out callout panel with indented callout styling -->
+        <div class="text-xs text-gray-700 dark:text-gray-300 bg-primary-50/50 dark:bg-primary-950/40 p-4 rounded-xl border border-primary-200/80 dark:border-primary-900/60 space-y-1.5">
+          <div class="flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-100">
+            <UIcon name="i-heroicons-information-circle" class="w-4 h-4 text-primary-600 dark:text-primary-400" />
+            <span>Fan-out Multicast Architecture:</span>
+          </div>
+          <p class="leading-relaxed">
+            When submitted, a background job is enqueued in BullMQ for each of the
+            <span class="font-bold text-primary-700 dark:text-primary-300 font-mono">{{ form.appIds.length }}</span> selected application(s).
+            Workers automatically batch recipient device tokens into chunks of 500 and multicast via Firebase Cloud Messaging.
           </p>
         </div>
       </div>

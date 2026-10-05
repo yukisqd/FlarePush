@@ -44,75 +44,101 @@ const deselectAll = () => {
 </script>
 
 <template>
-  <div class="space-y-3">
-    <div class="flex items-center justify-between">
-      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-        Target Applications <span class="text-red-500">*</span>
-      </label>
-      <div class="flex items-center gap-2 text-xs">
-        <button
-          type="button"
-          class="text-primary-600 hover:text-primary-700 dark:text-primary-400 font-medium cursor-pointer"
-          :disabled="disabled || activeApps.length === 0"
+  <div class="space-y-4">
+    <!-- Header Toolbar with divider -->
+    <div class="flex items-center justify-between pb-3 border-b border-gray-200/80 dark:border-gray-800/80">
+      <div>
+        <label class="block text-sm font-semibold tracking-tight text-gray-900 dark:text-white">
+          Target Applications <span class="text-red-500">*</span>
+        </label>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          Select one or more active Firebase projects to multicast this campaign.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <UButton
+          size="xs"
+          color="primary"
+          variant="ghost"
+          :disabled="disabled || activeApps.length === 0 || isAllSelected"
           @click="selectAll"
         >
           Select All Active
-        </button>
-        <span class="text-gray-300 dark:text-gray-600">|</span>
-        <button
-          type="button"
-          class="text-gray-500 hover:text-gray-700 dark:text-gray-400 font-medium cursor-pointer"
+        </UButton>
+        <span class="text-gray-300 dark:text-gray-700 text-xs">|</span>
+        <UButton
+          size="xs"
+          color="gray"
+          variant="ghost"
           :disabled="disabled || modelValue.length === 0"
           @click="deselectAll"
         >
           Deselect All
-        </button>
+        </UButton>
       </div>
     </div>
 
+    <!-- Empty State -->
     <div
       v-if="apps.length === 0"
-      class="p-4 rounded-lg border border-dashed border-gray-200 dark:border-gray-800 text-center text-xs text-gray-500"
+      class="p-6 rounded-xl border border-dashed border-gray-200 dark:border-gray-800 text-center text-xs text-gray-500 bg-gray-50/50 dark:bg-gray-900/30"
     >
       No registered applications found. Please register an application first.
     </div>
 
-    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+    <!-- App Cards Grid with Indented Checkbox Row Layout -->
+    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       <div
         v-for="app in apps"
         :key="app.id"
-        class="relative flex items-center p-3 rounded-lg border transition-all cursor-pointer select-none"
+        class="group relative flex items-center p-3.5 rounded-xl border transition-all duration-150 select-none cursor-pointer"
         :class="[
           !app.isActive
-            ? 'opacity-50 bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-800 cursor-not-allowed'
+            ? 'opacity-50 bg-gray-100/70 dark:bg-gray-800/40 border-gray-200 dark:border-gray-800 cursor-not-allowed'
             : modelValue.includes(app.id)
-            ? 'border-primary-500 bg-primary-50/50 dark:bg-primary-950/20 ring-1 ring-primary-500'
-            : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 bg-white dark:bg-gray-900',
+            ? 'border-primary-500 bg-primary-50/80 dark:bg-primary-950/60 ring-1 ring-primary-500 shadow-xs'
+            : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800/60 shadow-xs',
         ]"
         @click="app.isActive && toggleApp(app.id)"
       >
-        <div class="flex items-center h-5">
-          <input
-            type="checkbox"
-            :checked="modelValue.includes(app.id)"
+        <div class="flex items-center h-5 mr-3" @click.stop>
+          <UCheckbox
+            :model-value="modelValue.includes(app.id)"
             :disabled="!app.isActive || disabled"
-            class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+            @update:model-value="app.isActive && toggleApp(app.id)"
           />
         </div>
-        <div class="ml-3 flex-1 min-w-0">
-          <p class="text-xs font-semibold text-gray-900 dark:text-white truncate">
+
+        <div class="flex-1 min-w-0">
+          <p
+            class="text-xs font-semibold truncate transition-colors"
+            :class="[
+              modelValue.includes(app.id)
+                ? 'text-primary-950 dark:text-primary-100 font-bold'
+                : 'text-gray-900 dark:text-gray-100 group-hover:text-primary-600 dark:group-hover:text-primary-400'
+            ]"
+          >
             {{ app.name }}
           </p>
-          <p class="text-[11px] text-gray-500 dark:text-gray-400 font-mono truncate">
+          <p
+            class="text-[11px] font-mono truncate mt-0.5"
+            :class="[
+              modelValue.includes(app.id)
+                ? 'text-primary-800 dark:text-primary-300'
+                : 'text-gray-500 dark:text-gray-400'
+            ]"
+          >
             {{ app.firebaseProjectId }}
           </p>
         </div>
+
         <UBadge
           v-if="!app.isActive"
           color="gray"
-          variant="subtle"
+          variant="solid"
           size="xs"
-          class="ml-2"
+          class="ml-2 font-medium"
         >
           Inactive
         </UBadge>
@@ -121,8 +147,9 @@ const deselectAll = () => {
 
     <p
       v-if="modelValue.length === 0 && activeApps.length > 0"
-      class="text-xs text-amber-600 dark:text-amber-400"
+      class="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 font-medium"
     >
+      <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4" />
       At least 1 active application must be selected.
     </p>
   </div>

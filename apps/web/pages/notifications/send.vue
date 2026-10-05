@@ -50,8 +50,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-6 max-w-7xl mx-auto">
-    <div>
+  <div class="space-y-8 max-w-7xl mx-auto">
+    <div class="pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
         Compose & Send Push Notification
       </h1>
@@ -63,31 +63,32 @@ onMounted(() => {
     <!-- Success Feedback Banner -->
     <div
       v-if="successNotificationId"
-      class="p-4 rounded-lg bg-green-50 text-green-800 dark:bg-green-950/50 dark:text-green-300 border border-green-200 dark:border-green-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+      class="p-5 rounded-xl bg-emerald-50 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-100 border border-emerald-200 dark:border-emerald-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs"
     >
-      <div class="flex items-center gap-3">
-        <UIcon name="i-heroicons-check-circle" class="w-6 h-6 text-green-600 dark:text-green-400 flex-shrink-0" />
+      <div class="flex items-center gap-3.5">
+        <UIcon name="i-heroicons-check-circle" class="w-6 h-6 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
         <div>
-          <p class="text-sm font-semibold">
+          <p class="text-sm font-semibold tracking-tight text-emerald-950 dark:text-emerald-100">
             Notification queued for delivery!
           </p>
-          <p class="text-xs text-green-700 dark:text-green-400">
-            Reference ID: <span class="font-mono">{{ successNotificationId }}</span>. Delivery jobs dispatched to BullMQ.
+          <p class="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5">
+            Reference ID: <span class="font-mono font-medium text-emerald-900 dark:text-emerald-200">{{ successNotificationId }}</span>. Delivery jobs dispatched to BullMQ.
           </p>
         </div>
       </div>
       <div class="flex items-center gap-2">
         <UButton
           to="/notifications"
-          size="xs"
-          color="green"
+          size="sm"
+          color="emerald"
           variant="solid"
+          class="font-medium"
         >
           View History
         </UButton>
         <UButton
-          size="xs"
-          color="green"
+          size="sm"
+          color="emerald"
           variant="ghost"
           @click="successNotificationId = null"
         >
@@ -99,13 +100,13 @@ onMounted(() => {
     <!-- Error Alert -->
     <div
       v-if="errorMessage"
-      class="p-4 rounded-lg bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm"
+      class="p-4 rounded-xl bg-red-50 text-red-900 dark:bg-red-950/60 dark:text-red-100 border border-red-200 dark:border-red-800 text-sm font-medium"
     >
       {{ errorMessage }}
     </div>
 
     <!-- Loading Apps State -->
-    <div v-if="isLoadingApps" class="p-8 text-center text-sm text-gray-500 animate-pulse">
+    <div v-if="isLoadingApps" class="p-12 text-center text-sm text-gray-500 animate-pulse">
       Loading registered applications...
     </div>
 

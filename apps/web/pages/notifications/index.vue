@@ -50,8 +50,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-6 max-w-7xl mx-auto">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div class="space-y-8 max-w-7xl mx-auto">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
           Notification History
@@ -61,11 +61,12 @@ onMounted(() => {
         </p>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2.5">
         <UButton
           icon="i-heroicons-arrow-path"
           color="gray"
           variant="ghost"
+          size="sm"
           :loading="isLoading"
           @click="loadHistory"
         >
@@ -75,6 +76,7 @@ onMounted(() => {
           to="/notifications/send"
           icon="i-heroicons-paper-airplane"
           color="primary"
+          size="sm"
         >
           Send Notification
         </UButton>
@@ -84,7 +86,7 @@ onMounted(() => {
     <!-- Error Alert -->
     <div
       v-if="errorMessage"
-      class="p-4 rounded-md bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm"
+      class="p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm"
     >
       {{ errorMessage }}
     </div>
