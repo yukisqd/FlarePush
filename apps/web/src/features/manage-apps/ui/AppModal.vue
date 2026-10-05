@@ -110,8 +110,17 @@ const handleSubmit = async () => {
     emit('saved');
     handleClose();
   } catch (err: any) {
-    errorMessage.value =
-      err?.data?.error?.message || err?.message || 'Failed to save application';
+    const errorData = err?.data?.error;
+    let msg = errorData?.message || err?.message || 'Failed to save application';
+    if (errorData?.issues?.fieldErrors) {
+      const details = Object.entries(errorData.issues.fieldErrors)
+        .map(([field, errs]: [string, any]) => `${field}: ${errs.join(', ')}`)
+        .join('; ');
+      if (details) {
+        msg = `${msg}: ${details}`;
+      }
+    }
+    errorMessage.value = msg;
   } finally {
     isSubmitting.value = false;
   }
