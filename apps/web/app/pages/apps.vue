@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import type { AppResponse } from '@flare/shared';
-import { fetchApps, updateApp, deleteApp, AppCard } from '../src/entities/app';
-import { AppModal } from '../src/features/manage-apps';
+import { fetchApps, updateApp, deleteApp, AppCard } from '../../src/entities/app';
+import { AppModal } from '../../src/features/manage-apps';
 
 definePageMeta({
   middleware: ['auth'],
@@ -102,7 +102,7 @@ onMounted(() => {
 
     <!-- Loading State -->
     <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <UCard v-for="i in 3" :key="i" :ui="{ body: { padding: 'p-6' } }" class="animate-pulse rounded-xl border border-gray-200/80 dark:border-gray-800/80">
+      <UCard v-for="i in 3" :key="i" class="animate-pulse rounded-xl border border-gray-200/80 dark:border-gray-800/80">
         <div class="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2 mb-4"></div>
         <div class="h-3 bg-gray-100 dark:bg-gray-800 rounded w-3/4 mb-2"></div>
         <div class="h-3 bg-gray-100 dark:bg-gray-800 rounded w-1/4"></div>

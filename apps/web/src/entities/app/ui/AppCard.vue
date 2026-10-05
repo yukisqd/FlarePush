@@ -28,17 +28,12 @@ const formattedDate = computed(() => {
 
 <template>
   <UCard
-    :ui="{
-      header: { padding: 'px-6 py-4.5' },
-      body: { padding: 'p-6' },
-      footer: { padding: 'px-6 py-4' },
-    }"
     class="shadow-xs hover:shadow-md transition-all duration-200 border border-gray-200/80 dark:border-gray-800/80 rounded-xl"
   >
     <template #header>
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between px-6 py-4">
         <div class="flex items-center gap-2.5">
-          <div class="p-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-500">
+          <div class="flex items-center justify-center shrink-0 p-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-500">
             <UIcon name="i-heroicons-fire" class="w-5 h-5" />
           </div>
           <h3 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
@@ -46,7 +41,7 @@ const formattedDate = computed(() => {
           </h3>
         </div>
         <UBadge
-          :color="app.isActive ? 'green' : 'gray'"
+          :color="app.isActive ? 'success' : 'neutral'"
           variant="subtle"
           size="sm"
           class="font-medium"
@@ -56,7 +51,7 @@ const formattedDate = computed(() => {
       </div>
     </template>
 
-    <div class="space-y-4">
+    <div class="space-y-4 p-6">
       <div>
         <label class="text-xs font-medium text-gray-500 dark:text-gray-400 block mb-1.5">
           Firebase Project ID
@@ -73,10 +68,10 @@ const formattedDate = computed(() => {
     </div>
 
     <template #footer>
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center justify-between gap-2 px-6 py-4">
         <UButton
           size="xs"
-          :color="app.isActive ? 'red' : 'green'"
+          :color="app.isActive ? 'error' : 'success'"
           variant="soft"
           :loading="loading"
           @click="emit('toggle-status', app)"
@@ -87,7 +82,7 @@ const formattedDate = computed(() => {
         <div class="flex items-center gap-1.5">
           <UButton
             size="xs"
-            color="gray"
+            color="neutral"
             variant="ghost"
             icon="i-heroicons-pencil-square"
             @click="emit('edit', app)"
@@ -96,9 +91,10 @@ const formattedDate = computed(() => {
           </UButton>
           <UButton
             size="xs"
-            color="red"
+            color="error"
             variant="ghost"
             icon="i-heroicons-trash"
+            aria-label="Delete application"
             @click="emit('delete', app)"
           />
         </div>

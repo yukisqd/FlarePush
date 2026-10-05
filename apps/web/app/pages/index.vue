@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { fetchApps } from '../src/entities/app';
-import { fetchNotifications, fetchNotificationDetail, type NotificationDetail } from '../src/entities/notification';
-import { HistoryTable, NotificationDetailModal } from '../src/widgets';
+import { fetchApps } from '../../src/entities/app';
+import { fetchNotifications, fetchNotificationDetail, type NotificationDetail } from '../../src/entities/notification';
+import { HistoryTable, NotificationDetailModal } from '../../src/widgets';
 
 definePageMeta({
   middleware: ['auth'],
@@ -67,7 +67,7 @@ onMounted(() => {
       <div class="flex items-center gap-2.5">
         <UButton
           to="/apps"
-          color="gray"
+          color="neutral"
           variant="ghost"
           icon="i-heroicons-squares-plus"
           size="md"
@@ -87,9 +87,9 @@ onMounted(() => {
 
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-      <UCard :ui="{ body: { padding: 'p-6 sm:p-7' } }" class="shadow-xs hover:shadow-sm transition-shadow border border-gray-200/80 dark:border-gray-800/80 rounded-2xl">
+      <UCard class="shadow-xs hover:shadow-sm transition-shadow border border-gray-200/80 dark:border-gray-800/80 rounded-2xl">
         <div class="flex items-center gap-4">
-          <div class="p-3.5 bg-orange-50 dark:bg-orange-950/50 rounded-xl text-orange-600 dark:text-orange-400 ring-1 ring-orange-500/10">
+          <div class="flex items-center justify-center shrink-0 p-3.5 bg-orange-50 dark:bg-orange-950/50 rounded-xl text-orange-600 dark:text-orange-400 ring-1 ring-orange-500/10">
             <UIcon name="i-heroicons-fire" class="w-6 h-6" />
           </div>
           <div>
@@ -104,9 +104,9 @@ onMounted(() => {
         </div>
       </UCard>
 
-      <UCard :ui="{ body: { padding: 'p-6 sm:p-7' } }" class="shadow-xs hover:shadow-sm transition-shadow border border-gray-200/80 dark:border-gray-800/80 rounded-2xl">
+      <UCard class="shadow-xs hover:shadow-sm transition-shadow border border-gray-200/80 dark:border-gray-800/80 rounded-2xl">
         <div class="flex items-center gap-4">
-          <div class="p-3.5 bg-primary-50 dark:bg-primary-950/50 rounded-xl text-primary-600 dark:text-primary-400 ring-1 ring-primary-500/10">
+          <div class="flex items-center justify-center shrink-0 p-3.5 bg-primary-50 dark:bg-primary-950/50 rounded-xl text-primary-600 dark:text-primary-400 ring-1 ring-primary-500/10">
             <UIcon name="i-heroicons-paper-airplane" class="w-6 h-6" />
           </div>
           <div>
@@ -119,9 +119,9 @@ onMounted(() => {
         </div>
       </UCard>
 
-      <UCard :ui="{ body: { padding: 'p-6 sm:p-7' } }" class="shadow-xs hover:shadow-sm transition-shadow border border-gray-200/80 dark:border-gray-800/80 rounded-2xl">
+      <UCard class="shadow-xs hover:shadow-sm transition-shadow border border-gray-200/80 dark:border-gray-800/80 rounded-2xl">
         <div class="flex items-center gap-4">
-          <div class="p-3.5 bg-blue-50 dark:bg-blue-950/50 rounded-xl text-blue-600 dark:text-blue-400 ring-1 ring-blue-500/10">
+          <div class="flex items-center justify-center shrink-0 p-3.5 bg-blue-50 dark:bg-blue-950/50 rounded-xl text-blue-600 dark:text-blue-400 ring-1 ring-blue-500/10">
             <UIcon name="i-heroicons-device-phone-mobile" class="w-6 h-6" />
           </div>
           <div>

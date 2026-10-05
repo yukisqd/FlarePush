@@ -13,63 +13,45 @@ const emit = defineEmits<{
 const getStatusBadge = (
   status?: string
 ): {
-  color: 'green' | 'amber' | 'red' | 'blue';
+  color: 'success' | 'warning' | 'error' | 'info';
   label: string;
   icon: string;
 } => {
   switch (status?.toLowerCase()) {
     case 'completed':
-      return { color: 'green', label: 'Completed', icon: 'i-heroicons-check-circle' };
+      return { color: 'success', label: 'Completed', icon: 'i-heroicons-check-circle' };
     case 'partial':
       // User non-negotiable: Partial success is a status, not a green check!
-      return { color: 'amber', label: 'Partial Success', icon: 'i-heroicons-exclamation-triangle' };
+      return { color: 'warning', label: 'Partial Success', icon: 'i-heroicons-exclamation-triangle' };
     case 'failed':
-      return { color: 'red', label: 'Failed', icon: 'i-heroicons-x-circle' };
+      return { color: 'error', label: 'Failed', icon: 'i-heroicons-x-circle' };
     case 'queued':
     default:
-      return { color: 'blue', label: 'Queued', icon: 'i-heroicons-clock' };
+      return { color: 'info', label: 'Queued', icon: 'i-heroicons-clock' };
   }
 };
 </script>
 
 <template>
-  <UModal :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
-    <UCard
-      v-if="notification"
-      :ui="{
-        header: { padding: 'px-6 py-4.5' },
-        body: { padding: 'p-6' },
-        footer: { padding: 'px-6 py-4' },
-      }"
-      class="w-full rounded-2xl shadow-xl border border-gray-200/80 dark:border-gray-800/80"
-    >
-      <template #header>
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <h3 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
-              Notification Delivery Breakdown
-            </h3>
-            <UBadge
-              :color="getStatusBadge(notification.status).color"
-              variant="subtle"
-              size="xs"
-              class="flex items-center gap-1 font-medium"
-            >
-              <UIcon :name="getStatusBadge(notification.status).icon" class="w-3 h-3" />
-              <span>{{ getStatusBadge(notification.status).label }}</span>
-            </UBadge>
-          </div>
-          <UButton
-            color="gray"
-            variant="ghost"
-            icon="i-heroicons-x-mark-20-solid"
-            class="-my-1"
-            @click="emit('update:modelValue', false)"
-          />
+  <UModal
+    :open="modelValue"
+    title="Notification Delivery Breakdown"
+    @update:open="(v: boolean) => emit('update:modelValue', v)"
+  >
+    <template #body>
+      <div v-if="notification" class="space-y-6">
+        <div class="flex items-center gap-2">
+          <UBadge
+            :color="getStatusBadge(notification.status).color"
+            variant="subtle"
+            size="xs"
+            class="flex items-center gap-1 font-medium"
+          >
+            <UIcon :name="getStatusBadge(notification.status).icon" class="w-3 h-3" />
+            <span>{{ getStatusBadge(notification.status).label }}</span>
+          </UBadge>
         </div>
-      </template>
 
-      <div class="space-y-6">
         <!-- Message Summary -->
         <div class="p-4 bg-gray-50/80 dark:bg-gray-800/50 rounded-xl border border-gray-200/80 dark:border-gray-800 space-y-1.5">
           <h4 class="text-xs font-bold text-gray-900 dark:text-white tracking-tight">
@@ -144,20 +126,20 @@ const getStatusBadge = (
           </div>
         </div>
       </div>
+    </template>
 
-      <template #footer>
-        <div class="flex justify-end">
-          <UButton
-            color="gray"
-            variant="solid"
-            size="sm"
-            class="px-4 font-medium"
-            @click="emit('update:modelValue', false)"
-          >
-            Close
-          </UButton>
-        </div>
-      </template>
-    </UCard>
+    <template #footer>
+      <div class="flex justify-end w-full">
+        <UButton
+          color="neutral"
+          variant="solid"
+          size="sm"
+          class="px-4 font-medium"
+          @click="emit('update:modelValue', false)"
+        >
+          Close
+        </UButton>
+      </div>
+    </template>
   </UModal>
 </template>

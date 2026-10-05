@@ -89,7 +89,7 @@ export const RegisterDeviceRequestSchema = z.object({
   appId: z.string().uuid('Invalid appId'),
   token: z.string().min(10, 'Device token too short'),
   platform: DevicePlatformSchema,
-  metadata: z.record(z.unknown()).optional().default({}),
+  metadata: z.record(z.string(), z.unknown()).optional().default({}),
 });
 export type RegisterDeviceRequest = z.infer<typeof RegisterDeviceRequestSchema>;
 export type RegisterDeviceInput = z.input<typeof RegisterDeviceRequestSchema>;
@@ -110,7 +110,7 @@ export const CreateNotificationRequestSchema = z.object({
   title: z.string().min(1, 'Title is required').max(255),
   body: z.string().min(1, 'Body is required').max(4096),
   imageUrl: z.string().url('Must be a valid URL').optional().nullable().or(z.literal('')),
-  data: z.record(z.string()).optional().default({}),
+  data: z.record(z.string(), z.string()).optional().default({}),
   appIds: z.array(z.string().uuid()).min(1, 'At least one target app must be selected'),
 });
 export type CreateNotificationRequest = z.infer<typeof CreateNotificationRequestSchema>;
@@ -122,7 +122,7 @@ export const NotificationResponseSchema = z.object({
   body: z.string(),
   imageUrl: z.string().nullable().optional(),
   status: NotificationStatusSchema,
-  data: z.record(z.string()),
+  data: z.record(z.string(), z.string()),
   targetAppIds: z.array(z.string().uuid()),
   createdAt: z.string().datetime(),
 });

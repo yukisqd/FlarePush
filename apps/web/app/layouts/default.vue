@@ -39,14 +39,14 @@ const links = [
             <span class="font-extrabold tracking-tight">FlarePush</span>
           </NuxtLink>
 
-          <UHorizontalNavigation :links="links" class="hidden md:flex border-b-0 font-medium" />
+          <UNavigationMenu :items="links" class="hidden md:flex font-medium" />
         </div>
 
         <div class="flex items-center space-x-3">
           <ClientOnly>
             <UButton
               :icon="isDark ? 'i-heroicons-moon' : 'i-heroicons-sun'"
-              color="gray"
+              color="neutral"
               variant="ghost"
               size="sm"
               aria-label="Toggle Theme"
@@ -65,7 +65,7 @@ const links = [
           </span>
 
           <UButton
-            color="gray"
+            color="neutral"
             variant="ghost"
             icon="i-heroicons-arrow-right-on-rectangle"
             size="sm"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive } from 'vue';
 import { LoginRequestSchema, type LoginRequest } from '@flare/shared';
-import { useAuth } from '../src/features/auth/useAuth';
+import { useAuth } from '../../src/features/auth/useAuth';
 
 definePageMeta({
   layout: false,
@@ -26,14 +26,10 @@ async function onSubmit() {
 <template>
   <div class="flex min-h-screen items-center justify-center bg-gray-50/60 p-4 dark:bg-gray-950 font-sans">
     <UCard
-      :ui="{
-        header: { padding: 'p-8 pb-4' },
-        body: { padding: 'p-8 pt-4' },
-      }"
       class="w-full max-w-md shadow-xl rounded-2xl border border-gray-200/80 dark:border-gray-800/80 bg-white dark:bg-gray-900"
     >
       <template #header>
-        <div class="text-center">
+        <div class="text-center p-8 pb-4">
           <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-500 mb-3 text-2xl">
             🔥
           </div>
@@ -46,49 +42,51 @@ async function onSubmit() {
         </div>
       </template>
 
-      <UForm :schema="LoginRequestSchema" :state="state" class="space-y-5" @submit="onSubmit">
-        <UAlert
-          v-if="error"
-          color="red"
-          variant="soft"
-          icon="i-heroicons-exclamation-triangle"
-          :title="error"
-          class="mb-4 rounded-xl"
-        />
-
-        <UFormGroup label="Email" name="email" required>
-          <UInput
-            v-model="state.email"
-            type="email"
-            placeholder="admin@flarepush.internal"
-            icon="i-heroicons-envelope"
-            size="md"
-            autocomplete="email"
+      <div class="p-8 pt-4">
+        <UForm :schema="LoginRequestSchema" :state="state" class="space-y-5" @submit="onSubmit">
+          <UAlert
+            v-if="error"
+            color="error"
+            variant="soft"
+            icon="i-heroicons-exclamation-triangle"
+            :title="error"
+            class="mb-4 rounded-xl"
           />
-        </UFormGroup>
 
-        <UFormGroup label="Password" name="password" required>
-          <UInput
-            v-model="state.password"
-            type="password"
-            placeholder="••••••••"
-            icon="i-heroicons-lock-closed"
-            size="md"
-            autocomplete="current-password"
-          />
-        </UFormGroup>
+          <UFormField label="Email" name="email" required>
+            <UInput
+              v-model="state.email"
+              type="email"
+              placeholder="admin@flarepush.internal"
+              icon="i-heroicons-envelope"
+              size="md"
+              autocomplete="email"
+            />
+          </UFormField>
 
-        <UButton
-          type="submit"
-          block
-          color="primary"
-          size="lg"
-          :loading="isLoading"
-          class="mt-6 font-semibold"
-        >
-          Sign In
-        </UButton>
-      </UForm>
+          <UFormField label="Password" name="password" required>
+            <UInput
+              v-model="state.password"
+              type="password"
+              placeholder="••••••••"
+              icon="i-heroicons-lock-closed"
+              size="md"
+              autocomplete="current-password"
+            />
+          </UFormField>
+
+          <UButton
+            type="submit"
+            block
+            color="primary"
+            size="lg"
+            :loading="isLoading"
+            class="mt-6 font-semibold"
+          >
+            Sign In
+          </UButton>
+        </UForm>
+      </div>
     </UCard>
   </div>
 </template>

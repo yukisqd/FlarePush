@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import type { AppResponse, CreateNotificationInput } from '@flare/shared';
-import { fetchApps } from '../../src/entities/app';
-import { sendNotification } from '../../src/entities/notification';
-import { NotificationComposer } from '../../src/widgets';
+import { fetchApps } from '../../../src/entities/app';
+import { sendNotification } from '../../../src/entities/notification';
+import { NotificationComposer } from '../../../src/widgets';
 
 definePageMeta({
   middleware: ['auth'],
@@ -80,7 +80,7 @@ onMounted(() => {
         <UButton
           to="/notifications"
           size="sm"
-          color="emerald"
+          color="success"
           variant="solid"
           class="font-medium"
         >
@@ -88,7 +88,7 @@ onMounted(() => {
         </UButton>
         <UButton
           size="sm"
-          color="emerald"
+          color="success"
           variant="ghost"
           @click="successNotificationId = null"
         >

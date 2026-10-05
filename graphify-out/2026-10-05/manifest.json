@@ -480,9 +480,9 @@
     "semantic_hash": ""
   },
   "apps/web/app/layouts/default.vue": {
-    "mtime": 1791187827.5560791,
-    "seen": 1791188718.572842,
-    "ast_hash": "043a5c81480cfc81080df3197f0e7afb",
+    "mtime": 1791189062.6977255,
+    "seen": 1791189081.2523637,
+    "ast_hash": "1fe74331f53c5e9b9ba4e0cde055db43",
     "semantic_hash": ""
   },
   "apps/web/app/middleware/auth.ts": {
@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   "apps/web/pages/notifications/send.vue": {
-    "mtime": 1791187949.1045752,
-    "seen": 1791188718.572857,
-    "ast_hash": "2c266a6335eb92a3d7b39ad71cde89fe",
+    "mtime": 1791189052.775632,
+    "seen": 1791189081.2523737,
+    "ast_hash": "8882d30816b1ea84fc4aba40a21c47af",
     "semantic_hash": ""
   },
   "apps/web/src/entities/app/api.ts": {
@@ -606,9 +606,9 @@
     "semantic_hash": ""
   },
   "apps/web/src/widgets/AppSelector.vue": {
-    "mtime": 1791187920.4026556,
-    "seen": 1791188718.5728757,
-    "ast_hash": "d18e41ea4bb2331e4e2c684d4955e6cf",
+    "mtime": 1791189029.8334162,
+    "seen": 1791189081.2523873,
+    "ast_hash": "0f657b537b2c86ec1c5537804eb1dfa3",
     "semantic_hash": ""
   },
   "apps/web/src/widgets/DeviceTable.vue": {
@@ -624,9 +624,9 @@
     "semantic_hash": ""
   },
   "apps/web/src/widgets/NotificationComposer.vue": {
-    "mtime": 1791187937.4306052,
-    "seen": 1791188718.5728796,
-    "ast_hash": "478d7c137960a072856f123e61bd7251",
+    "mtime": 1791189043.2555423,
+    "seen": 1791189081.2523904,
+    "ast_hash": "9381becc8355ed2eb4fb1583ca13ca60",
     "semantic_hash": ""
   },
   "apps/web/src/widgets/NotificationDetailModal.vue": {
@@ -1332,9 +1332,9 @@
     "semantic_hash": ""
   },
   "apps/web/tailwind.config.ts": {
-    "mtime": 1791187995.2154906,
-    "seen": 1791188718.5728848,
-    "ast_hash": "9dc0c90484b9dba94e3a23d56f8eb17e",
+    "mtime": 1791189015.9322865,
+    "seen": 1791189081.2523942,
+    "ast_hash": "9d8e8e3cecee788870596735c25fef48",
     "semantic_hash": ""
   },
   "specs/002-polish-ui-design/checklists/requirements.md": {
@@ -1383,6 +1383,12 @@
     "mtime": 1791188028.3134615,
     "seen": 1791188718.5731537,
     "ast_hash": "6e11e36cab55445c95acb0a4f4f94ca9",
+    "semantic_hash": ""
+  },
+  "apps/web/app.config.ts": {
+    "mtime": 1791189019.2343173,
+    "seen": 1791189081.252359,
+    "ast_hash": "be70ccb99defaf665bac0476cc905eb5",
     "semantic_hash": ""
   }
 }

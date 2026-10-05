@@ -4,8 +4,8 @@ import {
   fetchNotifications,
   fetchNotificationDetail,
   type NotificationDetail,
-} from '../../src/entities/notification';
-import { HistoryTable, NotificationDetailModal } from '../../src/widgets';
+} from '../../../src/entities/notification';
+import { HistoryTable, NotificationDetailModal } from '../../../src/widgets';
 
 definePageMeta({
   middleware: ['auth'],
@@ -64,7 +64,7 @@ onMounted(() => {
       <div class="flex items-center gap-2.5">
         <UButton
           icon="i-heroicons-arrow-path"
-          color="gray"
+          color="neutral"
           variant="ghost"
           size="sm"
           :loading="isLoading"

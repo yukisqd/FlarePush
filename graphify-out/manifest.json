@@ -594,9 +594,9 @@
     "semantic_hash": ""
   },
   "apps/web/src/features/manage-apps/ui/AppModal.vue": {
-    "mtime": 1791187970.5365293,
-    "seen": 1791188718.5728726,
-    "ast_hash": "27ece6d7404df414db6dda303c7db974",
+    "mtime": 1791189601.1281316,
+    "seen": 1791189605.5458386,
+    "ast_hash": "43a39c137c2df9b6ccf75b02a5f8befa",
     "semantic_hash": ""
   },
   "apps/web/src/shared/api/client.ts": {
@@ -690,9 +690,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1791186979.6248689,
-    "seen": 1791186982.0353203,
-    "ast_hash": "590edcfcd0470e01bbee73e35734db2f",
+    "mtime": 1791189236.285408,
+    "seen": 1791189261.9098306,
+    "ast_hash": "162fed6525e85c981b27e6d256185849",
     "semantic_hash": ""
   },
   "packages/shared/package.json": {
@@ -1389,6 +1389,12 @@
     "mtime": 1791189019.2343173,
     "seen": 1791189081.252359,
     "ast_hash": "be70ccb99defaf665bac0476cc905eb5",
+    "semantic_hash": ""
+  },
+  "drizzle/clean.ts": {
+    "mtime": 1791189254.5465891,
+    "seen": 1791189261.9098153,
+    "ast_hash": "fd9a15418ae81d374325a2b1b65f7865",
     "semantic_hash": ""
   }
 }

@@ -1,13 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  compatibilityDate: '2024-11-01',
-  future: {
-    compatibilityVersion: 4,
-  },
-  dir: {
-    pages: '../pages',
-  },
+  compatibilityDate: '2025-07-15',
   modules: ['@nuxt/ui'],
+  css: ['~/assets/css/main.css'],
   app: {
     head: {
       title: 'FlarePush - Push Notification Admin Panel',

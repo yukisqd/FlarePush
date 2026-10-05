@@ -69,7 +69,7 @@ const deselectAll = () => {
         <span class="text-gray-300 dark:text-gray-700 text-xs">|</span>
         <UButton
           size="xs"
-          color="gray"
+          color="neutral"
           variant="ghost"
           :disabled="disabled || modelValue.length === 0"
           @click="deselectAll"
@@ -135,7 +135,7 @@ const deselectAll = () => {
 
         <UBadge
           v-if="!app.isActive"
-          color="gray"
+          color="neutral"
           variant="solid"
           size="xs"
           class="ml-2 font-medium"

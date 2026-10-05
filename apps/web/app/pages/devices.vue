@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted } from 'vue';
 import type { AppResponse, DeviceResponse, DevicePlatform } from '@flare/shared';
-import { fetchApps } from '../src/entities/app';
-import { fetchDevices, registerDevice, deleteDevice } from '../src/entities/device';
-import { DeviceTable } from '../src/widgets';
+import { fetchApps } from '../../src/entities/app';
+import { fetchDevices, registerDevice, deleteDevice } from '../../src/entities/device';
+import { DeviceTable } from '../../src/widgets';
 
 definePageMeta({
   middleware: ['auth'],
@@ -165,10 +165,11 @@ onMounted(async () => {
         </label>
         <USelectMenu
           v-model="selectedAppId"
-          :options="apps"
-          value-attribute="id"
-          option-attribute="name"
+          :items="apps"
+          value-key="id"
+          label-key="name"
           placeholder="Select an application"
+          :search-input="false"
         />
       </div>
 
@@ -178,9 +179,10 @@ onMounted(async () => {
         </label>
         <USelectMenu
           v-model="selectedPlatform"
-          :options="platformOptions"
-          value-attribute="value"
-          option-attribute="label"
+          :items="platformOptions"
+          value-key="value"
+          label-key="label"
+          :search-input="false"
         />
       </div>
 
@@ -218,28 +220,11 @@ onMounted(async () => {
     </div>
 
     <!-- Register Device Modal (Admin) -->
-    <UModal v-model="isModalOpen">
-      <UCard
-        :ui="{
-          header: { padding: 'px-6 py-4.5' },
-          body: { padding: 'p-6' },
-        }"
-      >
-        <template #header>
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-gray-900 dark:text-white">
-              Register Test Device Token
-            </h3>
-            <UButton
-              color="gray"
-              variant="ghost"
-              icon="i-heroicons-x-mark-20-solid"
-              class="-my-1"
-              @click="isModalOpen = false"
-            />
-          </div>
-        </template>
-
+    <UModal
+      v-model:open="isModalOpen"
+      title="Register Test Device Token"
+    >
+      <template #body>
         <form @submit.prevent="handleRegisterSubmit" class="space-y-5">
           <div
             v-if="modalError"
@@ -248,7 +233,7 @@ onMounted(async () => {
             {{ modalError }}
           </div>
 
-          <UFormGroup label="FCM Registration Token" name="token" required>
+          <UFormField label="FCM Registration Token" name="token" required>
             <UTextarea
               v-model="registerForm.token"
               :rows="3"
@@ -256,34 +241,37 @@ onMounted(async () => {
               class="font-mono text-xs"
               required
             />
-          </UFormGroup>
+          </UFormField>
 
-          <UFormGroup label="Device Platform" name="platform" required>
+          <UFormField label="Device Platform" name="platform" required>
             <USelectMenu
               v-model="registerForm.platform"
-              :options="['android', 'ios', 'web']"
+              :items="['android', 'ios', 'web']"
+              :search-input="false"
             />
-          </UFormGroup>
-
-          <div class="flex justify-end gap-2.5 pt-4 border-t border-gray-100 dark:border-gray-800">
-            <UButton
-              color="gray"
-              variant="ghost"
-              :disabled="isSubmitting"
-              @click="isModalOpen = false"
-            >
-              Cancel
-            </UButton>
-            <UButton
-              type="submit"
-              color="primary"
-              :loading="isSubmitting"
-            >
-              Register Token
-            </UButton>
-          </div>
+          </UFormField>
         </form>
-      </UCard>
+      </template>
+
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            :disabled="isSubmitting"
+            @click="isModalOpen = false"
+          >
+            Cancel
+          </UButton>
+          <UButton
+            color="primary"
+            :loading="isSubmitting"
+            @click="handleRegisterSubmit"
+          >
+            Register Token
+          </UButton>
+        </div>
+      </template>
     </UModal>
   </div>
 </template>

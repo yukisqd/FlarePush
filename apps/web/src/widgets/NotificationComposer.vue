@@ -70,9 +70,9 @@ const handleSubmit = () => {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
     <!-- Left column: Composition Form -->
-    <div class="lg:col-span-7 space-y-6">
+    <div class="md:col-span-7 space-y-6">
       <form @submit.prevent="handleSubmit" class="space-y-6">
         <div
           v-if="formError"
@@ -82,7 +82,7 @@ const handleSubmit = () => {
         </div>
 
         <!-- Target App Selector -->
-        <UCard :ui="{ body: { padding: 'p-6 sm:p-7' } }" class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80">
+        <UCard class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80">
           <AppSelector
             v-model="form.appIds"
             :apps="apps"
@@ -92,10 +92,6 @@ const handleSubmit = () => {
 
         <!-- Message Details Card -->
         <UCard
-          :ui="{
-            header: { padding: 'px-6 py-4.5' },
-            body: { padding: 'p-6 sm:p-7' },
-          }"
           class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80"
         >
           <template #header>
@@ -107,8 +103,8 @@ const handleSubmit = () => {
             </p>
           </template>
 
-          <div class="space-y-6">
-            <UFormGroup label="Notification Title" name="title" required help="Keep under 50 characters for best display on mobile screens.">
+          <div class="space-y-6 p-6 sm:p-7">
+            <UFormField label="Notification Title" name="title" required help="Keep under 50 characters for best display on mobile screens.">
               <UInput
                 v-model="form.title"
                 placeholder="e.g. Flash Sale Alert! ⚡"
@@ -117,9 +113,9 @@ const handleSubmit = () => {
                 :disabled="loading"
                 required
               />
-            </UFormGroup>
+            </UFormField>
 
-            <UFormGroup label="Message Body" name="body" required help="The main body text displayed when the push alert is received.">
+            <UFormField label="Message Body" name="body" required help="The main body text displayed when the push alert is received.">
               <UTextarea
                 v-model="form.body"
                 :rows="4"
@@ -129,9 +125,9 @@ const handleSubmit = () => {
                 :disabled="loading"
                 required
               />
-            </UFormGroup>
+            </UFormField>
 
-            <UFormGroup
+            <UFormField
               label="Notification Image URL (Optional)"
               name="imageUrl"
               help="Public image URL (HTTPS) for rich notification banners."
@@ -143,16 +139,12 @@ const handleSubmit = () => {
                 size="md"
                 :disabled="loading"
               />
-            </UFormGroup>
+            </UFormField>
           </div>
         </UCard>
 
         <!-- Custom Data Key-Value Pairs Card with Indented Sub-panel -->
         <UCard
-          :ui="{
-            header: { padding: 'px-6 py-4.5' },
-            body: { padding: 'p-6 sm:p-7' },
-          }"
           class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80"
         >
           <template #header>
@@ -204,7 +196,7 @@ const handleSubmit = () => {
                 class="flex-1 font-mono text-xs"
               />
               <UButton
-                color="red"
+                color="error"
                 variant="ghost"
                 icon="i-heroicons-trash"
                 size="sm"
@@ -231,7 +223,7 @@ const handleSubmit = () => {
     </div>
 
     <!-- Right column: Live Notification Preview -->
-    <div class="lg:col-span-5">
+    <div class="md:col-span-5">
       <div class="sticky top-24 space-y-5">
         <div class="flex items-center justify-between pb-1">
           <h4 class="text-sm font-semibold tracking-tight text-gray-800 dark:text-gray-200">
@@ -244,7 +236,7 @@ const handleSubmit = () => {
         <div class="border border-gray-200 dark:border-gray-800 rounded-2xl p-5 bg-white dark:bg-gray-900 shadow-sm space-y-3.5">
           <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
             <div class="flex items-center gap-2">
-              <div class="p-1 rounded-md bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400">
+              <div class="flex items-center justify-center shrink-0 p-1 rounded-md bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400">
                 <UIcon name="i-heroicons-bell" class="w-4 h-4" />
               </div>
               <span class="font-semibold text-gray-900 dark:text-gray-100">FlarePush</span>
