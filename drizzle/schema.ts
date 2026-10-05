@@ -24,6 +24,7 @@ export const users = pgTable('users', {
 
 export const usersRelations = relations(users, ({ many }) => ({
   notifications: many(notifications),
+  notificationTemplates: many(notificationTemplates),
 }));
 
 // Firebase apps table
@@ -78,6 +79,8 @@ export const notifications = pgTable('notifications', {
   imageUrl: text('image_url'),
   data: jsonb('data').default({}).notNull(),
   status: varchar('status', { length: 50 }).default('queued').notNull(),
+  sendAt: timestamp('send_at', { withTimezone: true }),
+  cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
   createdBy: uuid('created_by')
     .references(() => users.id)
     .notNull(),
@@ -92,6 +95,28 @@ export const notificationsRelations = relations(notifications, ({ one, many }) =
   }),
   targets: many(notificationTargets),
   deliveries: many(deliveries),
+}));
+
+// Notification templates (reusable title/body/image/data library, P3-A)
+export const notificationTemplates = pgTable('notification_templates', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: varchar('name', { length: 255 }).notNull(),
+  title: varchar('title', { length: 255 }).notNull(),
+  body: text('body').notNull(),
+  imageUrl: text('image_url'),
+  data: jsonb('data').default({}).notNull(),
+  createdBy: uuid('created_by')
+    .references(() => users.id)
+    .notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const notificationTemplatesRelations = relations(notificationTemplates, ({ one }) => ({
+  author: one(users, {
+    fields: [notificationTemplates.createdBy],
+    references: [users.id],
+  }),
 }));
 
 // Notification targets join table

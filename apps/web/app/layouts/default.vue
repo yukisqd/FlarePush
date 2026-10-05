@@ -24,6 +24,7 @@ const links = [
   { label: 'Dashboard', icon: 'i-heroicons-home', to: '/' },
   { label: 'Apps', icon: 'i-heroicons-squares-2x2', to: '/apps' },
   { label: 'Send Push', icon: 'i-heroicons-paper-airplane', to: '/notifications/send' },
+  { label: 'Templates', icon: 'i-heroicons-document-duplicate', to: '/templates' },
   { label: 'History', icon: 'i-heroicons-clock', to: '/notifications' },
   { label: 'Devices', icon: 'i-heroicons-device-phone-mobile', to: '/devices' },
 ];

@@ -2,8 +2,10 @@ import { apiFetch } from '../../shared/api/client';
 import type { CreateNotificationInput } from '@flare/shared';
 
 export interface DispatchNotificationResponse {
+  id?: string;
   notificationId: string;
   status: string;
+  sendAt?: string;
 }
 
 export interface NotificationDetail {
@@ -13,6 +15,8 @@ export interface NotificationDetail {
   imageUrl?: string | null;
   data: Record<string, string>;
   status: string;
+  sendAt?: string | null;
+  cancelledAt?: string | null;
   targetAppIds: string[];
   targetApps?: Array<{ id: string; name: string; firebaseProjectId: string }>;
   createdAt: string;
@@ -43,6 +47,15 @@ export async function fetchNotifications(params: {
 } = {}): Promise<{ notifications: any[]; total: number }> {
   return apiFetch<{ notifications: any[]; total: number }>('/api/v1/notifications', {
     query: params,
+  });
+}
+
+export async function cancelScheduledNotification(id: string): Promise<{
+  id: string;
+  status: string;
+}> {
+  return apiFetch<{ id: string; status: string }>(`/api/v1/notifications/${id}/cancel`, {
+    method: 'POST',
   });
 }
 

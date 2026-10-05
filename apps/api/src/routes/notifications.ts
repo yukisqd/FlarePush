@@ -8,8 +8,9 @@ export const notificationRoutes = new Elysia({ prefix: '/notifications' })
   .get('/', async ({ query }) => {
     const limit = query.limit ? parseInt(query.limit as string, 10) : 20;
     const offset = query.offset ? parseInt(query.offset as string, 10) : 0;
+    const status = typeof query.status === 'string' && query.status ? query.status : undefined;
 
-    return await notificationService.listNotifications({ limit, offset });
+    return await notificationService.listNotifications({ limit, offset, status });
   })
   .post('/', async ({ body, user, set }) => {
     const parseResult = CreateNotificationRequestSchema.safeParse(body);
@@ -29,6 +30,15 @@ export const notificationRoutes = new Elysia({ prefix: '/notifications' })
     try {
       const result = await notificationService.dispatchNotification(parseResult.data, userId);
       set.status = 202; // Non-blocking accepted response
+      // Scheduled path includes sendAt; immediate path shape is unchanged.
+      if (result.status === 'scheduled') {
+        return {
+          id: result.notificationId,
+          notificationId: result.notificationId,
+          status: result.status,
+          sendAt: result.sendAt,
+        };
+      }
       return result;
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to dispatch notification';
@@ -37,6 +47,38 @@ export const notificationRoutes = new Elysia({ prefix: '/notifications' })
         error: {
           code: 'DISPATCH_FAILED',
           message,
+        },
+      };
+    }
+  })
+  .post('/:id/cancel', async ({ params: { id }, set }) => {
+    try {
+      const outcome = await notificationService.cancelScheduledNotification(id);
+      if (outcome === 'missing') {
+        set.status = 404;
+        return {
+          error: {
+            code: 'NOT_FOUND',
+            message: `Notification with ID "${id}" was not found`,
+          },
+        };
+      }
+      if (outcome === 'conflict') {
+        set.status = 409;
+        return {
+          error: {
+            code: 'CONFLICT',
+            message: `Notification with ID "${id}" is not scheduled and cannot be cancelled`,
+          },
+        };
+      }
+      return outcome;
+    } catch {
+      set.status = 500;
+      return {
+        error: {
+          code: 'INTERNAL_ERROR',
+          message: 'Failed to cancel scheduled notification',
         },
       };
     }

@@ -1,3 +1,5 @@
+import { NOTIFICATION_DATA_MAX_BYTES } from '../constants';
+
 export interface FcmPayloadOptions {
   tokens: string[];
   title: string;
@@ -57,7 +59,7 @@ export function sanitizeFcmData(
 
   const serialized = JSON.stringify(result);
   const byteLength = Buffer.byteLength(serialized, 'utf8');
-  if (byteLength > 4096) {
+  if (byteLength > NOTIFICATION_DATA_MAX_BYTES) {
     throw new Error(`FCM data payload size (${byteLength} bytes) exceeds 4KB limit`);
   }
 

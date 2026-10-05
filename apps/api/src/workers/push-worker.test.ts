@@ -23,6 +23,7 @@ describe('PushWorkerProcessor (Unit)', () => {
         totalFailure: 0,
       })),
       updateStatus: mock(async () => {}),
+      getStatus: mock(async () => 'queued'),
     };
 
     mockFirebaseService = {
@@ -137,8 +138,7 @@ describe('PushWorkerProcessor (Unit)', () => {
     expect(captured.apns?.fcm_options?.image).toBe(imageUrl);
   });
 
-  it('handles 0 tokens gracefully and writes delivery row with 0 sent', async () => {
-    mockDeviceRepo.findTokensByAppId = mock(async () => []);
+  it('handles 0 tokens gracefully and writes delivery row with 0 sent', async () => {    mockDeviceRepo.findTokensByAppId = mock(async () => []);
 
     const result = await processor.processPushJob({
       notificationId: 'notif-empty',
@@ -158,5 +158,38 @@ describe('PushWorkerProcessor (Unit)', () => {
         failureCount: 0,
       })
     );
+  });
+
+  it('NO-OPs when the notification was cancelled before the delayed job fired', async () => {
+    mockNotificationRepo.getStatus = mock(async () => 'cancelled');
+
+    const result = await processor.processPushJob({
+      notificationId: 'notif-cancelled',
+      appId: 'app-1',
+      title: 'Cancelled campaign',
+      body: 'Should never send',
+    });
+
+    expect(result.skipped).toBe(true);
+    expect(mockMessaging.sendEachForMulticast).not.toHaveBeenCalled();
+    expect(mockNotificationRepo.recordDelivery).not.toHaveBeenCalled();
+    expect(mockNotificationRepo.updateStatus).not.toHaveBeenCalled();
+  });
+
+  it('transitions scheduled to queued when a delayed job fires', async () => {
+    mockNotificationRepo.getStatus = mock(async () => 'scheduled');
+
+    await processor.processPushJob({
+      notificationId: 'notif-scheduled',
+      appId: 'app-1',
+      title: 'Delayed campaign',
+      body: 'Fires now',
+    });
+
+    expect(mockNotificationRepo.updateStatus).toHaveBeenCalledWith(
+      'notif-scheduled',
+      'queued'
+    );
+    expect(mockMessaging.sendEachForMulticast).toHaveBeenCalled();
   });
 });

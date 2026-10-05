@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import type { AppResponse, CreateNotificationInput } from '@flare/shared';
+import type { AppResponse, CreateNotificationInput, TemplatePublic } from '@flare/shared';
 import { fetchApps } from '../../../src/entities/app';
 import { sendNotification } from '../../../src/entities/notification';
+import { fetchTemplates } from '../../../src/entities/template';
 import { NotificationComposer } from '../../../src/widgets';
 
 definePageMeta({
@@ -10,16 +11,20 @@ definePageMeta({
 });
 
 const apps = ref<AppResponse[]>([]);
+const templates = ref<TemplatePublic[]>([]);
 const isLoadingApps = ref(true);
 const isSubmitting = ref(false);
 const errorMessage = ref('');
 const successNotificationId = ref<string | null>(null);
+const successSendAt = ref<string | null>(null);
 
 const loadApps = async () => {
   try {
     isLoadingApps.value = true;
     errorMessage.value = '';
     apps.value = await fetchApps();
+    const tpl = await fetchTemplates({ limit: 100 });
+    templates.value = tpl.templates;
   } catch (err: any) {
     errorMessage.value =
       err?.data?.error?.message || err?.message || 'Failed to load applications';
@@ -33,9 +38,11 @@ const handleSend = async (payload: CreateNotificationInput) => {
     isSubmitting.value = true;
     errorMessage.value = '';
     successNotificationId.value = null;
+    successSendAt.value = null;
 
     const res = await sendNotification(payload);
     successNotificationId.value = res.notificationId;
+    successSendAt.value = res.sendAt || null;
   } catch (err: any) {
     errorMessage.value =
       err?.data?.error?.message || err?.message || 'Failed to send notification';
@@ -69,10 +76,12 @@ onMounted(() => {
         <UIcon name="i-heroicons-check-circle" class="w-6 h-6 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
         <div>
           <p class="text-sm font-semibold tracking-tight text-emerald-950 dark:text-emerald-100">
-            Notification queued for delivery!
+            {{ successSendAt ? 'Notification scheduled!' : 'Notification queued for delivery!' }}
           </p>
           <p class="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5">
-            Reference ID: <span class="font-mono font-medium text-emerald-900 dark:text-emerald-200">{{ successNotificationId }}</span>. Delivery jobs dispatched to BullMQ.
+            Reference ID: <span class="font-mono font-medium text-emerald-900 dark:text-emerald-200">{{ successNotificationId }}</span>.
+            <span v-if="successSendAt">Scheduled for <span class="font-mono font-medium">{{ successSendAt }}</span>.</span>
+            <span v-else>Delivery jobs dispatched to BullMQ.</span>
           </p>
         </div>
       </div>
@@ -90,7 +99,7 @@ onMounted(() => {
           size="sm"
           color="success"
           variant="ghost"
-          @click="successNotificationId = null"
+          @click="successNotificationId = null; successSendAt = null"
         >
           Dismiss
         </UButton>
@@ -114,6 +123,7 @@ onMounted(() => {
     <NotificationComposer
       v-else
       :apps="apps"
+      :templates="templates"
       :loading="isSubmitting"
       @submit="handleSend"
     />

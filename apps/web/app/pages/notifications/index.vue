@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue';
 import {
   fetchNotifications,
   fetchNotificationDetail,
+  cancelScheduledNotification,
   type NotificationDetail,
 } from '../../../src/entities/notification';
 import { HistoryTable, NotificationDetailModal } from '../../../src/widgets';
@@ -14,6 +15,7 @@ definePageMeta({
 const notifications = ref<any[]>([]);
 const total = ref(0);
 const isLoading = ref(true);
+const cancellingId = ref<string | null>(null);
 const errorMessage = ref('');
 
 const isDetailOpen = ref(false);
@@ -41,6 +43,21 @@ const handleViewDetail = async (item: any) => {
     isDetailOpen.value = true;
   } catch (err: any) {
     alert(err?.data?.error?.message || err?.message || 'Failed to load notification detail');
+  }
+};
+
+const handleCancel = async (item: any) => {
+  if (!confirm(`Cancel the scheduled notification "${item.title}"? It will not be sent.`)) {
+    return;
+  }
+  try {
+    cancellingId.value = item.id;
+    await cancelScheduledNotification(item.id);
+    await loadHistory();
+  } catch (err: any) {
+    alert(err?.data?.error?.message || err?.message || 'Failed to cancel scheduled notification');
+  } finally {
+    cancellingId.value = null;
   }
 };
 
@@ -95,7 +112,9 @@ onMounted(() => {
     <HistoryTable
       :notifications="notifications"
       :loading="isLoading"
+      :cancelling-id="cancellingId"
       @view-detail="handleViewDetail"
+      @cancel="handleCancel"
     />
 
     <!-- Detail Modal Widget -->

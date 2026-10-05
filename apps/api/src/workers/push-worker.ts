@@ -40,7 +40,18 @@ export class PushWorkerProcessor {
     successCount: number;
     failureCount: number;
     prunedTokensCount: number;
+    skipped: boolean;
   }> {
+    // Re-read status at fire time: a cancel landing after enqueue but before
+    // this delayed job runs must win (NO-OP, never overwrite 'cancelled').
+    const currentStatus = await this.notificationRepo.getStatus(payload.notificationId);
+    if (currentStatus === null || currentStatus === 'cancelled') {
+      return { successCount: 0, failureCount: 0, prunedTokensCount: 0, skipped: true };
+    }
+    if (currentStatus === 'scheduled') {
+      await this.notificationRepo.updateStatus(payload.notificationId, 'queued');
+    }
+
     const tokens = await this.deviceRepo.findTokensByAppId(payload.appId);
 
     // If no tokens registered for this application
@@ -54,7 +65,7 @@ export class PushWorkerProcessor {
       });
 
       await this.checkAndUpdateOverallStatus(payload.notificationId);
-      return { successCount: 0, failureCount: 0, prunedTokensCount: 0 };
+      return { successCount: 0, failureCount: 0, prunedTokensCount: 0, skipped: false };
     }
 
     const appClient = await this.firebase.getAppClient(payload.appId);
@@ -126,6 +137,7 @@ export class PushWorkerProcessor {
       successCount: totalSuccess,
       failureCount: totalFailure,
       prunedTokensCount: totalPruned,
+      skipped: false,
     };
   }
 

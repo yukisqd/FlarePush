@@ -14,13 +14,18 @@ const emit = defineEmits<{
 const getStatusBadge = (
   status?: string
 ): {
-  color: 'success' | 'warning' | 'error' | 'info';
+  color: 'success' | 'warning' | 'error' | 'info' | 'neutral';
   label: string;
   icon: string;
 } => {
   switch (status?.toLowerCase()) {
     case 'completed':
-      return { color: 'success', label: 'Completed', icon: 'i-heroicons-check-circle' };
+    case 'sent':
+      return { color: 'success', label: status?.toLowerCase() === 'sent' ? 'Sent' : 'Completed', icon: 'i-heroicons-check-circle' };
+    case 'scheduled':
+      return { color: 'info', label: 'Scheduled', icon: 'i-heroicons-clock' };
+    case 'cancelled':
+      return { color: 'neutral', label: 'Cancelled', icon: 'i-heroicons-no-symbol' };
     case 'partial':
       // User non-negotiable: Partial success is a status, not a green check!
       return { color: 'warning', label: 'Partial Success', icon: 'i-heroicons-exclamation-triangle' };

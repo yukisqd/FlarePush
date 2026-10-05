@@ -7,6 +7,7 @@ import { authRoutes } from './routes/auth';
 import { appRoutes } from './routes/apps';
 import { deviceRoutes } from './routes/devices';
 import { notificationRoutes } from './routes/notifications';
+import { templateRoutes } from './routes/templates';
 import { uploadRoutes } from './routes/upload';
 import { startPushWorker } from './workers/push-worker';
 
@@ -43,6 +44,7 @@ export const app = new Elysia()
       .use(appRoutes)
       .use(deviceRoutes)
       .use(notificationRoutes)
+      .use(templateRoutes)
       .use(uploadRoutes)
   )
   .listen(port);

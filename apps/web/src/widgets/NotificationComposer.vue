@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
-import type { AppResponse, CreateNotificationInput } from '@flare/shared';
+import type { AppResponse, CreateNotificationInput, TemplatePublic } from '@flare/shared';
 import { CreateNotificationRequestSchema, IMAGE_MIME } from '@flare/shared';
+import { templateToComposerFields } from '../entities/template';
 import { useImageUpload } from '../features/upload-image';
 import AppSelector from './AppSelector.vue';
 
 const props = defineProps<{
   apps: AppResponse[];
+  templates?: TemplatePublic[];
   loading?: boolean;
 }>();
 
@@ -20,6 +22,7 @@ const form = reactive({
   imageUrl: '',
   appIds: [] as string[],
   dataEntries: [{ key: '', value: '' }],
+  sendAt: '', // datetime-local value (interpreted as UTC); empty = send now
 });
 
 const formError = ref('');
@@ -27,6 +30,7 @@ const fieldErrors = ref<Record<string, string>>({});
 const imageMode = ref<'upload' | 'url'>('upload');
 const previewBroken = ref(false);
 const selectedFile = ref<File | null>(null);
+const selectedTemplateId = ref<string | undefined>(undefined);
 
 const { isUploading, uploadError, uploadFile, clearUploadError } = useImageUpload();
 const acceptMime = IMAGE_MIME.join(',');
@@ -51,6 +55,41 @@ const clearImage = () => {
 const onUrlInput = () => {
   previewBroken.value = false;
   if (fieldErrors.value.imageUrl) delete fieldErrors.value.imageUrl;
+};
+
+// Load a saved template into the composer. Fields remain editable after load;
+// Send still dispatches via POST /api/v1/notifications as usual.
+watch(selectedTemplateId, (id) => {
+  if (!id) return;
+  const template = (props.templates || []).find((t) => t.id === id);
+  if (!template) return;
+  const fields = templateToComposerFields(template);
+  form.title = fields.title;
+  form.body = fields.body;
+  form.imageUrl = fields.imageUrl;
+  form.dataEntries =
+    fields.dataEntries.length > 0 ? fields.dataEntries : [{ key: '', value: '' }];
+  if (fields.imageUrl) {
+    imageMode.value = 'url';
+  }
+  previewBroken.value = false;
+  fieldErrors.value = {};
+  formError.value = '';
+});
+
+// A <input type="datetime-local"> yields a zoneless "YYYY-MM-DDTHH:mm" (sometimes
+// with ":ss"). The composer labels the field UTC, so anchor it to Z explicitly
+// rather than letting the engine read it as browser-local time.
+const parseUtcLocalInput = (value: string): Date | null => {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const withSeconds = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(trimmed)
+    ? trimmed
+    : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)
+      ? `${trimmed}:00`
+      : trimmed;
+  const parsed = new Date(`${withSeconds}Z`);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
 watch(selectedFile, async (file) => {
@@ -97,6 +136,23 @@ const handleSubmit = () => {
     appIds: form.appIds,
   };
 
+  // Optional scheduled send: interpret the datetime-local value as UTC.
+  // Empty means send immediately (sendAt omitted, existing path).
+  if (form.sendAt.trim()) {
+    const sendAtDate = parseUtcLocalInput(form.sendAt);
+    if (!sendAtDate) {
+      fieldErrors.value = { sendAt: 'Invalid date and time' };
+      formError.value = 'Please pick a valid future date and time, or clear the field to send now.';
+      return;
+    }
+    if (sendAtDate.getTime() <= Date.now() - 60_000) {
+      fieldErrors.value = { sendAt: 'Scheduled time must be in the future' };
+      formError.value = 'Scheduled time must be in the future. Clear the field to send now.';
+      return;
+    }
+    payload.sendAt = sendAtDate.toISOString();
+  }
+
   // Validate against the shared zod schema (single source of truth).
   const parsed = CreateNotificationRequestSchema.safeParse(payload);
   if (!parsed.success) {
@@ -115,6 +171,7 @@ const handleSubmit = () => {
       fields.body ||
       fields.imageUrl ||
       fields.data ||
+      fields.sendAt ||
       'Please fix the highlighted fields before sending.';
     return;
   }
@@ -158,6 +215,22 @@ const handleSubmit = () => {
           </template>
 
           <div class="space-y-6 p-6 sm:p-7">
+            <UFormField
+              v-if="templates && templates.length > 0"
+              label="Load template"
+              name="template"
+              help="Select a saved template to pre-fill title, body, image and data. Fields stay editable."
+            >
+              <USelectMenu
+                v-model="selectedTemplateId"
+                :items="templates"
+                value-key="id"
+                label-key="name"
+                placeholder="Choose a template (optional)"
+                :search-input="false"
+                :disabled="loading"
+              />
+            </UFormField>
             <UFormField label="Notification Title" name="title" required help="Keep under 50 characters for best display on mobile screens." :error="fieldErrors.title">
               <UInput
                 v-model="form.title"
@@ -248,6 +321,20 @@ const handleSubmit = () => {
                 </div>
               </div>
             </UFormField>
+
+            <UFormField
+              label="Send at (UTC)"
+              name="sendAt"
+              help="Leave empty to send immediately. Pick a future time to schedule delivery."
+              :error="fieldErrors.sendAt"
+            >
+              <UInput
+                v-model="form.sendAt"
+                type="datetime-local"
+                size="md"
+                :disabled="loading"
+              />
+            </UFormField>
           </div>
         </UCard>
 
@@ -324,7 +411,7 @@ const handleSubmit = () => {
             :loading="loading"
             :disabled="!isValid"
           >
-            Dispatch Notification
+            {{ form.sendAt ? 'Schedule Notification' : 'Dispatch Notification' }}
           </UButton>
         </div>
       </form>

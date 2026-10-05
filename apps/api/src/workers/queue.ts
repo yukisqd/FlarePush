@@ -3,6 +3,15 @@ import Redis, { type RedisOptions } from 'ioredis';
 
 export const PUSH_QUEUE_NAME = 'push-delivery';
 
+// Deterministic per-notification-per-app job id.
+//
+// P3-B scheduling deliberately stores NO job ids in Postgres: cancel derives
+// the same id via buildPushJobId() and calls job.remove(). One BullMQ job is
+// enqueued per (notificationId, appId), so the id is unique per fan-out target.
+export function buildPushJobId(notificationId: string, appId: string): string {
+  return `push:${notificationId}:${appId}`;
+}
+
 export function getRedisUrl(): string {
   return process.env.REDIS_URL || 'redis://localhost:6379';
 }

@@ -7,6 +7,8 @@ type HistoryRow = {
   body: string;
   status: string;
   imageUrl?: string | null;
+  sendAt?: string | null;
+  cancelledAt?: string | null;
   targetApps?: { id: string; name: string }[];
   targetAppIds?: string[];
   totalSuccess?: number;
@@ -17,10 +19,12 @@ type HistoryRow = {
 const props = defineProps<{
   notifications: HistoryRow[];
   loading?: boolean;
+  cancellingId?: string | null;
 }>();
 
 const emit = defineEmits<{
   (e: 'view-detail', notification: HistoryRow): void;
+  (e: 'cancel', notification: HistoryRow): void;
 }>();
 
 const columns: TableColumn<HistoryRow>[] = [
@@ -56,13 +60,18 @@ const columns: TableColumn<HistoryRow>[] = [
 const getStatusBadge = (
   status: string
 ): {
-  color: 'success' | 'warning' | 'error' | 'info';
+  color: 'success' | 'warning' | 'error' | 'info' | 'neutral';
   label: string;
   icon: string;
 } => {
   switch (status?.toLowerCase()) {
     case 'completed':
-      return { color: 'success', label: 'Completed', icon: 'i-heroicons-check-circle' };
+    case 'sent':
+      return { color: 'success', label: status?.toLowerCase() === 'sent' ? 'Sent' : 'Completed', icon: 'i-heroicons-check-circle' };
+    case 'scheduled':
+      return { color: 'info', label: 'Scheduled', icon: 'i-heroicons-clock' };
+    case 'cancelled':
+      return { color: 'neutral', label: 'Cancelled', icon: 'i-heroicons-no-symbol' };
     case 'partial':
       // User non-negotiable: Partial success is a status, not a green check!
       return { color: 'warning', label: 'Partial Success', icon: 'i-heroicons-exclamation-triangle' };
@@ -82,6 +91,19 @@ const formatDate = (dateStr: string) => {
       hour: '2-digit',
       minute: '2-digit',
     });
+  } catch {
+    return dateStr;
+  }
+};
+
+// sendAt is entered and interpreted as UTC, so it must be READ back as UTC.
+// formatDate() renders browser-local time, which would silently shift the
+// delivery instant for any operator not on UTC.
+const formatUtcDate = (dateStr: string) => {
+  try {
+    const d = new Date(dateStr);
+    if (Number.isNaN(d.getTime())) return dateStr;
+    return `${d.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
   } catch {
     return dateStr;
   }
@@ -183,11 +205,30 @@ const formatDate = (dateStr: string) => {
         <span class="text-xs font-mono text-gray-500 dark:text-gray-400 whitespace-nowrap block py-1">
           {{ formatDate(row.original.createdAt) }}
         </span>
+        <span
+          v-if="row.original.sendAt"
+          class="text-[11px] font-mono text-primary-600 dark:text-primary-400 whitespace-nowrap block"
+        >
+          ⏰ {{ formatUtcDate(row.original.sendAt) }}
+        </span>
       </template>
 
       <!-- Actions -->
       <template #actions-cell="{ row }">
-        <div class="flex justify-end py-1">
+        <div class="flex justify-end gap-1 py-1">
+          <UButton
+            v-if="row.original.status === 'scheduled'"
+            size="xs"
+            color="error"
+            variant="ghost"
+            icon="i-heroicons-no-symbol"
+            class="font-medium"
+            :loading="cancellingId === row.original.id"
+            :disabled="loading"
+            @click="emit('cancel', row.original)"
+          >
+            Cancel
+          </UButton>
           <UButton
             size="xs"
             color="neutral"

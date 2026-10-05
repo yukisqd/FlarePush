@@ -1,4 +1,4 @@
-import { eq, inArray, desc, count } from 'drizzle-orm';
+import { eq, and, inArray, desc, count } from 'drizzle-orm';
 import { db } from '../db';
 import {
   notifications,
@@ -37,6 +37,7 @@ export class NotificationRepository {
     imageUrl?: string | null;
     data?: Record<string, string>;
     status?: string;
+    sendAt?: Date | null;
     createdBy: string;
     targetAppIds: string[];
   }): Promise<NotificationEntity & { targetAppIds: string[] }> {
@@ -49,6 +50,7 @@ export class NotificationRepository {
           imageUrl: data.imageUrl || null,
           data: data.data || {},
           status: data.status || 'queued',
+          sendAt: data.sendAt || null,
           createdBy: data.createdBy,
         })
         .returning();
@@ -127,6 +129,29 @@ export class NotificationRepository {
       .where(eq(notifications.id, id));
   }
 
+  // Lightweight status read for the push worker: every delayed job re-reads
+  // status at fire time so a cancel that lands before firing is respected.
+  async getStatus(id: string): Promise<string | null> {
+    const [row] = await db
+      .select({ status: notifications.status })
+      .from(notifications)
+      .where(eq(notifications.id, id))
+      .limit(1);
+    return row?.status ?? null;
+  }
+
+  // Atomic compare-and-set: only a still-scheduled notification transitions
+  // to cancelled. Returns true when the transition happened, false when the
+  // row is missing or already left 'scheduled' (e.g. a job fired first).
+  async markCancelled(id: string): Promise<boolean> {
+    const [row] = await db
+      .update(notifications)
+      .set({ status: 'cancelled', cancelledAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(notifications.id, id), eq(notifications.status, 'scheduled')))
+      .returning({ id: notifications.id });
+    return !!row;
+  }
+
   async recordDelivery(data: {
     notificationId: string;
     firebaseAppId: string;
@@ -175,7 +200,7 @@ export class NotificationRepository {
     };
   }
 
-  async findAll(options: { limit?: number; offset?: number }): Promise<{
+  async findAll(options: { limit?: number; offset?: number; status?: string }): Promise<{
     notifications: (NotificationEntity & {
       targetAppIds: string[];
       targetApps: TargetAppSummary[];
@@ -185,11 +210,18 @@ export class NotificationRepository {
   }> {
     const limit = Math.min(options.limit || 20, 100);
     const offset = options.offset || 0;
+    const statusFilter = options.status
+      ? eq(notifications.status, options.status)
+      : undefined;
 
-    const [totalRes] = await db.select({ count: count() }).from(notifications);
+    const [totalRes] = await db
+      .select({ count: count() })
+      .from(notifications)
+      .where(statusFilter);
     const rows = await db
       .select()
       .from(notifications)
+      .where(statusFilter)
       .orderBy(desc(notifications.createdAt))
       .limit(limit)
       .offset(offset);

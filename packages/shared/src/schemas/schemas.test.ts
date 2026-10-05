@@ -12,7 +12,7 @@ import {
 describe('Shared Schemas & Constants', () => {
   it('has expected constant values', () => {
     expect(FCM_MULTICAST_LIMIT).toBe(500);
-    expect(NOTIFICATION_STATUSES).toEqual(['queued', 'completed', 'partial', 'failed']);
+    expect(NOTIFICATION_STATUSES).toEqual(['queued', 'scheduled', 'sent', 'partial', 'failed', 'cancelled', 'completed']);
     expect(DEVICE_PLATFORMS).toEqual(['android', 'ios', 'web']);
   });
 
@@ -147,6 +147,48 @@ describe('Shared Schemas & Constants', () => {
         appIds: ['123e4567-e89b-12d3-a456-426614174000'],
       });
       expect(parsed.success).toBe(true);
+    });
+
+    it('accepts a future sendAt for scheduled sends', () => {
+      const parsed = CreateNotificationRequestSchema.safeParse({
+        title: 'Scheduled push',
+        body: 'Goes out later',
+        appIds: ['123e4567-e89b-12d3-a456-426614174000'],
+        sendAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      });
+      expect(parsed.success).toBe(true);
+    });
+
+    it('rejects a past sendAt', () => {
+      const parsed = CreateNotificationRequestSchema.safeParse({
+        title: 'Scheduled push',
+        body: 'In the past',
+        appIds: ['123e4567-e89b-12d3-a456-426614174000'],
+        sendAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+      });
+      expect(parsed.success).toBe(false);
+    });
+
+    it('accepts an omitted sendAt (immediate send)', () => {
+      const parsed = CreateNotificationRequestSchema.safeParse({
+        title: 'Immediate push',
+        body: 'Goes out now',
+        appIds: ['123e4567-e89b-12d3-a456-426614174000'],
+      });
+      expect(parsed.success).toBe(true);
+      if (parsed.success) {
+        expect(parsed.data.sendAt).toBeUndefined();
+      }
+    });
+
+    it('still rejects empty appIds when sendAt is present', () => {
+      const parsed = CreateNotificationRequestSchema.safeParse({
+        title: 'Scheduled push',
+        body: 'No targets',
+        appIds: [],
+        sendAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      });
+      expect(parsed.success).toBe(false);
     });
   });
 });
