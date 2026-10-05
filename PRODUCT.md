@@ -130,7 +130,7 @@ Phase	Outcome	Operator can…
 1 MVP send	Apps + Send + History (no image, devices optional)	Register 2 apps, send text to both, see log
 2 Rich + devices	Images + device list/register/delete	Send with image; inspect tokens
 3 Scale (DONE)	Queue, templates, schedule, topics	Send to large lists / later / reuse copy
-4 Production	P4-A: health + e2e polish (in progress). P4-B: deploy, monitoring, backups, extra admins	Use daily without engineering babysitting
+4 Production	P4-A health + e2e (DONE). P4-B deploy compose + backup runbook (DONE). Later: monitoring, extra admins	Use daily without engineering babysitting
 
 Phase 3 outcome, for the record: an operator can reuse copy from a template,
 send now or schedule for a UTC time, cancel a schedule before it fires, and
@@ -143,6 +143,13 @@ Phase 4 P4-A adds operational confidence without new send features: a public
 impair sending) and a Playwright suite that proves what only a browser can see
 — UTC `sendAt` rendering, cancel, topic vs all-devices, and that raw device
 tokens never reach the DOM.
+
+Phase 4 P4-B makes the thing deployable without changing what it does:
+production Docker images for api and web, a compose overlay that runs the whole
+stack with only the web port published, and a documented `pg_dump`/restore
+runbook. Nothing about the send path changed. Cloud provider, Kubernetes, TLS
+termination and monitoring stay open decisions — the compose stack is a
+self-contained baseline to choose from later, not a platform bet.
 MVP definition of done (product):
 An admin can add ≥2 real Firebase apps, send one notification to a subset of them, and see a history row with per-app result. Credentials never appear in the browser.
 

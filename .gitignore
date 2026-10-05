@@ -40,3 +40,7 @@ bun.lockb
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Local database backups (pg_dump). Credentials in a dump stay encrypted
+# without ENCRYPTION_KEY — never commit a dump or that key together.
+/backups/

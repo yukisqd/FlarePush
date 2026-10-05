@@ -6,10 +6,10 @@ This repo is greenfield. Read PRODUCT.md for what we build and AGENTS.md for how
 
 ## Status
 
-Phase 3 complete (templates, scheduling, FCM topics). Phase 4 P4-A in progress
-(health endpoint, Playwright e2e, docs). No production traffic yet — do not
-point real customer tokens at a local stack until the send path is tested
-against a dedicated Firebase project.  
+Phase 3 complete (templates, scheduling, FCM topics). Phase 4 P4-A (health,
+Playwright e2e) and P4-B (production compose, backup runbook) complete. Still no
+production traffic: do not point real customer tokens at a local stack until the
+send path is tested against a dedicated Firebase project.  
 
 ## Stack
 
@@ -102,6 +102,12 @@ bun run dev:web             # web on :3000
 bun run db:generate && bun run db:migrate && bun run db:seed
 bun run db:clean            # wipe test data, keep the admin user
 
+# production
+docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+  --profile prod up -d --build                    # see "Production compose"
+./scripts/backup-postgres.sh                      # -> backups/
+./scripts/check-prod-compose.sh                   # validate prod compose (no start)
+
 # gates
 bun test                    # unit + API integration (bun:test)
 bun run typecheck           # shared + api + web
@@ -144,6 +150,116 @@ Stable hooks: `data-testid` on `composer-send-at`, `composer-submit`,
 `app-selector-<appId>`, `history-status-badge`, `history-cancel`,
 `history-send-at`, `history-target-topic`, `history-target-tokens`,
 `device-token-cell`, `devices-app-select`.
+
+## Production compose
+
+Container images for `apps/api` (Bun + Elysia) and `apps/web` (Nuxt), plus a
+compose overlay that runs the whole stack. Local development is unchanged:
+`docker compose up -d` still starts only Postgres/Redis/MinIO.
+
+```Bash
+
+cp .env.example .env
+# fill in secrets: JWT_SECRET, ENCRYPTION_KEY (32 bytes), POSTGRES_PASSWORD,
+# MINIO_ROOT_USER/PASSWORD, and API_PUBLIC_URL
+
+docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+  --profile prod up -d --build
+
+# migrations (see "Where migrations run" below)
+docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+  --profile prod exec api bun drizzle/migrate.ts
+
+curl -s http://localhost:3001/api/v1/health   # {"ok":true,"db":true,...}
+
+```
+
+The web UI is on `http://localhost:3000` (set `WEB_PORT` to change it).
+
+### Exposure: what is reachable
+
+| Service | Published | Why |
+|---------|-----------|-----|
+| `web` | `127.0.0.1:3000` | The only user-facing port. Put a TLS reverse proxy in front of it. |
+| `api` | none | Reached by `web` over the internal compose network. |
+| `postgres` | none | `docker compose exec postgres psql` instead. |
+| `redis` | none | Internal only. |
+| `minio` | none | S3 API and console (`:9001`) are internal. Use an SSH tunnel for the console. |
+
+Local dev *does* publish all of these on `127.0.0.1` — the integration tests and
+Playwright need them. The prod profile resets those to none.
+
+### Where migrations run
+
+Run migrations **inside the api container** with `exec api bun drizzle/migrate.ts`
+(documented above). It shares the api image, so the schema, the migration files
+and the code can never be out of sync. `bun run db:migrate` from the host works
+too, but only if your host `DATABASE_URL` can reach Postgres — which it cannot
+in the prod profile, since no port is published.
+
+Seed once after the first deploy (creates the first admin):
+
+```bash
+
+docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+  --profile prod exec api bun drizzle/seed.ts
+
+```
+
+### Configuration notes
+
+- **`S3_*` must be on the api container.** `POST /api/v1/upload/image` is served
+  by the api, which reads `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY` and
+  `S3_SECRET_KEY`. The web container never sees them. `web`'s health does report
+  `s3: false` if they are missing on api.
+- **`NUXT_PUBLIC_API_BASE` must be the URL browsers use**, never an internal
+  hostname like `http://api:3001`. Set `API_PUBLIC_URL` in `.env`; compose passes
+  it as a build-arg (baked default) and as a runtime override.
+- **No secret is baked into an image.** `.env` is gitignored and dockerignored;
+  compose injects it at runtime via `env_file`.
+- Images run as a non-root user (uid 1001).
+
+### Backup and restore
+
+`pg_dump` from the compose Postgres, timestamped into `./backups/` (gitignored).
+Because the prod profile publishes no Postgres port, both scripts run
+`pg_dump`/`psql` *inside* the container and stream over the host.
+
+```Bash
+
+./scripts/backup-postgres.sh                        # -> backups/flarepush-<UTC ts>.sql
+RESTORE_CONFIRM=yes ./scripts/restore-postgres.sh backups/flarepush-<ts>.sql
+
+```
+
+- **When to dump:** before every schema migration, before restoring, and on a
+  schedule (daily is a reasonable floor). Keep a rolling window; the script never
+  deletes old dumps.
+- **Restore is destructive** — it drops and recreates the schema. It requires
+  `RESTORE_CONFIRM=yes` *and* typing the database name, refuses a file that does
+  not look like a `pg_dump`, and stops the api during the apply.
+- **`ENCRYPTION_KEY` rotation is not this script's job.** Service-account JSON in
+  a dump is already AES-256-GCM ciphertext, so a dump is useless without the
+  matching key — and restoring into a stack with a *different* key leaves every
+  stored app undecryptable. Back up `ENCRYPTION_KEY` separately and offline;
+  never commit it or a dump next to it. Rotating the key needs its own documented
+  re-encrypt job.
+- **Test a restore.** A backup you have never restored is a hypothesis.
+
+### Validate before deploying
+
+`./scripts/check-prod-compose.sh` inspects the overlay without starting
+anything: it confirms both files parse, that `postgres`/`redis`/`api`/`web` all
+have healthchecks, that the api healthcheck targets `/api/v1/health`, and that
+only `web` publishes a port. Cheap enough for CI and for a pre-deploy check.
+
+### Choose later
+
+Cloud provider (Fly/Railway/Fly.io/etc.), Kubernetes, TLS termination, and log
+aggregation are deliberately **not** decided here. The compose stack is a
+self-contained baseline that runs anywhere Docker does; pick a platform when
+there is a real requirement for it.
+
 
 ## Health
 

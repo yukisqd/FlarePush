@@ -1,3 +1,17 @@
+# FlarePush — local development infrastructure.
+#
+#   docker compose up -d
+#
+# Postgres / Redis / MinIO only, with ports published on localhost so you can
+# point `bun run dev:api` / `dev:web` (or Playwright) at them. This file is what
+# P4-A e2e and every `bun test` integration suite rely on — do not remove these
+# services or republish them to 0.0.0.0 without updating those tests.
+#
+# Production containers live in docker-compose.prod.yml (compose overlay) under
+# the `prod` profile:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod up -d --build
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -8,7 +22,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: flarepush
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,7 +36,7 @@ services:
     container_name: flarepush_redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -31,6 +45,7 @@ services:
       timeout: 5s
       retries: 5
 
+  # MinIO console (:9001) is exposed on localhost in dev for bucket setup.
   minio:
     image: minio/minio:latest
     container_name: flarepush_minio
@@ -41,8 +56,8 @@ services:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - minio_data:/data
     healthcheck:

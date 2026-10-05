@@ -1,11 +1,63 @@
-node_modules/
-dist/
-.output/
-.nuxt/
-.git/
-*.log*
+# Keep the build context small and stop secrets from ever reaching a layer.
+#
+# The build copies only package manifests, apps/api, apps/web, packages/shared
+# and drizzle. Everything below is either a local-only artifact, a secret, or a
+# large directory that would invalidate cache for no benefit.
+
+# Secrets — never copy these into an image.
 .env
 .env.*
 !.env.example
+
+# VCS and tooling
+.git/
+.gitignore
+.github/
+.agents/
+.opencode/
+.specify/
+graphify-out/
+node_modules/
+**/node_modules/
+
+# Build output / caches (images build their own)
+dist/
+**/dist/
+.output/
+**/.output/
+.nuxt/
+**/.nuxt/
+*.tsbuildinfo
+
+# Test + e2e artifacts (not needed to build or run)
 coverage/
+**/coverage/
+test-results/
+playwright-report/
+blob-report/
+backups/
+e2e/
+
+# Stray Firebase service-account credentials. These must never be committed,
+# and they must never be baked into an image either. The API stores
+# credentials_encrypted in Postgres; nothing at runtime reads a file.
+**/service-account*.json
+**/serviceAccount*.json
+**/service_account*.json
+**/*-firebase-adminsdk-*.json
+**/firebase-adminsdk-*.json
+credentials*.json
+*credential*.json
+
+# Drizzle Studio scratch output
+drizzle/*.local
+drizzle/studio/
+
+# Docs and local scratch
+docs/
+*.md
+!README.md
+*.log*
 .DS_Store
+.idea/
+.vscode/

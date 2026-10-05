@@ -1,0 +1,120 @@
+# FlarePush — production compose overlay.
+#
+# Compose merges this on top of docker-compose.yml, which keeps the local dev
+# Postgres/Redis/MinIO definitions in one place. Every service here is behind
+# the `prod` profile so a plain `docker compose up -d` still starts dev
+# infrastructure only and never these containers.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#     --profile prod up -d --build
+#
+# Networking and exposure:
+#   - Only `web` publishes a port, bound to 127.0.0.1. Put a TLS-terminating
+#     reverse proxy in front of it and set WEB_PORT to that proxy's target.
+#   - Postgres, Redis and MinIO are NOT published at all in this profile. They
+#     are reachable only from the internal compose network. `docker compose
+#     exec` is the way in; see scripts/backup-postgres.sh.
+#   - MinIO's console is also unpublished. If you need it, use an SSH tunnel
+#     rather than binding :9001 to a public interface — it is an unauthenticated-
+#     by-default management surface for your object store.
+#
+# Secrets: every credential comes from .env via env_file. No secret is baked
+# into an image, and .env is in .gitignore and .dockerignore.
+
+services:
+  postgres:
+    # Reuse the dev definition's image and healthcheck; only exposure changes.
+    ports: !reset []
+    profiles: ["prod"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-flarepush}
+
+  redis:
+    ports: !reset []
+    profiles: ["prod"]
+
+  minio:
+    ports: !reset []
+    profiles: ["prod"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is required}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+
+  api:
+    profiles: ["prod"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: flarepush/api:latest
+    restart: unless-stopped
+    container_name: flarepush_api
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      # Service-name DNS on the internal network — never a published port.
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-flarepush}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Image HEALTHCHECK hits GET /api/v1/health and fails unless ok === true.
+    # Declared here too so the timeout is tunable without a rebuild.
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - |
+          const r = await fetch("http://127.0.0.1:3001/api/v1/health");
+          if (r.status !== 200) process.exit(1);
+          process.exit((await r.json()).ok ? 0 : 1);
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    networks:
+      - flarepush
+
+  web:
+    profiles: ["prod"]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Baked-in default. Override at runtime with NUXT_PUBLIC_API_BASE below;
+        # this value must be a URL the BROWSER can reach, never `http://api:3001`.
+        API_BASE_URL: ${API_PUBLIC_URL:-http://localhost:3001}
+    image: flarepush/web:latest
+    restart: unless-stopped
+    container_name: flarepush_web
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      NITRO_PORT: "3000"
+      NITRO_HOST: 0.0.0.0
+      # Must match the URL browsers call for the API.
+      NUXT_PUBLIC_API_BASE: ${API_PUBLIC_URL:-http://localhost:3001}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/login"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    networks:
+      - flarepush
+
+networks:
+  flarepush:
+    driver: bridge
