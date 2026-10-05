@@ -1,0 +1,48 @@
+import { Elysia } from 'elysia';
+import { cors } from '@elysiajs/cors';
+import { swagger } from '@elysiajs/swagger';
+import { errorHandlerPlugin } from './plugins/error-handler';
+import { authPlugin } from './plugins/auth';
+import { authRoutes } from './routes/auth';
+import { appRoutes } from './routes/apps';
+import { deviceRoutes } from './routes/devices';
+import { notificationRoutes } from './routes/notifications';
+import { startPushWorker } from './workers/push-worker';
+
+const port = Number(process.env.PORT) || 3001;
+
+const isTest =
+  process.env.NODE_ENV === 'test' ||
+  process.argv.some((arg) => arg.includes('test'));
+
+// Start BullMQ push worker when running server daemon
+if (!isTest) {
+  startPushWorker();
+}
+
+export const app = new Elysia()
+  .use(cors())
+  .use(errorHandlerPlugin)
+  .use(
+    swagger({
+      path: '/swagger',
+      documentation: {
+        info: {
+          title: 'FlarePush API',
+          version: '1.0.0',
+        },
+      },
+    })
+  )
+  .use(authPlugin)
+  .group('/api/v1', (app) =>
+    app
+      .get('/health', () => ({ ok: true }))
+      .use(authRoutes)
+      .use(appRoutes)
+      .use(deviceRoutes)
+      .use(notificationRoutes)
+  )
+  .listen(port);
+
+console.log(`🚀 API server is running at http://localhost:${port}`);

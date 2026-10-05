@@ -1,0 +1,53 @@
+import { apiFetch } from '../../shared/api/client';
+import type { CreateNotificationInput } from '@flare/shared';
+
+export interface DispatchNotificationResponse {
+  notificationId: string;
+  status: string;
+}
+
+export interface NotificationDetail {
+  id: string;
+  title: string;
+  body: string;
+  imageUrl?: string | null;
+  data: Record<string, string>;
+  status: string;
+  targetAppIds: string[];
+  targetApps?: Array<{ id: string; name: string; firebaseProjectId: string }>;
+  createdAt: string;
+  deliveries: Array<{
+    id: string;
+    appId: string;
+    appName?: string;
+    firebaseProjectId?: string;
+    successCount: number;
+    failureCount: number;
+    error: any;
+    createdAt: string;
+  }>;
+}
+
+export async function sendNotification(
+  input: CreateNotificationInput
+): Promise<DispatchNotificationResponse> {
+  return apiFetch<DispatchNotificationResponse>('/api/v1/notifications', {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export async function fetchNotifications(params: {
+  limit?: number;
+  offset?: number;
+} = {}): Promise<{ notifications: any[]; total: number }> {
+  return apiFetch<{ notifications: any[]; total: number }>('/api/v1/notifications', {
+    query: params,
+  });
+}
+
+export async function fetchNotificationDetail(
+  id: string
+): Promise<{ notification: NotificationDetail }> {
+  return apiFetch<{ notification: NotificationDetail }>(`/api/v1/notifications/${id}`);
+}

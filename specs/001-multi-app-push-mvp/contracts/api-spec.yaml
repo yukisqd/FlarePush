@@ -1,0 +1,600 @@
+openapi: 3.0.3
+info:
+  title: FlarePush API
+  description: Multi-App Firebase Push Notification Admin Panel API
+  version: 1.0.0
+servers:
+  - url: /api/v1
+    description: API v1 Base URL
+
+paths:
+  /auth/login:
+    post:
+      summary: Admin login
+      description: Authenticate an administrator and return a JWT Bearer token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 6
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, user]
+                properties:
+                  token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /auth/me:
+    get:
+      summary: Get current administrator profile
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Profile retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /apps:
+    get:
+      summary: List registered Firebase applications
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of applications
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [apps]
+                properties:
+                  apps:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AppResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    post:
+      summary: Register a new Firebase application
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, firebaseProjectId, serviceAccountJson]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                firebaseProjectId:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                serviceAccountJson:
+                  type: string
+                  description: Stringified JSON of the Google Service Account
+      responses:
+        '201':
+          description: Application registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [app]
+                properties:
+                  app:
+                    $ref: '#/components/schemas/AppResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /apps/{id}:
+    get:
+      summary: Get application details
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: App details
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [app]
+                properties:
+                  app:
+                    $ref: '#/components/schemas/AppResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    patch:
+      summary: Update application name or active status
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                isActive:
+                  type: boolean
+      responses:
+        '200':
+          description: Application updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [app]
+                properties:
+                  app:
+                    $ref: '#/components/schemas/AppResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /notifications:
+    get:
+      summary: List notification history
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Paginated history
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notifications, total]
+                properties:
+                  notifications:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NotificationSummary'
+                  total:
+                    type: integer
+    post:
+      summary: Compose and dispatch a notification
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, body, appIds]
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+                data:
+                  type: object
+                  additionalProperties:
+                    type: string
+                  description: String-to-string key-value pairs (max 4KB)
+                appIds:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '202':
+          description: Notification accepted and queued for delivery
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notificationId, status]
+                properties:
+                  notificationId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    example: queued
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /notifications/{id}:
+    get:
+      summary: Get notification detail and delivery results
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Notification details with deliveries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationDetail'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /devices:
+    get:
+      summary: List registered device tokens
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: appId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: platform
+          in: query
+          schema:
+            type: string
+            enum: [android, ios, web]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Paginated device list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [devices, total]
+                properties:
+                  devices:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DeviceResponse'
+                  total:
+                    type: integer
+    post:
+      summary: Register a device token (admin or test seeding)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appId, token, platform]
+              properties:
+                appId:
+                  type: string
+                  format: uuid
+                token:
+                  type: string
+                  minLength: 10
+                platform:
+                  type: string
+                  enum: [android, ios, web]
+                metadata:
+                  type: object
+      responses:
+        '201':
+          description: Device token registered
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [device]
+                properties:
+                  device:
+                    $ref: '#/components/schemas/DeviceResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /devices/{id}:
+    delete:
+      summary: Remove a registered device token
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Device deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    UserResponse:
+      type: object
+      required: [id, email, role, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        role:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    AppResponse:
+      type: object
+      required: [id, name, firebaseProjectId, isActive, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        firebaseProjectId:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    DeviceResponse:
+      type: object
+      required: [id, appId, maskedToken, platform, lastSeen, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        appId:
+          type: string
+          format: uuid
+        maskedToken:
+          type: string
+          example: "fK9s...xZ1a"
+        platform:
+          type: string
+          enum: [android, ios, web]
+        lastSeen:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    NotificationSummary:
+      type: object
+      required: [id, title, status, targetAppIds, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        body:
+          type: string
+        status:
+          type: string
+          enum: [queued, completed, partial, failed]
+        targetAppIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        createdAt:
+          type: string
+          format: date-time
+
+    NotificationDetail:
+      type: object
+      required: [id, title, body, status, data, targets, deliveries, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        body:
+          type: string
+        status:
+          type: string
+          enum: [queued, completed, partial, failed]
+        data:
+          type: object
+          additionalProperties:
+            type: string
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppResponse'
+        deliveries:
+          type: array
+          items:
+            type: object
+            required: [id, appId, successCount, failureCount, createdAt]
+            properties:
+              id:
+                type: string
+                format: uuid
+              appId:
+                type: string
+                format: uuid
+              appName:
+                type: string
+              successCount:
+                type: integer
+              failureCount:
+                type: integer
+              error:
+                type: object
+                nullable: true
+              createdAt:
+                type: string
+                format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+  responses:
+    UnauthorizedError:
+      description: Unauthorized request
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    example: UNAUTHORIZED
+                  message:
+                    type: string
+                    example: Authentication token is missing or invalid
+
+    ValidationError:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, issues]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    example: VALIDATION_ERROR
+                  message:
+                    type: string
+                    example: The request payload failed schema validation
+              issues:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    path:
+                      type: string
+                    message:
+                      type: string
+
+    NotFoundError:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    example: NOT_FOUND
+                  message:
+                    type: string
+                    example: Requested resource does not exist
