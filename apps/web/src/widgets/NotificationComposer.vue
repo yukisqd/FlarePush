@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import type { AppResponse, CreateNotificationInput, TemplatePublic } from '@flare/shared';
-import { CreateNotificationRequestSchema, IMAGE_MIME } from '@flare/shared';
+import {
+  CreateNotificationRequestSchema,
+  IMAGE_MIME,
+  TopicSchema,
+} from '@flare/shared';
 import { templateToComposerFields } from '../entities/template';
 import { useImageUpload } from '../features/upload-image';
 import AppSelector from './AppSelector.vue';
+
+/** How one selected app is addressed. Never both. */
+type TargetMode = 'tokens' | 'topic';
 
 const props = defineProps<{
   apps: AppResponse[];
@@ -24,6 +31,13 @@ const form = reactive({
   dataEntries: [{ key: '', value: '' }],
   sendAt: '', // datetime-local value (interpreted as UTC); empty = send now
 });
+
+// P3-C delivery mode per selected app. appId -> 'tokens' | 'topic'.
+const targetModes = reactive<Record<string, TargetMode>>({});
+// Topic name per app, only meaningful while that app's mode is 'topic'.
+const targetTopics = reactive<Record<string, string>>({});
+// Field-level topic errors, keyed by appId.
+const topicErrors = reactive<Record<string, string>>({});
 
 const formError = ref('');
 const fieldErrors = ref<Record<string, string>>({});
@@ -102,13 +116,76 @@ watch(selectedFile, async (file) => {
   }
 });
 
+// Shared TopicSchema is the single source of truth for the charset; the
+// composer only needs a boolean to gate the Send button.
+const isTopicValid = (value: string): boolean => TopicSchema.safeParse(value).success;
+
 const isValid = computed(() => {
   return (
     form.title.trim().length > 0 &&
     form.body.trim().length > 0 &&
-    form.appIds.length > 0
+    form.appIds.length > 0 &&
+    // Send stays disabled until EVERY selected app has a usable delivery mode.
+    form.appIds.every((appId) => {
+      if (targetModes[appId] !== 'topic') return true;
+      return isTopicValid(targetTopics[appId] || '');
+    })
   );
 });
+
+const appName = (appId: string): string =>
+  props.apps.find((a) => a.id === appId)?.name || appId;
+
+const setTargetMode = (appId: string, mode: TargetMode) => {
+  targetModes[appId] = mode;
+  delete topicErrors[appId];
+  if (mode === 'tokens') {
+    delete targetTopics[appId];
+  }
+};
+
+const modeItems = [
+  { label: 'All devices', value: 'tokens' },
+  { label: 'Topic', value: 'topic' },
+];
+
+/** Copy one topic name onto every selected app that is in topic mode. */
+const applyTopicToAll = (value: string) => {
+  for (const appId of form.appIds) {
+    if (targetModes[appId] === 'topic') {
+      targetTopics[appId] = value;
+      delete topicErrors[appId];
+    }
+  }
+};
+
+// Source topic for the "apply to all" helper: the first app already in topic
+// mode. Exposed as a computed so the template never needs a non-null assertion.
+const firstTopicValue = computed(() => {
+  const source = form.appIds.find((id) => targetModes[id] === 'topic');
+  return source ? targetTopics[source] || '' : '';
+});
+
+const applyTopicToAllSelected = () => applyTopicToAll(firstTopicValue.value);
+
+const onTopicInput = (appId: string) => {
+  delete topicErrors[appId];
+};
+
+const validateTopics = (): boolean => {
+  let ok = true;
+  for (const appId of form.appIds) {
+    if (targetModes[appId] !== 'topic') continue;
+    const result = TopicSchema.safeParse(targetTopics[appId] || '');
+    if (!result.success) {
+      topicErrors[appId] =
+        result.error.issues[0]?.message ||
+        'Enter a valid topic name (letters, numbers, - _ . ~ %)';
+      ok = false;
+    }
+  }
+  return ok;
+};
 
 const handleSubmit = () => {
   formError.value = '';
@@ -128,12 +205,25 @@ const handleSubmit = () => {
     }
   }
 
+  if (!validateTopics()) {
+    formError.value =
+      'Each app set to Topic needs a valid topic name (letters, numbers, - _ . ~ %).';
+    return;
+  }
+
+  // P3-C: one delivery target per selected app. topic omitted => all tokens.
+  const targets = form.appIds.map((appId) =>
+    targetModes[appId] === 'topic'
+      ? { appId, topic: TopicSchema.parse(targetTopics[appId]).trim() }
+      : { appId }
+  );
+
   const payload: CreateNotificationInput = {
     title: form.title.trim(),
     body: form.body.trim(),
     imageUrl: form.imageUrl.trim() || undefined,
     data: dataRecord,
-    appIds: form.appIds,
+    targets,
   };
 
   // Optional scheduled send: interpret the datetime-local value as UTC.
@@ -164,9 +254,8 @@ const handleSubmit = () => {
       }
     }
     fieldErrors.value = fields;
-    const appErr = fields.appIds;
     formError.value =
-      appErr ||
+      fields.targets ||
       fields.title ||
       fields.body ||
       fields.imageUrl ||
@@ -199,6 +288,76 @@ const handleSubmit = () => {
             :apps="apps"
             :disabled="loading"
           />
+
+          <!-- P3-C: per-app delivery mode. A target is EITHER all stored tokens
+               of that app OR one FCM topic on that app, never both. -->
+          <div
+            v-if="form.appIds.length > 0"
+            class="mt-5 pt-5 border-t border-gray-200/80 dark:border-gray-800/80 space-y-4"
+          >
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <label class="block text-sm font-semibold tracking-tight text-gray-900 dark:text-white">
+                  Delivery Mode
+                </label>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  Per app: multicast to all its device tokens, or send to one FCM topic.
+                  Topic names are scoped to each Firebase project.
+                </p>
+              </div>
+              <UButton
+                v-if="form.appIds.some((id) => targetModes[id] === 'topic')"
+                size="xs"
+                color="neutral"
+                variant="ghost"
+                icon="i-heroicons-swatch"
+                :disabled="loading"
+                @click="applyTopicToAllSelected"
+              >
+                Apply first topic to all
+              </UButton>
+            </div>
+
+            <div
+              v-for="appId in form.appIds"
+              :key="appId"
+              class="rounded-xl border border-gray-200/80 dark:border-gray-800/80 bg-gray-50/60 dark:bg-gray-900/40 p-3.5 space-y-3"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <p class="text-xs font-semibold text-gray-900 dark:text-100 truncate">
+                  {{ appName(appId) }}
+                </p>
+                <URadioGroup
+                  :model-value="targetModes[appId] || 'tokens'"
+                  :items="modeItems"
+                  value-key="value"
+                  label-key="label"
+                  orientation="horizontal"
+                  size="sm"
+                  class="shrink-0"
+                  :disabled="loading"
+                  :name="`target-mode-${appId}`"
+                  @update:model-value="setTargetMode(appId, $event as TargetMode)"
+                />
+              </div>
+
+              <UFormField
+                v-if="targetModes[appId] === 'topic'"
+                :name="`topic-${appId}`"
+                :error="topicErrors[appId]"
+                help="Topic name without the /topics/ prefix. Letters, numbers, - _ . ~ %"
+              >
+                <UInput
+                  :model-value="targetTopics[appId] || ''"
+                  placeholder="e.g. news.v2"
+                  size="sm"
+                  class="font-mono"
+                  :disabled="loading"
+                  @update:model-value="targetTopics[appId] = $event; onTopicInput(appId)"
+                />
+              </UFormField>
+            </div>
+          </div>
         </UCard>
 
         <!-- Message Details Card -->

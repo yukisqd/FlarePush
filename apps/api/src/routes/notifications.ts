@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia';
-import { notificationService } from '../services/notification.service';
+import { notificationService, InactiveTargetsError } from '../services/notification.service';
 import { authPlugin } from '../plugins/auth';
 import { CreateNotificationRequestSchema } from '@flare/shared';
 
@@ -41,6 +41,18 @@ export const notificationRoutes = new Elysia({ prefix: '/notifications' })
       }
       return result;
     } catch (err: unknown) {
+      // Unknown/inactive target apps fail the whole send with 422 and the
+      // offending ids — never a silent drop (AGENTS.md §12).
+      if (err instanceof InactiveTargetsError) {
+        set.status = 422;
+        return {
+          error: {
+            code: 'INACTIVE_TARGET_APPS',
+            message: err.message,
+            issues: [{ path: ['targets'], inactiveAppIds: err.inactiveAppIds }],
+          },
+        };
+      }
       const message = err instanceof Error ? err.message : 'Failed to dispatch notification';
       set.status = 422;
       return {

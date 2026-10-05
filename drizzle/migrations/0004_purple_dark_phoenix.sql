@@ -1,0 +1,2 @@
+ALTER TABLE "notification_targets" ADD COLUMN "topic" text;--> statement-breakpoint
+ALTER TABLE "notification_targets" ADD CONSTRAINT "notification_targets_topic_charset" CHECK ("notification_targets"."topic" is null or (char_length("notification_targets"."topic") between 1 and 64 and "notification_targets"."topic" ~ '^[A-Za-z0-9_.~%-]+$'));

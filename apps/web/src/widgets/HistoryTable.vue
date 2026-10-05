@@ -10,7 +10,7 @@ type HistoryRow = {
   imageUrl?: string | null;
   sendAt?: string | null;
   cancelledAt?: string | null;
-  targetApps?: { id: string; name: string }[];
+  targetApps?: { id: string; name: string; topic?: string | null }[];
   targetAppIds?: string[];
   totalSuccess?: number;
   totalFailure?: number;
@@ -172,12 +172,17 @@ const formatUtcDate = (dateStr: string) => {
           <UBadge
             v-for="app in (row.original.targetApps || [])"
             :key="app.id"
-            color="neutral"
+            :color="app.topic ? 'primary' : 'neutral'"
             variant="soft"
             size="xs"
             class="font-medium px-2 py-0.5"
+            :title="app.topic ? `FCM topic: ${app.topic}` : 'All stored device tokens'"
           >
             {{ app.name }}
+            <span v-if="app.topic" class="font-mono ml-1 opacity-80">
+              · {{ app.topic }}
+            </span>
+            <span v-else class="ml-1 opacity-70">· All devices</span>
           </UBadge>
           <span v-if="!row.original.targetApps?.length" class="text-xs text-gray-400 font-mono">
             {{ row.original.targetAppIds?.length || 0 }} app(s)

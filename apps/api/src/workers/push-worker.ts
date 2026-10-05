@@ -5,11 +5,22 @@ import { PUSH_QUEUE_NAME, createRedisConnection } from './queue';
 import { deviceRepository, DeviceRepository } from '../repositories/device.repository';
 import { notificationRepository, NotificationRepository } from '../repositories/notification.repository';
 import { firebaseService, FirebaseService } from '../services/firebase.service';
-import { buildFcmMulticastPayload, FCM_MULTICAST_LIMIT, type NotificationStatus } from '@flare/shared';
+import {
+  buildFcmMulticastPayload,
+  buildTopicMessage,
+  FCM_MULTICAST_LIMIT,
+  type NotificationStatus,
+} from '@flare/shared';
 
 export interface PushJobPayload {
   notificationId: string;
   appId: string;
+  /**
+   * Delivery kind for this target. Null/undefined = all stored tokens of the
+   * app (multicast chunks). A non-empty string = send to that FCM topic.
+   * Snapshotted at enqueue time from the notification_targets row.
+   */
+  topic?: string | null;
   title: string;
   body: string;
   imageUrl?: string | null;
@@ -26,7 +37,30 @@ export type MessagingGetter = (app: App) => {
       error?: { code?: string; message?: string };
     }>;
   }>;
+  /** FCM v1 Admin send for a single topic message. */
+  send: (message: any) => Promise<string>;
 };
+
+/** FCM errors that mean the stored service account is unusable. */
+const CREDENTIAL_ERROR_MARKERS = [
+  'auth/invalid-credential',
+  'credential',
+  'certificate',
+  'private key',
+];
+
+function isCredentialError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return CREDENTIAL_ERROR_MARKERS.some((marker) => message.includes(marker));
+}
+
+/** Never let a PEM block reach logs or the deliveries.error jsonb column. */
+function sanitizeErrorMessage(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  return message
+    .replace(/-----BEGIN[A-Z\s_-]+-----[\s\S]+?-----END[A-Z\s_-]+-----/g, '[REDACTED_PRIVATE_KEY]')
+    .slice(0, 500);
+}
 
 export class PushWorkerProcessor {
   constructor(
@@ -50,6 +84,13 @@ export class PushWorkerProcessor {
     }
     if (currentStatus === 'scheduled') {
       await this.notificationRepo.updateStatus(payload.notificationId, 'queued');
+    }
+
+    // P3-C: a target is EITHER one FCM topic OR all stored tokens. Branch here,
+    // before any device lookup, so a topic job never touches the devices table
+    // and a token job never calls send() on a topic message.
+    if (payload.topic && payload.topic.length > 0) {
+      return await this.processTopicJob(payload);
     }
 
     const tokens = await this.deviceRepo.findTokensByAppId(payload.appId);
@@ -139,6 +180,72 @@ export class PushWorkerProcessor {
       prunedTokensCount: totalPruned,
       skipped: false,
     };
+  }
+
+  /**
+   * Sends to a single FCM topic on one app. Never loads device tokens.
+   *
+   * FCM reports a topic send as one delivery for the topic, so a success is
+   * recorded as success_count 1 / failure_count 0 and a failure as 0 / 1.
+   */
+  private async processTopicJob(payload: PushJobPayload): Promise<{
+    successCount: number;
+    failureCount: number;
+    prunedTokensCount: number;
+    skipped: boolean;
+  }> {
+    const appClient = await this.firebase.getAppClient(payload.appId);
+    const messaging = this.getMessagingClient(appClient);
+    const topic = payload.topic as string;
+
+    try {
+      const message = buildTopicMessage({
+        topic,
+        title: payload.title,
+        body: payload.body,
+        imageUrl: payload.imageUrl,
+        data: payload.data,
+      });
+
+      await messaging.send(message);
+
+      await this.notificationRepo.recordDelivery({
+        notificationId: payload.notificationId,
+        firebaseAppId: payload.appId,
+        successCount: 1,
+        failureCount: 0,
+        error: null,
+      });
+
+      await this.checkAndUpdateOverallStatus(payload.notificationId);
+      return { successCount: 1, failureCount: 0, prunedTokensCount: 0, skipped: false };
+    } catch (err: unknown) {
+      // A bad topic name, or any other FCM rejection, fails THIS target only.
+      // The app is deactivated solely for credential errors, matching the
+      // token path's policy in FirebaseService.getAppClient.
+      if (isCredentialError(err)) {
+        await this.firebase.deactivateForCredentialError?.(payload.appId, err);
+      }
+
+      await this.notificationRepo.recordDelivery({
+        notificationId: payload.notificationId,
+        firebaseAppId: payload.appId,
+        successCount: 0,
+        failureCount: 1,
+        error: {
+          kind: 'topic',
+          topic,
+          code:
+            typeof err === 'object' && err !== null && 'code' in err
+              ? String((err as { code: unknown }).code)
+              : undefined,
+          message: sanitizeErrorMessage(err),
+        },
+      });
+
+      await this.checkAndUpdateOverallStatus(payload.notificationId);
+      return { successCount: 0, failureCount: 1, prunedTokensCount: 0, skipped: false };
+    }
   }
 
   private async checkAndUpdateOverallStatus(notificationId: string): Promise<void> {

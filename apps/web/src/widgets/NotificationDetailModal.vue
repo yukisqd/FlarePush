@@ -38,6 +38,15 @@ const STATUS_BADGES: Record<NotificationStatus, StatusBadge> = {
 const getStatusBadge = (status?: string): StatusBadge =>
   STATUS_BADGES[status?.toLowerCase() as NotificationStatus] ?? STATUS_BADGES.queued;
 
+// P3-C: the snapshotted topic for an app target, or null for all-tokens.
+const topicForApp = (appId: string): string | null => {
+  const target = props.notification?.targets?.find((t) => t.appId === appId);
+  return target?.topic ?? null;
+};
+
+const appNameFor = (appId: string): string =>
+  props.notification?.targetApps?.find((a) => a.id === appId)?.name || appId;
+
 type SanitizedFailure = {
   token: string;
   code?: string;
@@ -123,6 +132,29 @@ watch(
           </div>
         </div>
 
+        <!-- Delivery Targets (P3-C: all devices vs topic) -->
+        <div v-if="notification.targets?.length">
+          <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
+            Delivery Targets
+          </h4>
+          <div class="flex flex-wrap gap-2">
+            <UBadge
+              v-for="target in notification.targets"
+              :key="target.appId"
+              :color="target.topic ? 'primary' : 'neutral'"
+              variant="soft"
+              size="xs"
+              class="font-medium"
+            >
+              {{ appNameFor(target.appId) }}
+              <span v-if="target.topic" class="font-mono ml-1">
+                · Topic: {{ target.topic }}
+              </span>
+              <span v-else class="ml-1 opacity-70">· All devices</span>
+            </UBadge>
+          </div>
+        </div>
+
         <!-- Per-App Delivery Results -->
         <div>
           <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
@@ -147,6 +179,12 @@ watch(
                 <div>
                   <span class="text-xs font-semibold text-gray-900 dark:text-white">
                     {{ delivery.appName || 'Application' }}
+                  </span>
+                  <span v-if="topicForApp(delivery.appId)" class="text-[11px] font-mono ml-2 text-primary-600 dark:text-primary-400">
+                    Topic: {{ topicForApp(delivery.appId) }}
+                  </span>
+                  <span v-else class="text-[11px] ml-2 text-gray-500">
+                    All devices
                   </span>
                   <span v-if="delivery.firebaseProjectId" class="text-[11px] text-gray-500 font-mono ml-2">
                     ({{ delivery.firebaseProjectId }})

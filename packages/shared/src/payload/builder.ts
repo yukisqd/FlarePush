@@ -1,4 +1,8 @@
-import { NOTIFICATION_DATA_MAX_BYTES } from '../constants';
+import {
+  NOTIFICATION_DATA_MAX_BYTES,
+  FCM_TOPIC_MAX_LENGTH,
+  FCM_TOPIC_PATTERN,
+} from '../constants';
 
 export interface FcmPayloadOptions {
   tokens: string[];
@@ -8,7 +12,30 @@ export interface FcmPayloadOptions {
   data?: Record<string, unknown> | null;
 }
 
-export interface FcmMulticastMessage {
+export interface FcmTopicPayloadOptions {
+  topic: string;
+  title: string;
+  body: string;
+  imageUrl?: string | null;
+  data?: Record<string, unknown> | null;
+}
+
+/** Image-bearing platform blocks, identical for token and topic messages. */
+interface PlatformImageBlocks {
+  android: {
+    notification: { imageUrl: string };
+  };
+  apns: {
+    fcmOptions: { imageUrl: string };
+    fcm_options: { image: string };
+    payload: { aps: { 'mutable-content': number } };
+  };
+  webpush: {
+    notification: { image: string };
+  };
+}
+
+export interface FcmMulticastMessage extends Partial<PlatformImageBlocks> {
   tokens: string[];
   notification?: {
     title: string;
@@ -16,29 +43,19 @@ export interface FcmMulticastMessage {
     imageUrl?: string;
   };
   data?: Record<string, string>;
-  android?: {
-    notification?: {
-      imageUrl?: string;
-    };
+}
+
+// A topic message targets a topic, never tokens. `topic` and `tokens` are
+// mutually exclusive in the FCM v1 Admin API: a message carrying both is
+// rejected, so this type deliberately has no `tokens` field at all.
+export interface FcmTopicMessage extends Partial<PlatformImageBlocks> {
+  topic: string;
+  notification?: {
+    title: string;
+    body: string;
+    imageUrl?: string;
   };
-  apns?: {
-    fcmOptions?: {
-      imageUrl?: string;
-    };
-    fcm_options?: {
-      image?: string;
-    };
-    payload?: {
-      aps?: {
-        'mutable-content'?: number;
-      };
-    };
-  };
-  webpush?: {
-    notification?: {
-      image?: string;
-    };
-  };
+  data?: Record<string, string>;
 }
 
 /**
@@ -67,6 +84,44 @@ export function sanitizeFcmData(
 }
 
 /**
+ * Attaches the image to the notification block and every platform block that
+ * FCM clients read it from. Shared by both builders so a topic message and a
+ * token message carry identical image payloads.
+ */
+function applyImage<T extends { notification?: { title: string; body: string; imageUrl?: string } }>(
+  payload: T,
+  imageUrl?: string | null
+): T {
+  const url = imageUrl?.trim();
+  if (!url) return payload;
+
+  if (payload.notification) {
+    payload.notification.imageUrl = url;
+  }
+
+  const blocks: PlatformImageBlocks = {
+    android: {
+      notification: { imageUrl: url },
+    },
+    apns: {
+      fcmOptions: { imageUrl: url },
+      fcm_options: { image: url },
+      payload: {
+        aps: {
+          'mutable-content': 1,
+        },
+      },
+    },
+    webpush: {
+      notification: { image: url },
+    },
+  };
+
+  Object.assign(payload, blocks);
+  return payload;
+}
+
+/**
  * Builds a compliant FCM multicast message payload for Android, iOS, and Web.
  */
 export function buildFcmMulticastPayload(options: FcmPayloadOptions): FcmMulticastMessage {
@@ -82,40 +137,36 @@ export function buildFcmMulticastPayload(options: FcmPayloadOptions): FcmMultica
     payload.data = sanitizeFcmData(options.data);
   }
 
-  if (options.imageUrl) {
-    const url = options.imageUrl.trim();
-    if (url) {
-      if (payload.notification) {
-        payload.notification.imageUrl = url;
-      }
+  return applyImage(payload, options.imageUrl);
+}
 
-      payload.android = {
-        notification: {
-          imageUrl: url,
-        },
-      };
-
-      payload.apns = {
-        fcmOptions: {
-          imageUrl: url,
-        },
-        fcm_options: {
-          image: url,
-        },
-        payload: {
-          aps: {
-            'mutable-content': 1,
-          },
-        },
-      };
-
-      payload.webpush = {
-        notification: {
-          image: url,
-        },
-      };
-    }
+/**
+ * Builds an FCM topic message. Carries `topic` and never `tokens`.
+ *
+ * The topic is re-validated here so an invalid name can never reach the Admin
+ * SDK from a caller that skipped `topicSchema` (e.g. a queued job payload).
+ */
+export function buildTopicMessage(options: FcmTopicPayloadOptions): FcmTopicMessage {
+  const topic = options.topic?.trim();
+  if (
+    !topic ||
+    topic.length > FCM_TOPIC_MAX_LENGTH ||
+    !FCM_TOPIC_PATTERN.test(topic)
+  ) {
+    throw new Error(`Invalid FCM topic name: ${String(options.topic)}`);
   }
 
-  return payload;
+  const payload: FcmTopicMessage = {
+    topic,
+    notification: {
+      title: options.title,
+      body: options.body,
+    },
+  };
+
+  if (options.data && Object.keys(options.data).length > 0) {
+    payload.data = sanitizeFcmData(options.data);
+  }
+
+  return applyImage(payload, options.imageUrl);
 }

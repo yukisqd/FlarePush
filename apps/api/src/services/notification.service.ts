@@ -4,6 +4,7 @@ import {
   notificationRepository,
   NotificationRepository,
   type NotificationEntity,
+  type NotificationTargetEntity,
   type DeliveryEntity,
 } from '../repositories/notification.repository';
 import { appRepository, AppRepository } from '../repositories/app.repository';
@@ -19,6 +20,8 @@ export interface NotificationDetailResponse {
   sendAt?: string | null;
   cancelledAt?: string | null;
   targetAppIds: string[];
+  /** Snapshotted delivery targets: appId + topic (null = all tokens). */
+  targets: NotificationTargetEntity[];
   createdAt: string;
   deliveries: Array<{
     id: string;
@@ -36,6 +39,24 @@ export interface DispatchResult {
   sendAt?: string;
 }
 
+/**
+ * Raised when one or more targeted apps are unknown or inactive.
+ *
+ * The send FAILS rather than silently dropping a target (AGENTS.md §12:
+ * "Partial success is OK — do not hide failed apps"), and the route maps this
+ * to 422 listing the offending app ids.
+ */
+export class InactiveTargetsError extends Error {
+  constructor(readonly inactiveAppIds: string[]) {
+    super(
+      inactiveAppIds.length === 1
+        ? `Target application "${inactiveAppIds[0]}" does not exist or is inactive`
+        : `Target applications are missing or inactive: ${inactiveAppIds.join(', ')}`
+    );
+    this.name = 'InactiveTargetsError';
+  }
+}
+
 export class NotificationService {
   constructor(
     private notificationRepo: NotificationRepository = notificationRepository,
@@ -47,22 +68,23 @@ export class NotificationService {
     input: CreateNotificationRequest,
     userId: string
   ): Promise<DispatchResult> {
-    // 1. Validate that all target apps exist and are active
+    // 1. Validate that all target apps exist and are active.
+    // Every target is checked; the send fails rather than dropping one.
     const activeApps = await this.appRepo.findAll();
     const activeAppMap = new Map(activeApps.filter((a) => a.isActive).map((a) => [a.id, a]));
 
-    const validAppIds: string[] = [];
-    for (const appId of input.appIds) {
-      if (!activeAppMap.has(appId)) {
-        throw new Error(
-          `Target application "${appId}" does not exist or is inactive`
-        );
-      }
-      validAppIds.push(appId);
-    }
+    // Wire shape omits `topic` for all-tokens targets; the row stores SQL NULL.
+    const targets: NotificationTargetEntity[] = input.targets.map((target) => ({
+      appId: target.appId,
+      topic: target.topic ?? null,
+    }));
 
-    if (validAppIds.length === 0) {
-      throw new Error('At least one active application must be selected');
+    const inactiveAppIds = targets
+      .map((t) => t.appId)
+      .filter((appId) => !activeAppMap.has(appId));
+
+    if (inactiveAppIds.length > 0) {
+      throw new InactiveTargetsError(inactiveAppIds);
     }
 
     // 2a. Scheduled path: persist with status=scheduled and enqueue delayed jobs.
@@ -79,22 +101,23 @@ export class NotificationService {
         status: 'scheduled',
         sendAt: sendAtDate,
         createdBy: userId,
-        targetAppIds: validAppIds,
+        targets,
       });
 
-      for (const appId of validAppIds) {
+      for (const target of targets) {
         await this.queue.add(
           'send-push',
           {
             notificationId: created.id,
-            appId,
+            appId: target.appId,
+            topic: target.topic,
             title: input.title,
             body: input.body,
             imageUrl: input.imageUrl || null,
             data: input.data || {},
           },
           {
-            jobId: buildPushJobId(created.id, appId),
+            jobId: buildPushJobId(created.id, target.appId, target.topic),
             delay: delayMs,
           }
         );
@@ -115,23 +138,26 @@ export class NotificationService {
       data: input.data || {},
       status: 'queued',
       createdBy: userId,
-      targetAppIds: validAppIds,
+      targets,
     });
 
-    // 3. Enqueue exactly one BullMQ job per target appId (fan-out dispatch)
-    for (const appId of validAppIds) {
+    // 3. Enqueue exactly one BullMQ job per target (fan-out dispatch).
+    // The job payload carries the snapshotted topic: null = token multicast,
+    // non-null = send to that FCM topic.
+    for (const target of targets) {
       await this.queue.add(
         'send-push',
         {
           notificationId: created.id,
-          appId,
+          appId: target.appId,
+          topic: target.topic,
           title: input.title,
           body: input.body,
           imageUrl: input.imageUrl || null,
           data: input.data || {},
         },
         {
-          jobId: buildPushJobId(created.id, appId),
+          jobId: buildPushJobId(created.id, target.appId, target.topic),
         }
       );
     }
@@ -155,9 +181,13 @@ export class NotificationService {
     if (!item) return 'missing';
     if (item.status !== 'scheduled') return 'conflict';
 
-    for (const appId of item.targetAppIds) {
+    // The job id includes the topic hash, so cancel must rebuild it from the
+    // snapshotted target rows — not from app ids alone.
+    for (const target of await this.notificationRepo.getTargets(id)) {
       try {
-        const job = await this.queue.getJob(buildPushJobId(id, appId));
+        const job = await this.queue.getJob(
+          buildPushJobId(id, target.appId, target.topic)
+        );
         if (job) {
           await job.remove();
         }
@@ -187,6 +217,7 @@ export class NotificationService {
       cancelledAt: item.cancelledAt ? item.cancelledAt.toISOString() : null,
       targetAppIds: item.targetAppIds,
       targetApps: item.targetApps,
+      targets: item.targets,
       createdAt: item.createdAt.toISOString(),
       deliveries: item.deliveries.map((d) => ({
         id: d.id,
@@ -219,6 +250,7 @@ export class NotificationService {
         data: n.data,
         targetAppIds: n.targetAppIds,
         targetApps: n.targetApps,
+        targets: n.targets,
         createdAt: n.createdAt.toISOString(),
         deliveriesCount: n.deliveries.length,
         totalSuccess: n.deliveries.reduce((sum, d) => sum + d.successCount, 0),

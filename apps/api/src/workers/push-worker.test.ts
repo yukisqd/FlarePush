@@ -28,6 +28,7 @@ describe('PushWorkerProcessor (Unit)', () => {
 
     mockFirebaseService = {
       getAppClient: mock(async () => ({ name: 'app_app1' })),
+      deactivateForCredentialError: mock(async () => false),
     };
 
     mockMessaging = {
@@ -39,6 +40,7 @@ describe('PushWorkerProcessor (Unit)', () => {
           { success: true, messageId: 'msg-2' },
         ],
       })),
+      send: mock(async () => 'projects/mock/messages/9000'),
     };
 
     const messagingGetter: MessagingGetter = () => mockMessaging;
@@ -191,5 +193,262 @@ describe('PushWorkerProcessor (Unit)', () => {
       'queued'
     );
     expect(mockMessaging.sendEachForMulticast).toHaveBeenCalled();
+  });
+});
+
+describe('PushWorkerProcessor — topic vs token targets (P3-C)', () => {
+  let mockDeviceRepo: any;
+  let mockNotificationRepo: any;
+  let mockFirebaseService: any;
+  let mockMessaging: any;
+  let processor: PushWorkerProcessor;
+
+  beforeEach(() => {
+    mockDeviceRepo = {
+      findTokensByAppId: mock(async () => ['token1', 'token2']),
+      deleteByTokens: mock(async () => 0),
+    };
+    mockNotificationRepo = {
+      recordDelivery: mock(async () => ({ id: 'del-1' })),
+      getDeliverySummary: mock(async () => ({
+        targetCount: 1,
+        deliveryCount: 1,
+        totalSuccess: 1,
+        totalFailure: 0,
+      })),
+      updateStatus: mock(async () => {}),
+      getStatus: mock(async () => 'queued'),
+    };
+    mockFirebaseService = {
+      getAppClient: mock(async () => ({ name: 'app_app1' })),
+      deactivateForCredentialError: mock(async () => false),
+    };
+    mockMessaging = {
+      sendEachForMulticast: mock(async () => ({
+        successCount: 1,
+        failureCount: 0,
+        responses: [{ success: true, messageId: 'm1' }],
+      })),
+      send: mock(async () => 'projects/mock/messages/1'),
+    };
+    processor = new PushWorkerProcessor(
+      mockDeviceRepo,
+      mockNotificationRepo,
+      mockFirebaseService,
+      () => mockMessaging
+    );
+  });
+
+  it('topic job NEVER loads device tokens', async () => {
+    await processor.processPushJob({
+      notificationId: 'n-topic',
+      appId: 'app-1',
+      topic: 'news.v2',
+      title: 'T',
+      body: 'B',
+    });
+
+    expect(mockDeviceRepo.findTokensByAppId).not.toHaveBeenCalled();
+    expect(mockDeviceRepo.deleteByTokens).not.toHaveBeenCalled();
+  });
+
+  it('topic job sends via send() and records 1 success / 0 failures', async () => {
+    const result = await processor.processPushJob({
+      notificationId: 'n-topic',
+      appId: 'app-1',
+      topic: 'news.v2',
+      title: 'T',
+      body: 'B',
+    });
+
+    expect(result).toMatchObject({ successCount: 1, failureCount: 0, skipped: false });
+    expect(mockMessaging.send).toHaveBeenCalledTimes(1);
+
+    const message = mockMessaging.send.mock.calls[0][0] as any;
+    expect(message.topic).toBe('news.v2');
+    // Never both: a topic message must carry no token/tokens.
+    expect('tokens' in message).toBe(false);
+    expect('token' in message).toBe(false);
+
+    expect(mockNotificationRepo.recordDelivery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        firebaseAppId: 'app-1',
+        successCount: 1,
+        failureCount: 0,
+      })
+    );
+  });
+
+  it('topic job NEVER calls sendEachForMulticast', async () => {
+    await processor.processPushJob({
+      notificationId: 'n-topic',
+      appId: 'app-1',
+      topic: 'news',
+      title: 'T',
+      body: 'B',
+    });
+
+    expect(mockMessaging.sendEachForMulticast).not.toHaveBeenCalled();
+  });
+
+  it('token job (topic null) NEVER calls send() with a topic message', async () => {
+    const result = await processor.processPushJob({
+      notificationId: 'n-tokens',
+      appId: 'app-1',
+      topic: null,
+      title: 'T',
+      body: 'B',
+    });
+
+    expect(mockDeviceRepo.findTokensByAppId).toHaveBeenCalledWith('app-1');
+    expect(mockMessaging.sendEachForMulticast).toHaveBeenCalledTimes(1);
+    expect(mockMessaging.send).not.toHaveBeenCalled();
+
+    const message = mockMessaging.sendEachForMulticast.mock.calls[0][0] as any;
+    expect(message.tokens).toEqual(['token1', 'token2']);
+    expect('topic' in message).toBe(false);
+    expect(result.successCount).toBe(1);
+  });
+
+  it('token job with topic omitted behaves exactly like topic: null', async () => {
+    await processor.processPushJob({
+      notificationId: 'n-omitted',
+      appId: 'app-1',
+      title: 'T',
+      body: 'B',
+    });
+
+    expect(mockDeviceRepo.findTokensByAppId).toHaveBeenCalled();
+    expect(mockMessaging.sendEachForMulticast).toHaveBeenCalledTimes(1);
+    expect(mockMessaging.send).not.toHaveBeenCalled();
+  });
+
+  it('topic job treats an empty-string topic as all tokens', async () => {
+    await processor.processPushJob({
+      notificationId: 'n-empty-topic',
+      appId: 'app-1',
+      topic: '',
+      title: 'T',
+      body: 'B',
+    });
+
+    expect(mockDeviceRepo.findTokensByAppId).toHaveBeenCalled();
+    expect(mockMessaging.send).not.toHaveBeenCalled();
+  });
+
+  it('topic failure records 0/1 with a sanitized error and no token load', async () => {
+    mockMessaging.send = mock(async () => {
+      const err = new Error('Topics message could not be sent: invalid topic');
+      (err as any).code = 'messaging/invalid-argument';
+      throw err;
+    });
+
+    const result = await processor.processPushJob({
+      notificationId: 'n-topic-fail',
+      appId: 'app-1',
+      topic: 'news',
+      title: 'T',
+      body: 'B',
+    });
+
+    expect(result).toMatchObject({ successCount: 0, failureCount: 1, skipped: false });
+    expect(mockDeviceRepo.findTokensByAppId).not.toHaveBeenCalled();
+    expect(mockNotificationRepo.recordDelivery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        successCount: 0,
+        failureCount: 1,
+        error: expect.objectContaining({ kind: 'topic', topic: 'news' }),
+      })
+    );
+  });
+
+  it('topic failure does NOT deactivate the app for a non-credential error', async () => {
+    mockMessaging.send = mock(async () => {
+      throw new Error('Topics message could not be sent: invalid topic');
+    });
+
+    await processor.processPushJob({
+      notificationId: 'n-topic-fail2',
+      appId: 'app-1',
+      topic: 'news',
+      title: 'T',
+      body: 'B',
+    });
+
+    expect(mockFirebaseService.deactivateForCredentialError).not.toHaveBeenCalled();
+  });
+
+  it('topic failure DOES deactivate the app for a credential error', async () => {
+    const credErr = new Error('auth/invalid-credential: bad certificate');
+    mockMessaging.send = mock(async () => {
+      throw credErr;
+    });
+
+    await processor.processPushJob({
+      notificationId: 'n-topic-cred',
+      appId: 'app-1',
+      topic: 'news',
+      title: 'T',
+      body: 'B',
+    });
+
+    expect(mockFirebaseService.deactivateForCredentialError).toHaveBeenCalledWith(
+      'app-1',
+      credErr
+    );
+  });
+
+  it('never writes a credential or PEM block into the stored error', async () => {
+    mockMessaging.send = mock(async () => {
+      throw new Error(
+        'auth/invalid-credential -----BEGIN PRIVATE KEY-----AAAAsecret-----END PRIVATE KEY-----'
+      );
+    });
+
+    await processor.processPushJob({
+      notificationId: 'n-topic-pem',
+      appId: 'app-1',
+      topic: 'news',
+      title: 'T',
+      body: 'B',
+    });
+
+    const call = mockNotificationRepo.recordDelivery.mock.calls[0][0] as any;
+    const serialized = JSON.stringify(call.error);
+    expect(serialized).not.toContain('BEGIN PRIVATE KEY');
+    expect(serialized).not.toContain('AAAAsecret');
+    expect(serialized).toContain('REDACTED_PRIVATE_KEY');
+  });
+
+  it('topic job still respects a cancelled notification (no FCM call at all)', async () => {
+    mockNotificationRepo.getStatus = mock(async () => 'cancelled');
+
+    const result = await processor.processPushJob({
+      notificationId: 'n-cancelled-topic',
+      appId: 'app-1',
+      topic: 'news',
+      title: 'T',
+      body: 'B',
+    });
+
+    expect(result.skipped).toBe(true);
+    expect(mockMessaging.send).not.toHaveBeenCalled();
+    expect(mockMessaging.sendEachForMulticast).not.toHaveBeenCalled();
+    expect(mockNotificationRepo.recordDelivery).not.toHaveBeenCalled();
+  });
+
+  it('topic job transitions scheduled -> queued before sending', async () => {
+    mockNotificationRepo.getStatus = mock(async () => 'scheduled');
+
+    await processor.processPushJob({
+      notificationId: 'n-sched-topic',
+      appId: 'app-1',
+      topic: 'news',
+      title: 'T',
+      body: 'B',
+    });
+
+    expect(mockNotificationRepo.updateStatus).toHaveBeenCalledWith('n-sched-topic', 'queued');
+    expect(mockMessaging.send).toHaveBeenCalledTimes(1);
   });
 });

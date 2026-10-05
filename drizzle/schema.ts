@@ -9,7 +9,10 @@ import {
   timestamp,
   uniqueIndex,
   primaryKey,
+  check,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { FCM_TOPIC_MAX_LENGTH } from '../packages/shared/src/constants';
 import { relations } from 'drizzle-orm';
 
 // Users table
@@ -129,9 +132,24 @@ export const notificationTargets = pgTable(
     firebaseAppId: uuid('firebase_app_id')
       .references(() => firebaseApps.id, { onDelete: 'cascade' })
       .notNull(),
+    // P3-C: a target is EITHER all stored tokens of this app (NULL) OR one
+    // FCM topic on this app (non-NULL). Never both. The value is a snapshot:
+    // editing a template later must not change how a notification was sent.
+    topic: text('topic'),
   },
   (t) => [
     primaryKey({ columns: [t.notificationId, t.firebaseAppId] }),
+    // Belt-and-braces with TopicSchema in packages/shared: a topic column is
+    // either NULL (all tokens) or a bare FCM topic name with no /topics/
+    // prefix. Keeps a hand-written or migrated row from reaching the queue.
+    // sql.raw: DDL cannot take bind parameters, so the bound must be inlined.
+    // The class puts '-' last on purpose: in a Postgres POSIX bracket
+    // expression `0-9-_` parses as an invalid character range, whereas the
+    // equivalent JS regex treats '-' as a literal.
+    check(
+      'notification_targets_topic_charset',
+      sql`${t.topic} is null or (char_length(${t.topic}) between 1 and ${sql.raw(String(FCM_TOPIC_MAX_LENGTH))} and ${t.topic} ~ '^[A-Za-z0-9_.~%-]+$')`
+    ),
   ]
 );
 

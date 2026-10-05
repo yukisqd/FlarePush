@@ -89,6 +89,37 @@ export class FirebaseService {
   }
 
   /**
+   * Marks an app inactive when an error indicates unusable service-account
+   * credentials. Used by the push worker's topic path, where the failure can
+   * surface at send time rather than at app initialization. Returns true when
+   * the app was deactivated.
+   */
+async deactivateForCredentialError(
+    firebaseAppId: string,
+    err: unknown
+  ): Promise<boolean> {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    const looksLikeCredentialError =
+      errMsg.includes('auth/invalid-credential') ||
+      errMsg.includes('credential') ||
+      errMsg.includes('certificate') ||
+      errMsg.includes('private key');
+
+    if (!looksLikeCredentialError) return false;
+
+    await this.repo.update(firebaseAppId, { isActive: false });
+    const sanitizedMsg = errMsg.replace(
+      /-----BEGIN[A-Z\s_-]+-----[\s\S]+?-----END[A-Z\s_-]+-----/g,
+      '[REDACTED_PRIVATE_KEY]'
+    );
+    console.error(
+      `[FirebaseService] Deactivated app ${firebaseAppId} due to credential error:`,
+      sanitizedMsg
+    );
+    return true;
+  }
+
+  /**
    * Cleans up initialized admin App on deletion or credential change.
    */
   async removeAppClient(firebaseAppId: string): Promise<void> {

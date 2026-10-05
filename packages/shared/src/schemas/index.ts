@@ -1,5 +1,14 @@
 import { z } from 'zod';
-import { NOTIFICATION_STATUSES, DEVICE_PLATFORMS, USER_ROLES, NOTIFICATION_DATA_MAX_BYTES } from '../constants';
+import {
+  NOTIFICATION_STATUSES,
+  DEVICE_PLATFORMS,
+  USER_ROLES,
+  NOTIFICATION_DATA_MAX_BYTES,
+  FCM_TOPIC_PREFIX,
+  FCM_TOPIC_MIN_LENGTH,
+  FCM_TOPIC_MAX_LENGTH,
+  FCM_TOPIC_PATTERN,
+} from '../constants';
 
 export const UserRoleSchema = z.enum(USER_ROLES);
 
@@ -130,14 +139,74 @@ export const UploadImageResponseSchema = z.object({
 });
 export type UploadImageResponse = z.infer<typeof UploadImageResponseSchema>;
 
-export const CreateNotificationRequestSchema = z.object({
+// ---------------------------------------------------------------------------
+// FCM topic names (P3-C)
+// ---------------------------------------------------------------------------
+
+/**
+ * An FCM topic name, WITHOUT the `/topics/` prefix.
+ *
+ * Operators routinely paste the prefixed form straight from the Firebase
+ * console, so the prefix is STRIPPED rather than rejected. Length and charset
+ * are validated after stripping, which also rejects a bare `/topics/`.
+ */
+export const TopicSchema = z
+  .string()
+  .trim()
+  .transform((value) =>
+    value.toLowerCase().startsWith(FCM_TOPIC_PREFIX)
+      ? value.slice(FCM_TOPIC_PREFIX.length)
+      : value
+  )
+  .refine(
+    (topic) =>
+      topic.length >= FCM_TOPIC_MIN_LENGTH &&
+      topic.length <= FCM_TOPIC_MAX_LENGTH &&
+      FCM_TOPIC_PATTERN.test(topic),
+    {
+      message: `Topic must be ${FCM_TOPIC_MIN_LENGTH}-${FCM_TOPIC_MAX_LENGTH} characters using only letters, numbers, '-', '_', '.', '~' or '%'`,
+    }
+  );
+export type Topic = z.infer<typeof TopicSchema>;
+
+/** One delivery target: a Firebase app, addressed by tokens or by one topic. */
+export const NotificationTargetSchema = z.object({
+  appId: z.string().uuid(),
+  // Omitted or empty topic = all stored tokens of that app (multicast).
+  topic: TopicSchema.optional(),
+});
+export type NotificationTargetInput = z.input<typeof NotificationTargetSchema>;
+
+/**
+ * Normalized target as the wire and the service consume it: `topic` is
+ * omitted entirely for an all-tokens target, never sent as null.
+ */
+export interface ResolvedNotificationTarget {
+  appId: string;
+  topic?: string;
+}
+
+const CreateNotificationBaseSchema = z.object({
   title: z.string().min(1, 'Title is required').max(255),
   body: z.string().min(1, 'Body is required').max(4096),
   imageUrl: ImageUrlSchema.optional().nullable().or(z.literal('')),
   data: z.record(z.string(), z.string()).optional().default({}),
-  appIds: z.array(z.string().uuid()).min(1, 'At least one target app must be selected'),
+  // Preferred shape (P3-C): per-app delivery target.
+  targets: z.array(NotificationTargetSchema).optional(),
+  // Deprecated shorthand: appIds[] means "all stored tokens of these apps".
+  // Still accepted so existing callers keep working, normalized to targets.
+  appIds: z.array(z.string().uuid()).optional(),
   sendAt: z.string().datetime({ offset: true }).optional(),
 }).superRefine((data, ctx) => {
+  if (data.targets !== undefined && data.appIds !== undefined) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Provide either targets or appIds, not both',
+      path: ['targets'],
+    });
+    return;
+  }
+
   // Scheduled sends must target the future. A 60s grace window absorbs
   // operator / server clock skew; anything older is a past datetime.
   if (data.sendAt !== undefined) {
@@ -151,6 +220,61 @@ export const CreateNotificationRequestSchema = z.object({
     }
   }
 });
+
+/**
+ * Normalized create-notification body.
+ *
+ * Accepts `targets: [{ appId, topic? }]` (preferred) or the deprecated
+ * `appIds: string[]` shorthand, never both. Output always carries `targets`
+ * with `topic` normalized to `string | null`, and rejects duplicate appIds —
+ * one notification addresses each Firebase app exactly once.
+ */
+export const CreateNotificationRequestSchema = CreateNotificationBaseSchema.transform(
+  (
+    data,
+    ctx
+  ): Omit<z.output<typeof CreateNotificationBaseSchema>, 'targets'> & {
+    targets: ResolvedNotificationTarget[];
+  } => {
+    const rawTargets: NotificationTargetInput[] =
+      data.targets ?? (data.appIds ?? []).map((appId) => ({ appId }));
+
+    if (rawTargets.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'At least one target app must be selected',
+        path: ['targets'],
+      });
+      return { ...data, targets: [] };
+    }
+
+    const seen = new Set<string>();
+    const targets: ResolvedNotificationTarget[] = [];
+
+    for (const [index, target] of rawTargets.entries()) {
+      if (seen.has(target.appId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Duplicate target app "${target.appId}": each app may appear once per notification`,
+          path: ['targets', index, 'appId'],
+        });
+        continue;
+      }
+      seen.add(target.appId);
+      const topic = target.topic?.trim();
+      // All-tokens targets carry no topic key at all, so the wire never sends
+      // `topic: null`. The repository maps "absent" to SQL NULL.
+      if (topic && topic.length > 0) {
+        targets.push({ appId: target.appId, topic });
+      } else {
+        targets.push({ appId: target.appId });
+      }
+    }
+
+    return { ...data, targets };
+  }
+);
+
 export type CreateNotificationRequest = z.infer<typeof CreateNotificationRequestSchema>;
 export type CreateNotificationInput = z.input<typeof CreateNotificationRequestSchema>;
 

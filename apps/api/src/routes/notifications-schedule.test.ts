@@ -210,7 +210,7 @@ describe('Scheduled Notifications (Integration)', () => {
         title: 'Mock queue check',
         body: 'Assert delay and jobId',
         data: {},
-        appIds: [appId],
+        targets: [{ appId }],
         sendAt,
       },
       userId
@@ -218,10 +218,11 @@ describe('Scheduled Notifications (Integration)', () => {
 
     expect(result.status).toBe('scheduled');
     expect(add).toHaveBeenCalledTimes(1);
-    const [, , opts] = add.mock.calls[0] as any[];
+    const [name, payload, opts] = add.mock.calls[0] as any[];
     expect(opts.delay).toBeGreaterThan(0);
-    expect(opts.jobId).toBe(buildPushJobId(result.notificationId, appId));
-    expect(opts.jobId).toMatch(/^push:[0-9a-f-]+:[0-9a-f-]+$/);
+    expect(opts.jobId).toBe(buildPushJobId(result.notificationId, appId, null));
+    expect(opts.jobId).toMatch(/^push_[0-9a-f-]+_[0-9a-f-]+$/);
+    expect(payload.topic).toBeNull();
 
     // Leave no stray scheduled rows behind for other suites to trip over
     await service.cancelScheduledNotification(result.notificationId);

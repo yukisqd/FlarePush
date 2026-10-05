@@ -30,6 +30,19 @@ export interface TargetAppSummary {
   firebaseProjectId: string;
 }
 
+/**
+ * A snapshotted delivery target: one Firebase app, addressed either by all of
+ * its stored tokens (topic === null) or by one FCM topic name.
+ */
+export interface NotificationTargetEntity {
+  appId: string;
+  topic: string | null;
+}
+
+export interface TargetWithApp extends TargetAppSummary {
+  topic: string | null;
+}
+
 export class NotificationRepository {
   async create(data: {
     title: string;
@@ -39,8 +52,9 @@ export class NotificationRepository {
     status?: string;
     sendAt?: Date | null;
     createdBy: string;
-    targetAppIds: string[];
-  }): Promise<NotificationEntity & { targetAppIds: string[] }> {
+    // P3-C: per-app delivery target. `topic: null` = all stored tokens.
+    targets: NotificationTargetEntity[];
+  }): Promise<NotificationEntity & { targets: NotificationTargetEntity[] }> {
     return await db.transaction(async (tx) => {
       const [created] = await tx
         .insert(notifications)
@@ -55,18 +69,19 @@ export class NotificationRepository {
         })
         .returning();
 
-      if (data.targetAppIds.length > 0) {
+      if (data.targets.length > 0) {
         await tx.insert(notificationTargets).values(
-          data.targetAppIds.map((appId) => ({
+          data.targets.map((target) => ({
             notificationId: created.id,
-            firebaseAppId: appId,
+            firebaseAppId: target.appId,
+            topic: target.topic,
           }))
         );
       }
 
       return {
         ...created,
-        targetAppIds: data.targetAppIds,
+        targets: data.targets,
       };
     });
   }
@@ -74,7 +89,8 @@ export class NotificationRepository {
   async findById(id: string): Promise<
     | (NotificationEntity & {
         targetAppIds: string[];
-        targetApps: TargetAppSummary[];
+        targetApps: TargetWithApp[];
+        targets: NotificationTargetEntity[];
         deliveries: DeliveryWithApp[];
       })
     | null
@@ -92,6 +108,7 @@ export class NotificationRepository {
         id: firebaseApps.id,
         name: firebaseApps.name,
         firebaseProjectId: firebaseApps.firebaseProjectId,
+        topic: notificationTargets.topic,
       })
       .from(notificationTargets)
       .innerJoin(firebaseApps, eq(notificationTargets.firebaseAppId, firebaseApps.id))
@@ -118,8 +135,25 @@ export class NotificationRepository {
       ...notification,
       targetAppIds: targetApps.map((t) => t.id),
       targetApps,
+      targets: targetApps.map((t) => ({ appId: t.id, topic: t.topic })),
       deliveries: deliveryRows,
     };
+  }
+
+  /**
+   * Delivery targets for one notification. Cancel rebuilds each queued job id
+   * from these rows, so this must return the snapshotted topic per app.
+   */
+  async getTargets(notificationId: string): Promise<NotificationTargetEntity[]> {
+    const rows = await db
+      .select({
+        appId: notificationTargets.firebaseAppId,
+        topic: notificationTargets.topic,
+      })
+      .from(notificationTargets)
+      .where(eq(notificationTargets.notificationId, notificationId));
+
+    return rows.map((r) => ({ appId: r.appId, topic: r.topic ?? null }));
   }
 
   async updateStatus(id: string, status: string): Promise<void> {
@@ -203,7 +237,8 @@ export class NotificationRepository {
   async findAll(options: { limit?: number; offset?: number; status?: string }): Promise<{
     notifications: (NotificationEntity & {
       targetAppIds: string[];
-      targetApps: TargetAppSummary[];
+      targetApps: TargetWithApp[];
+      targets: NotificationTargetEntity[];
       deliveries: DeliveryWithApp[];
     })[];
     total: number;
@@ -237,6 +272,7 @@ export class NotificationRepository {
         id: firebaseApps.id,
         name: firebaseApps.name,
         firebaseProjectId: firebaseApps.firebaseProjectId,
+        topic: notificationTargets.topic,
       })
       .from(notificationTargets)
       .innerJoin(firebaseApps, eq(notificationTargets.firebaseAppId, firebaseApps.id))
@@ -268,7 +304,9 @@ export class NotificationRepository {
           id: t.id,
           name: t.name,
           firebaseProjectId: t.firebaseProjectId,
+          topic: t.topic ?? null,
         })),
+        targets: targets.map((t) => ({ appId: t.id, topic: t.topic ?? null })),
         deliveries: allDeliveries.filter((d) => d.notificationId === r.id),
       };
     });

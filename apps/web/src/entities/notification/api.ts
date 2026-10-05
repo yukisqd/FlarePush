@@ -18,7 +18,15 @@ export interface NotificationDetail {
   sendAt?: string | null;
   cancelledAt?: string | null;
   targetAppIds: string[];
-  targetApps?: Array<{ id: string; name: string; firebaseProjectId: string }>;
+  targetApps?: Array<{
+    id: string;
+    name: string;
+    firebaseProjectId: string;
+    /** Non-null = FCM topic target; null/absent = all stored tokens. */
+    topic?: string | null;
+  }>;
+  /** Snapshotted delivery targets (P3-C). */
+  targets?: Array<{ appId: string; topic?: string | null }>;
   createdAt: string;
   deliveries: Array<{
     id: string;
