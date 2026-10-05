@@ -3,6 +3,8 @@ import { ref, reactive, watch, computed } from 'vue';
 import type { AppResponse } from '@flare/shared';
 import { ServiceAccountJsonSchema } from '@flare/shared';
 
+const { t } = useI18n();
+
 const props = defineProps<{
   modelValue: boolean;
   appToEdit?: AppResponse | null;
@@ -111,7 +113,7 @@ const handleSubmit = async () => {
     handleClose();
   } catch (err: any) {
     const errorData = err?.data?.error;
-    let msg = errorData?.message || err?.message || 'Failed to save application';
+    let msg = errorData?.message || err?.message || t('apps.saveFailed');
     if (errorData?.issues?.fieldErrors) {
       const details = Object.entries(errorData.issues.fieldErrors)
         .map(([field, errs]: [string, any]) => `${field}: ${errs.join(', ')}`)
@@ -130,7 +132,7 @@ const handleSubmit = async () => {
 <template>
   <UModal
     :open="modelValue"
-    :title="isEdit ? 'Edit Application' : 'Register Firebase Application'"
+    :title="isEdit ? t('apps.editTitle') : t('apps.registerTitle')"
     @update:open="(v: boolean) => (v ? emit('update:modelValue', true) : handleClose())"
   >
     <template #body>
@@ -142,10 +144,10 @@ const handleSubmit = async () => {
           {{ errorMessage }}
         </div>
 
-        <UFormField label="Application Name" name="name" required>
+        <UFormField :label="t('apps.name')" name="name" required>
           <UInput
             v-model="form.name"
-            placeholder="e.g. My App Production"
+            :placeholder="t('apps.namePlaceholder')"
             size="md"
             :disabled="isSubmitting"
             required
@@ -154,9 +156,9 @@ const handleSubmit = async () => {
 
         <template v-if="!isEdit">
           <UFormField
-            label="Service Account Key JSON"
+            :label="t('apps.serviceAccountLabel')"
             name="serviceAccountJson"
-            help="Upload the Google service account JSON key file or paste its contents."
+            :help="t('apps.serviceAccountHelp')"
             required
           >
             <div class="mb-2.5">
@@ -182,7 +184,7 @@ const handleSubmit = async () => {
             v-if="detectedProjectId"
             class="text-xs text-gray-600 dark:text-gray-300 bg-gray-50/80 dark:bg-gray-800/50 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 flex items-center gap-2"
           >
-            <span>Detected Project ID:</span>
+            <span>{{ t('apps.detectedProject') }}</span>
             <span class="font-mono font-bold text-primary-600 dark:text-primary-400">
               {{ detectedProjectId }}
             </span>
@@ -192,13 +194,13 @@ const handleSubmit = async () => {
         <template v-else>
           <div class="text-xs text-gray-500 dark:text-gray-400 space-y-1.5 p-3.5 rounded-xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
             <p>
-              Project ID:
+              {{ t('apps.projectIdPrefix') }}
               <span class="font-mono font-semibold text-gray-800 dark:text-gray-200">
                 {{ appToEdit?.firebaseProjectId }}
               </span>
             </p>
             <p class="text-gray-400">
-              (Credentials are securely encrypted at rest and cannot be viewed in browser.)
+              {{ t('apps.credentialsNote') }}
             </p>
           </div>
         </template>

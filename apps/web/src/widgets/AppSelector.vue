@@ -2,6 +2,8 @@
 import { computed } from 'vue';
 import type { AppResponse } from '@flare/shared';
 
+const { t } = useI18n();
+
 const props = defineProps<{
   modelValue: string[];
   apps: AppResponse[];
@@ -49,10 +51,10 @@ const deselectAll = () => {
     <div class="flex items-center justify-between pb-3 border-b border-gray-200/80 dark:border-gray-800/80">
       <div>
         <label class="block text-sm font-semibold tracking-tight text-gray-900 dark:text-white">
-          Target Applications <span class="text-red-500">*</span>
+          {{ t('send.targetApplications') }} <span class="text-red-500">*</span>
         </label>
         <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-          Select one or more active Firebase projects to multicast this campaign.
+          {{ t('send.targetHint') }}
         </p>
       </div>
 
@@ -64,7 +66,7 @@ const deselectAll = () => {
           :disabled="disabled || activeApps.length === 0 || isAllSelected"
           @click="selectAll"
         >
-          Select All Active
+          {{ t('send.selectAll') }}
         </UButton>
         <span class="text-gray-300 dark:text-gray-700 text-xs">|</span>
         <UButton
@@ -74,7 +76,7 @@ const deselectAll = () => {
           :disabled="disabled || modelValue.length === 0"
           @click="deselectAll"
         >
-          Deselect All
+          {{ t('send.deselectAll') }}
         </UButton>
       </div>
     </div>
@@ -84,7 +86,7 @@ const deselectAll = () => {
       v-if="apps.length === 0"
       class="p-6 rounded-xl border border-dashed border-gray-200 dark:border-gray-800 text-center text-xs text-gray-500 bg-gray-50/50 dark:bg-gray-900/30"
     >
-      No registered applications found. Please register an application first.
+      {{ t('send.noApps') }}
     </div>
 
     <!-- App Cards Grid with Indented Checkbox Row Layout -->
@@ -142,7 +144,7 @@ const deselectAll = () => {
           size="xs"
           class="ml-2 font-medium"
         >
-          Inactive
+          {{ t('send.inactiveApp') }}
         </UBadge>
       </div>
     </div>
@@ -152,7 +154,7 @@ const deselectAll = () => {
       class="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 font-medium"
     >
       <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4" />
-      At least 1 active application must be selected.
+      {{ t('send.needOneApp') }}
     </p>
   </div>
 </template>

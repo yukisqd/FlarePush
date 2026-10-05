@@ -3,6 +3,8 @@ import { ref, reactive, watch, computed } from 'vue';
 import type { TemplatePublic } from '@flare/shared';
 import { UpsertTemplateBodySchema } from '@flare/shared';
 
+const { t } = useI18n();
+
 const props = defineProps<{
   modelValue: boolean;
   templateToEdit?: TemplatePublic | null;
@@ -100,7 +102,7 @@ const handleSubmit = async () => {
       fieldErrors.value = fields;
       errorMessage.value =
         fields.name || fields.title || fields.body || fields.imageUrl || fields.data ||
-        'Please fix the highlighted fields.';
+        t('templates.fixErrors');
       return;
     }
 
@@ -115,7 +117,7 @@ const handleSubmit = async () => {
     handleClose();
   } catch (err: any) {
     const errorData = err?.data?.error;
-    let msg = errorData?.message || err?.message || 'Failed to save template';
+    let msg = errorData?.message || err?.message || t('templates.saveFailed');
     if (errorData?.issues?.fieldErrors) {
       const details = Object.entries(errorData.issues.fieldErrors)
         .map(([field, errs]: [string, any]) => `${field}: ${errs.join(', ')}`)
@@ -134,7 +136,7 @@ const handleSubmit = async () => {
 <template>
   <UModal
     :open="modelValue"
-    :title="isEdit ? 'Edit Template' : 'Create Template'"
+    :title="isEdit ? t('templates.editTitle') : t('templates.createTitle')"
     @update:open="(v: boolean) => (v ? emit('update:modelValue', true) : handleClose())"
   >
     <template #body>
@@ -146,10 +148,10 @@ const handleSubmit = async () => {
           {{ errorMessage }}
         </div>
 
-        <UFormField label="Template Name" name="name" required :error="fieldErrors.name">
+        <UFormField :label="t('templates.name')" name="name" required :error="fieldErrors.name">
           <UInput
             v-model="form.name"
-            placeholder="e.g. Black Friday Sale"
+            :placeholder="t('templates.namePlaceholder')"
             maxlength="255"
             size="md"
             :disabled="isSubmitting"
@@ -157,10 +159,10 @@ const handleSubmit = async () => {
           />
         </UFormField>
 
-        <UFormField label="Notification Title" name="title" required :error="fieldErrors.title">
+        <UFormField :label="t('templates.title_')" name="title" required :error="fieldErrors.title">
           <UInput
             v-model="form.title"
-            placeholder="e.g. Flash Sale Alert!"
+            :placeholder="t('templates.titlePlaceholder')"
             maxlength="255"
             size="md"
             :disabled="isSubmitting"
@@ -168,11 +170,11 @@ const handleSubmit = async () => {
           />
         </UFormField>
 
-        <UFormField label="Message Body" name="body" required :error="fieldErrors.body">
+        <UFormField :label="t('templates.body')" name="body" required :error="fieldErrors.body">
           <UTextarea
             v-model="form.body"
             :rows="4"
-            placeholder="Write the reusable message body..."
+            :placeholder="t('templates.bodyPlaceholder')"
             maxlength="4096"
             size="md"
             :disabled="isSubmitting"
@@ -181,14 +183,14 @@ const handleSubmit = async () => {
         </UFormField>
 
         <UFormField
-          label="Image URL (Optional)"
+          :label="t('templates.imageUrl')"
           name="imageUrl"
-          help="Public HTTPS image URL only."
+          :help="t('templates.imageHelp')"
           :error="fieldErrors.imageUrl"
         >
           <UInput
             v-model="form.imageUrl"
-            placeholder="https://example.com/images/banner.jpg"
+            :placeholder="t('templates.imagePlaceholder')"
             type="url"
             size="md"
             :disabled="isSubmitting"
@@ -198,7 +200,7 @@ const handleSubmit = async () => {
         <div>
           <div class="flex items-center justify-between mb-2">
             <span class="text-sm font-medium text-gray-700 dark:text-gray-200">
-              Custom Data (Optional)
+              {{ t('templates.customData') }}
             </span>
             <UButton
               size="xs"
@@ -207,7 +209,7 @@ const handleSubmit = async () => {
               icon="i-heroicons-plus"
               @click="addDataEntry"
             >
-              Add Key
+              {{ t('templates.addKey') }}
             </UButton>
           </div>
           <div class="space-y-2.5">
@@ -218,13 +220,13 @@ const handleSubmit = async () => {
             >
               <UInput
                 v-model="entry.key"
-                placeholder="key"
+                :placeholder="t('templates.keyPlaceholder')"
                 size="sm"
                 class="w-1/3 font-mono text-xs"
               />
               <UInput
                 v-model="entry.value"
-                placeholder="value"
+                :placeholder="t('templates.valuePlaceholder')"
                 size="sm"
                 class="flex-1 font-mono text-xs"
               />
@@ -249,14 +251,14 @@ const handleSubmit = async () => {
           :disabled="isSubmitting"
           @click="handleClose"
         >
-          Cancel
+          {{ t('common.cancel') }}
         </UButton>
         <UButton
           color="primary"
           :loading="isSubmitting"
           @click="handleSubmit"
         >
-          {{ isEdit ? 'Save Changes' : 'Create Template' }}
+          {{ isEdit ? t('templates.saveChanges') : t('templates.createTitle') }}
         </UButton>
       </div>
     </template>

@@ -13,6 +13,8 @@ import AppSelector from './AppSelector.vue';
 /** How one selected app is addressed. Never both. */
 type TargetMode = 'tokens' | 'topic';
 
+const { t } = useI18n();
+
 const props = defineProps<{
   apps: AppResponse[];
   templates?: TemplatePublic[];
@@ -145,8 +147,8 @@ const setTargetMode = (appId: string, mode: TargetMode) => {
 };
 
 const modeItems = [
-  { label: 'All devices', value: 'tokens' },
-  { label: 'Topic', value: 'topic' },
+  { label: t('send.modeAllDevices'), value: 'tokens' },
+  { label: t('send.modeTopic'), value: 'topic' },
 ];
 
 /** Copy one topic name onto every selected app that is in topic mode. */
@@ -180,7 +182,7 @@ const validateTopics = (): boolean => {
     if (!result.success) {
       topicErrors[appId] =
         result.error.issues[0]?.message ||
-        'Enter a valid topic name (letters, numbers, - _ . ~ %)';
+        t('send.topicError');
       ok = false;
     }
   }
@@ -192,7 +194,7 @@ const handleSubmit = () => {
   fieldErrors.value = {};
 
   if (form.appIds.length === 0) {
-    formError.value = 'Please select at least 1 active target application';
+    formError.value = t('send.needApp');
     return;
   }
 
@@ -207,7 +209,7 @@ const handleSubmit = () => {
 
   if (!validateTopics()) {
     formError.value =
-      'Each app set to Topic needs a valid topic name (letters, numbers, - _ . ~ %).';
+      t('send.fixTopic');
     return;
   }
 
@@ -231,13 +233,13 @@ const handleSubmit = () => {
   if (form.sendAt.trim()) {
     const sendAtDate = parseUtcLocalInput(form.sendAt);
     if (!sendAtDate) {
-      fieldErrors.value = { sendAt: 'Invalid date and time' };
-      formError.value = 'Please pick a valid future date and time, or clear the field to send now.';
+      fieldErrors.value = { sendAt: t('send.invalidDateField') };
+      formError.value = t('send.invalidDate');
       return;
     }
     if (sendAtDate.getTime() <= Date.now() - 60_000) {
-      fieldErrors.value = { sendAt: 'Scheduled time must be in the future' };
-      formError.value = 'Scheduled time must be in the future. Clear the field to send now.';
+      fieldErrors.value = { sendAt: t('send.futureOnly') };
+      formError.value = t('send.futureOnly');
       return;
     }
     payload.sendAt = sendAtDate.toISOString();
@@ -261,7 +263,7 @@ const handleSubmit = () => {
       fields.imageUrl ||
       fields.data ||
       fields.sendAt ||
-      'Please fix the highlighted fields before sending.';
+      t('send.fixErrors');
     return;
   }
 
@@ -298,11 +300,10 @@ const handleSubmit = () => {
             <div class="flex items-start justify-between gap-4">
               <div>
                 <label class="block text-sm font-semibold tracking-tight text-gray-900 dark:text-white">
-                  Delivery Mode
+                  {{ t('send.deliveryMode') }}
                 </label>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  Per app: multicast to all its device tokens, or send to one FCM topic.
-                  Topic names are scoped to each Firebase project.
+                  {{ t('send.deliveryModeHint') }}
                 </p>
               </div>
               <UButton
@@ -314,7 +315,7 @@ const handleSubmit = () => {
                 :disabled="loading"
                 @click="applyTopicToAllSelected"
               >
-                Apply first topic to all
+                {{ t('send.applyTopicToAll') }}
               </UButton>
             </div>
 
@@ -346,11 +347,11 @@ const handleSubmit = () => {
                 v-if="targetModes[appId] === 'topic'"
                 :name="`topic-${appId}`"
                 :error="topicErrors[appId]"
-                help="Topic name without the /topics/ prefix. Letters, numbers, - _ . ~ %"
+                :help="t('send.topicLabel')"
               >
                 <UInput
                   :model-value="targetTopics[appId] || ''"
-                  placeholder="e.g. news.v2"
+                  :placeholder="t('send.topicPlaceholder')"
                   size="sm"
                   class="font-mono"
                   :data-testid="`composer-topic-input-${appId}`"
@@ -368,34 +369,35 @@ const handleSubmit = () => {
         >
           <template #header>
             <h3 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
-              Message Content
+              {{ t('send.messageContent') }}
             </h3>
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-              Specify the primary alert title, body text, and optional banner image.
+              {{ t('send.messageContentHint') }}
             </p>
           </template>
 
           <div class="space-y-6 p-6 sm:p-7">
             <UFormField
               v-if="templates && templates.length > 0"
-              label="Load template"
+              :label="t('send.loadTemplate')"
               name="template"
-              help="Select a saved template to pre-fill title, body, image and data. Fields stay editable."
+              :help="t('send.loadTemplateHint')"
             >
               <USelectMenu
                 v-model="selectedTemplateId"
                 :items="templates"
                 value-key="id"
                 label-key="name"
-                placeholder="Choose a template (optional)"
+                :placeholder="t('send.templatePlaceholder')"
                 :search-input="false"
                 :disabled="loading"
               />
             </UFormField>
-            <UFormField label="Notification Title" name="title" required help="Keep under 50 characters for best display on mobile screens." :error="fieldErrors.title">
+            <UFormField :label="t('send.notificationTitle')" name="title" required :help="t('send.titleHint')" :error="fieldErrors.title">
               <UInput
                 v-model="form.title"
-                placeholder="e.g. Flash Sale Alert! ⚡"
+                data-testid="composer-title"
+                :placeholder="t('send.titlePlaceholder')"
                 maxlength="255"
                 size="md"
                 :disabled="loading"
@@ -403,11 +405,12 @@ const handleSubmit = () => {
               />
             </UFormField>
 
-            <UFormField label="Message Body" name="body" required help="The main body text displayed when the push alert is received." :error="fieldErrors.body">
+            <UFormField :label="t('send.messageBody')" name="body" required :help="t('send.bodyHint')" :error="fieldErrors.body">
               <UTextarea
                 v-model="form.body"
+                data-testid="composer-body"
                 :rows="4"
-                placeholder="Write your push notification message..."
+                :placeholder="t('send.bodyPlaceholder')"
                 maxlength="4096"
                 size="md"
                 :disabled="loading"
@@ -416,9 +419,9 @@ const handleSubmit = () => {
             </UFormField>
 
             <UFormField
-              label="Notification Image (Optional)"
+              :label="t('send.image')"
               name="imageUrl"
-              help="Upload PNG/JPG/WEBP (max 1MB) or paste a public HTTPS image URL."
+              :help="t('send.imageHelp')"
               :error="fieldErrors.imageUrl || uploadError"
             >
               <div class="space-y-3">
@@ -430,7 +433,7 @@ const handleSubmit = () => {
                     :disabled="loading"
                     @click="imageMode = 'upload'"
                   >
-                    Upload file
+                    {{ t('send.imageUpload') }}
                   </UButton>
                   <UButton
                     size="xs"
@@ -439,7 +442,7 @@ const handleSubmit = () => {
                     :disabled="loading"
                     @click="imageMode = 'url'"
                   >
-                    Paste URL
+                    {{ t('send.imageUrl') }}
                   </UButton>
                 </div>
 
@@ -448,14 +451,14 @@ const handleSubmit = () => {
                   v-model="selectedFile"
                   :accept="acceptMime"
                   variant="button"
-                  :label="isUploading ? 'Uploading…' : 'Choose image'"
+                  :label="isUploading ? t('send.uploading') : t('send.chooseImage')"
                   :disabled="loading || isUploading"
                 />
 
                 <UInput
                   v-else
                   v-model="form.imageUrl"
-                  placeholder="https://example.com/images/banner.jpg"
+                  :placeholder="t('send.imageUrlPlaceholder')"
                   type="url"
                   size="md"
                   :disabled="loading"
@@ -484,9 +487,9 @@ const handleSubmit = () => {
             </UFormField>
 
             <UFormField
-              label="Send at (UTC)"
+              :label="t('send.sendAt')"
               name="sendAt"
-              help="Leave empty to send immediately. Pick a future time to schedule delivery."
+              :help="t('send.sendAtHint')"
               :error="fieldErrors.sendAt"
             >
               <UInput
@@ -508,7 +511,7 @@ const handleSubmit = () => {
             <div class="flex items-center justify-between">
               <div>
                 <h4 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
-                  Custom Data Payload (Optional)
+                  {{ t('send.customData') }}
                 </h4>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   Arbitrary key-value strings delivered silently in the FCM data packet.
@@ -542,13 +545,13 @@ const handleSubmit = () => {
             >
               <UInput
                 v-model="entry.key"
-                placeholder="key (e.g. screen_id)"
+                :placeholder="t('send.dataKeyPlaceholder')"
                 size="sm"
                 class="w-1/3 font-mono text-xs"
               />
               <UInput
                 v-model="entry.value"
-                placeholder="value (e.g. promo_99)"
+                :placeholder="t('send.dataValuePlaceholder')"
                 size="sm"
                 class="flex-1 font-mono text-xs"
               />
@@ -586,9 +589,9 @@ const handleSubmit = () => {
       <div class="sticky top-24 space-y-5">
         <div class="flex items-center justify-between pb-1">
           <h4 class="text-sm font-semibold tracking-tight text-gray-800 dark:text-gray-200">
-            Device Notification Preview
+            {{ t('send.devicePreview') }}
           </h4>
-          <span class="text-xs text-gray-500 dark:text-gray-400">Live Simulation</span>
+          <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('send.livePreview') }}</span>
         </div>
 
         <!-- Simulated Phone Notification Card with generous inner padding -->
@@ -598,7 +601,7 @@ const handleSubmit = () => {
               <div class="flex items-center justify-center shrink-0 p-1 rounded-md bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400">
                 <UIcon name="i-heroicons-bell" class="w-4 h-4" />
               </div>
-              <span class="font-semibold text-gray-900 dark:text-gray-100">FlarePush</span>
+              <span class="font-semibold text-gray-900 dark:text-gray-100">{{ t('common.appName') }}</span>
             </div>
             <span class="font-mono text-[11px] text-gray-400 dark:text-gray-500">Now</span>
           </div>
@@ -608,7 +611,7 @@ const handleSubmit = () => {
               {{ form.title || 'Notification Title' }}
             </h5>
             <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed break-words whitespace-pre-wrap">
-              {{ form.body || 'Your notification message preview will appear here in real-time as you compose it.' }}
+              {{ form.body || t('send.previewPlaceholder') }}
             </p>
           </div>
 

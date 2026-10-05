@@ -8,6 +8,8 @@ definePageMeta({
   middleware: ['auth'],
 });
 
+const { t } = useI18n();
+
 const totalApps = ref(0);
 const activeAppsCount = ref(0);
 const totalNotifications = ref(0);
@@ -42,7 +44,7 @@ const handleViewDetail = async (item: any) => {
     selectedNotification.value = res.notification;
     isDetailOpen.value = true;
   } catch (err: any) {
-    alert(err?.data?.error?.message || err?.message || 'Failed to load notification detail');
+    alert(err?.data?.error?.message || err?.message || t('history.detailError'));
   }
 };
 
@@ -57,10 +59,10 @@ onMounted(() => {
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-          Overview Dashboard
+          {{ t('dashboard.title') }}
         </h1>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Welcome to the FlarePush Firebase Push Notification Admin Panel.
+          {{ t('dashboard.subtitle') }}
         </p>
       </div>
 
@@ -72,7 +74,7 @@ onMounted(() => {
           icon="i-heroicons-squares-plus"
           size="md"
         >
-          Manage Apps
+          {{ t('nav.apps') }}
         </UButton>
         <UButton
           to="/notifications/send"
@@ -80,7 +82,7 @@ onMounted(() => {
           icon="i-heroicons-paper-airplane"
           size="md"
         >
-          Send Push
+          {{ t('nav.sendPush') }}
         </UButton>
       </div>
     </div>
@@ -93,12 +95,12 @@ onMounted(() => {
             <UIcon name="i-heroicons-fire" class="w-6 h-6" />
           </div>
           <div>
-            <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Registered Apps</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">{{ t('dashboard.totalApps') }}</p>
             <h3 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mt-0.5">
               {{ totalApps }}
             </h3>
             <p class="text-[11px] font-medium text-green-600 dark:text-green-400 mt-0.5">
-              {{ activeAppsCount }} active
+              {{ activeAppsCount }} {{ t('apps.active').toLowerCase() }}
             </p>
           </div>
         </div>
@@ -110,11 +112,11 @@ onMounted(() => {
             <UIcon name="i-heroicons-paper-airplane" class="w-6 h-6" />
           </div>
           <div>
-            <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Dispatched Notifications</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">{{ t('dashboard.totalDevices') }}</p>
             <h3 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mt-0.5">
               {{ totalNotifications }}
             </h3>
-            <p class="text-[11px] text-gray-400 mt-0.5">Total lifetime sends</p>
+            <p class="text-[11px] text-gray-400 mt-0.5">{{ t('dashboard.quickSend') }}</p>
           </div>
         </div>
       </UCard>
@@ -125,12 +127,12 @@ onMounted(() => {
             <UIcon name="i-heroicons-device-phone-mobile" class="w-6 h-6" />
           </div>
           <div>
-            <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Device Token Audience</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">{{ t('devices.title') }}</p>
             <h3 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mt-0.5">
-              Multi-App
+              {{ t('devices.platform') }}
             </h3>
             <NuxtLink to="/devices" class="text-[11px] text-primary-600 hover:text-primary-700 dark:text-primary-400 hover:underline mt-0.5 block font-medium">
-              Inspect device tokens &rarr;
+              {{ t('devices.title') }} &rarr;
             </NuxtLink>
           </div>
         </div>
@@ -142,10 +144,10 @@ onMounted(() => {
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-1">
         <div>
           <h2 class="text-lg font-bold tracking-tight text-gray-900 dark:text-white">
-            Recent Notifications
+            {{ t('dashboard.recentSends') }}
           </h2>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            Latest push campaigns and fan-out delivery statuses across registered applications.
+            {{ t('dashboard.subtitle') }}
           </p>
         </div>
         <UButton
@@ -156,7 +158,7 @@ onMounted(() => {
           trailing-icon="i-heroicons-arrow-right"
           class="font-medium self-start sm:self-auto"
         >
-          View all history
+          {{ t('dashboard.viewAllHistory') }}
         </UButton>
       </div>
 

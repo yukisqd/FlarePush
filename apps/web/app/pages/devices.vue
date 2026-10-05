@@ -36,12 +36,16 @@ const registerForm = reactive({
   platform: 'android' as DevicePlatform,
 });
 
-const platformOptions = [
-  { label: 'All Platforms', value: 'all' },
-  { label: 'Android', value: 'android' },
-  { label: 'iOS', value: 'ios' },
-  { label: 'Web', value: 'web' },
-];
+const { t } = useI18n();
+
+// Platform names are proper nouns and stay the same in Ukrainian; the
+// "All Platforms" label is translated.
+const platformOptions = computed(() => [
+  { label: t('devices.allPlatforms'), value: 'all' },
+  { label: t('devices.android'), value: 'android' },
+  { label: t('devices.ios'), value: 'ios' },
+  { label: t('devices.web'), value: 'web' },
+]);
 
 const loadApps = async () => {
   try {
@@ -51,7 +55,7 @@ const loadApps = async () => {
       selectedAppId.value = list[0].id;
     }
   } catch (err: any) {
-    errorMessage.value = err?.data?.error?.message || err?.message || 'Failed to load applications';
+    errorMessage.value = err?.data?.error?.message || err?.message || t('apps.loadError');
   }
 };
 
@@ -74,7 +78,7 @@ const loadDevices = async () => {
     devices.value = res.devices;
     totalDevices.value = res.total;
   } catch (err: any) {
-    errorMessage.value = err?.data?.error?.message || err?.message || 'Failed to load devices';
+    errorMessage.value = err?.data?.error?.message || err?.message || t('devices.loadError');
   } finally {
     isLoading.value = false;
   }
@@ -97,7 +101,7 @@ const goToPage = (page: number) => {
 };
 
 const handleDelete = async (device: DeviceResponse) => {
-  if (!confirm(`Are you sure you want to remove token ${device.maskedToken}?`)) {
+  if (!confirm(t('devices.confirmDelete', { token: device.maskedToken }))) {
     return;
   }
 
@@ -109,7 +113,7 @@ const handleDelete = async (device: DeviceResponse) => {
     }
     await loadDevices();
   } catch (err: any) {
-    alert(err?.data?.error?.message || err?.message || 'Failed to delete device');
+    alert(err?.data?.error?.message || err?.message || t('devices.deleted'));
   }
 };
 
@@ -138,7 +142,7 @@ const handleRegisterSubmit = async () => {
     currentPage.value = 0;
     await loadDevices();
   } catch (err: any) {
-    modalError.value = err?.data?.error?.message || err?.message || 'Failed to register device';
+    modalError.value = err?.data?.error?.message || err?.message || t('devices.registerFailed');
   } finally {
     isSubmitting.value = false;
   }
@@ -155,10 +159,10 @@ onMounted(async () => {
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-          Device Tokens
+          {{ t('devices.title') }}
         </h1>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Registered device tokens per application. Raw tokens are masked for security.
+          {{ t('devices.subtitle') }}
         </p>
       </div>
 
@@ -169,7 +173,7 @@ onMounted(async () => {
         size="md"
         @click="openRegisterModal"
       >
-        Register Device
+        {{ t('devices.register') }}
       </UButton>
     </div>
 
@@ -185,14 +189,14 @@ onMounted(async () => {
     <div v-if="apps.length > 0" class="flex flex-wrap items-center gap-5 bg-gray-50/80 dark:bg-gray-900/60 p-5 rounded-xl border border-gray-200/80 dark:border-gray-800">
       <div class="w-72">
         <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
-          Selected Application
+          {{ t('devices.selectedApplication') }}
         </label>
         <USelectMenu
           v-model="selectedAppId"
           :items="apps"
           value-key="id"
           label-key="name"
-          placeholder="Select an application"
+          :placeholder="t('devices.selectAppPlaceholder')"
           data-testid="devices-app-select"
           :search-input="false"
         />
@@ -200,7 +204,7 @@ onMounted(async () => {
 
       <div class="w-48">
         <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
-          Platform Filter
+          {{ t('devices.platformFilter') }}
         </label>
         <USelectMenu
           v-model="selectedPlatform"
@@ -212,7 +216,7 @@ onMounted(async () => {
       </div>
 
       <div class="sm:ml-auto self-end text-xs text-gray-500 dark:text-gray-400 pb-2 font-medium">
-        Total Tokens: <span class="font-bold text-gray-900 dark:text-white font-mono">{{ totalDevices }}</span>
+        {{ t('devices.totalTokens') }}: <span class="font-bold text-gray-900 dark:text-white font-mono">{{ totalDevices }}</span>
       </div>
     </div>
 
@@ -225,13 +229,13 @@ onMounted(async () => {
         <UIcon name="i-heroicons-device-phone-mobile" class="w-8 h-8" />
       </div>
       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        No applications available
+        {{ t('devices.noAppsTitle') }}
       </h3>
       <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm mx-auto mt-1.5 mb-6">
-        You must register at least one Firebase application before managing device tokens.
+        {{ t('devices.noAppsHint') }}
       </p>
       <UButton to="/apps" color="primary" size="md">
-        Go to Applications
+        {{ t('devices.goToApps') }}
       </UButton>
     </div>
 
@@ -249,7 +253,7 @@ onMounted(async () => {
         class="flex items-center justify-between mt-4 px-1"
       >
         <p class="text-xs text-gray-500 dark:text-gray-400 font-mono">
-          Showing {{ rangeStart }}–{{ rangeEnd }} of {{ totalDevices }}
+          {{ t('devices.showing', { from: rangeStart, to: rangeEnd, total: totalDevices }) }}
         </p>
         <div class="flex items-center gap-2">
           <UButton
@@ -260,10 +264,10 @@ onMounted(async () => {
             :disabled="currentPage === 0 || isLoading"
             @click="goToPage(currentPage - 1)"
           >
-            Prev
+            {{ t('devices.prev') }}
           </UButton>
           <span class="text-xs text-gray-500 dark:text-gray-400 font-mono">
-            Page {{ currentPage + 1 }} of {{ pageCount }}
+            {{ t('devices.page', { current: currentPage + 1, total: pageCount }) }}
           </span>
           <UButton
             size="xs"
@@ -273,7 +277,7 @@ onMounted(async () => {
             :disabled="currentPage + 1 >= pageCount || isLoading"
             @click="goToPage(currentPage + 1)"
           >
-            Next
+            {{ t('devices.next') }}
           </UButton>
         </div>
       </div>
@@ -282,7 +286,7 @@ onMounted(async () => {
     <!-- Register Device Modal (Admin) -->
     <UModal
       v-model:open="isModalOpen"
-      title="Register Test Device Token"
+      :title="t('devices.modalTitle')"
     >
       <template #body>
         <form @submit.prevent="handleRegisterSubmit" class="space-y-5">
@@ -293,17 +297,17 @@ onMounted(async () => {
             {{ modalError }}
           </div>
 
-          <UFormField label="FCM Registration Token" name="token" required>
+          <UFormField :label="t('devices.tokenLabel')" name="token" required>
             <UTextarea
               v-model="registerForm.token"
               :rows="3"
-              placeholder="Paste FCM registration token (min 10 characters)"
+              :placeholder="t('devices.tokenPlaceholder')"
               class="font-mono text-xs"
               required
             />
           </UFormField>
 
-          <UFormField label="Device Platform" name="platform" required>
+          <UFormField :label="t('devices.platformLabel')" name="platform" required>
             <USelectMenu
               v-model="registerForm.platform"
               :items="['android', 'ios', 'web']"
@@ -321,14 +325,14 @@ onMounted(async () => {
             :disabled="isSubmitting"
             @click="isModalOpen = false"
           >
-            Cancel
+            {{ t('common.cancel') }}
           </UButton>
           <UButton
             color="primary"
             :loading="isSubmitting"
             @click="handleRegisterSubmit"
           >
-            Register Token
+            {{ t('devices.registerToken') }}
           </UButton>
         </div>
       </template>

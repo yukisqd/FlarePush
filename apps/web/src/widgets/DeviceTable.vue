@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { TableColumn } from '@nuxt/ui';
 import type { DeviceResponse } from '@flare/shared';
+import { formatLocaleDateTime } from '../shared/lib/ui-locale';
 
 const props = defineProps<{
   devices: DeviceResponse[];
@@ -11,23 +13,26 @@ const emit = defineEmits<{
   (e: 'delete', device: DeviceResponse): void;
 }>();
 
-const columns: TableColumn<DeviceResponse>[] = [
+const { t, locale } = useI18n();
+
+// Reactive, not a constant: column headers must follow a locale switch.
+const columns = computed<TableColumn<DeviceResponse>[]>(() => [
   {
     accessorKey: 'maskedToken',
-    header: 'Device Token (Masked)',
+    header: t('devices.tokenHeader'),
   },
   {
     accessorKey: 'platform',
-    header: 'Platform',
+    header: t('devices.platformHeader'),
   },
   {
     accessorKey: 'lastSeen',
-    header: 'Last Seen',
+    header: t('devices.lastSeenHeader'),
   },
   {
     id: 'actions',
   },
-];
+]);
 
 const getPlatformBadgeColor = (platform: string): 'success' | 'info' | 'warning' | 'neutral' => {
   switch (platform.toLowerCase()) {
@@ -42,19 +47,8 @@ const getPlatformBadgeColor = (platform: string): 'success' | 'info' | 'warning'
   }
 };
 
-const formatDate = (dateStr: string) => {
-  try {
-    return new Date(dateStr).toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return dateStr;
-  }
-};
+const formatDate = (dateStr: string) =>
+  formatLocaleDateTime(dateStr, locale.value);
 </script>
 
 <template>

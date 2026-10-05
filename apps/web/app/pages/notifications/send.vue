@@ -10,6 +10,8 @@ definePageMeta({
   middleware: ['auth'],
 });
 
+const { t } = useI18n();
+
 const apps = ref<AppResponse[]>([]);
 const templates = ref<TemplatePublic[]>([]);
 const isLoadingApps = ref(true);
@@ -27,7 +29,7 @@ const loadApps = async () => {
     templates.value = tpl.templates;
   } catch (err: any) {
     errorMessage.value =
-      err?.data?.error?.message || err?.message || 'Failed to load applications';
+      err?.data?.error?.message || err?.message || t('apps.loadError');
   } finally {
     isLoadingApps.value = false;
   }
@@ -45,7 +47,7 @@ const handleSend = async (payload: CreateNotificationInput) => {
     successSendAt.value = res.sendAt || null;
   } catch (err: any) {
     errorMessage.value =
-      err?.data?.error?.message || err?.message || 'Failed to send notification';
+      err?.data?.error?.message || err?.message || t('send.sendFailed');
   } finally {
     isSubmitting.value = false;
   }
@@ -60,10 +62,10 @@ onMounted(() => {
   <div class="space-y-8 max-w-7xl mx-auto">
     <div class="pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-        Compose & Send Push Notification
+        {{ t('send.composeTitle') }}
       </h1>
       <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-        Select target applications and dispatch multicast push notifications across devices.
+        {{ t('send.composeSubtitle') }}
       </p>
     </div>
 
@@ -75,13 +77,19 @@ onMounted(() => {
       <div class="flex items-center gap-3.5">
         <UIcon name="i-heroicons-check-circle" class="w-6 h-6 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
         <div>
-          <p class="text-sm font-semibold tracking-tight text-emerald-950 dark:text-emerald-100">
-            {{ successSendAt ? 'Notification scheduled!' : 'Notification queued for delivery!' }}
+          <p
+            data-testid="dispatch-success"
+            class="text-sm font-semibold tracking-tight text-emerald-950 dark:text-emerald-100"
+          >
+            {{ successSendAt ? t('send.successScheduled') : t('send.successQueued') }}
           </p>
           <p class="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5">
-            Reference ID: <span class="font-mono font-medium text-emerald-900 dark:text-emerald-200">{{ successNotificationId }}</span>.
-            <span v-if="successSendAt">Scheduled for <span class="font-mono font-medium">{{ successSendAt }}</span>.</span>
-            <span v-else>Delivery jobs dispatched to BullMQ.</span>
+            <template v-if="successSendAt">
+              {{ t('send.successScheduledHint', { id: successNotificationId, sendAt: successSendAt }) }}
+            </template>
+            <template v-else>
+              {{ t('send.successQueuedHint', { id: successNotificationId }) }}
+            </template>
           </p>
         </div>
       </div>
@@ -93,7 +101,7 @@ onMounted(() => {
           variant="solid"
           class="font-medium"
         >
-          View History
+          {{ t('send.viewHistory') }}
         </UButton>
         <UButton
           size="sm"
@@ -101,7 +109,7 @@ onMounted(() => {
           variant="ghost"
           @click="successNotificationId = null; successSendAt = null"
         >
-          Dismiss
+          {{ t('send.dismiss') }}
         </UButton>
       </div>
     </div>
@@ -116,7 +124,7 @@ onMounted(() => {
 
     <!-- Loading Apps State -->
     <div v-if="isLoadingApps" class="p-12 text-center text-sm text-gray-500 animate-pulse">
-      Loading registered applications...
+      {{ t('send.loadingApps') }}
     </div>
 
     <!-- Notification Composer -->

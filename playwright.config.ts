@@ -35,7 +35,24 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
 
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium-en',
+      use: { ...devices['Desktop Chrome'] },
+      // The English project must not inherit a locale cookie from a previous
+      // test run or from the operator's browser.
+      testIgnore: /i18n-uk\.spec\.ts/,
+    },
+    {
+      name: 'chromium-uk',
+      use: {
+        ...devices['Desktop Chrome'],
+        locale: 'uk-UA',
+        timezoneId: 'Europe/Kyiv',
+      },
+      testMatch: /i18n-uk\.spec\.ts/,
+    },
+  ],
 
   webServer: [
     {

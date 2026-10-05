@@ -43,23 +43,24 @@ test.describe('send: all devices', () => {
     await expect(submit).toHaveAttribute('data-mode', 'immediate');
     await submit.click();
 
-    await expect(page.getByText(/queued for delivery|scheduled/i).first()).toBeVisible();
+    await expect(page.getByTestId('dispatch-success')).toBeVisible();
 
     await gotoHydrated(page, '/notifications');
     const row = page.getByRole('row').filter({ hasText: uniqueTitle('E2E immediate send') });
     await expect(row).toBeVisible();
 
     // Canonical vocabulary: the badge is never "Completed".
+    // Asserted via data-status, not the label: labels are translated.
     const badge = row.getByTestId('history-status-badge');
     await expect(badge).toBeVisible();
-    await expect(badge).not.toHaveText(/completed/i);
     const status = await badge.getAttribute('data-status');
     expect(status).not.toBe('completed');
     expect(['queued', 'sent', 'partial', 'failed']).toContain(status);
 
-    // No app-wide "completed" wording anywhere in the history DOM.
+    // The retired vocabulary must not appear in the UI in ANY locale.
     const historyText = await page.locator('body').innerText();
-    expect(historyText).not.toMatch(/\bcompleted\b/i);
+    expect(historyText.toLowerCase()).not.toContain('completed');
+    expect(historyText.toLowerCase()).not.toContain('завершено');
   });
 });
 
@@ -88,10 +89,10 @@ test.describe('schedule: UTC sendAt and cancel', () => {
 
     const submit = page.getByTestId('composer-submit');
     await expect(submit).toHaveAttribute('data-mode', 'schedule');
-    await expect(submit).toContainText(/schedule/i);
+    await expect(submit).toHaveAttribute('data-mode', 'schedule');
     await submit.click();
 
-    await expect(page.getByText(/scheduled/i).first()).toBeVisible();
+    await expect(page.getByTestId('dispatch-success')).toBeVisible();
 
     // --- the UTC assertion the unit tests cannot make -------------------
     await gotoHydrated(page, '/notifications');
@@ -122,7 +123,6 @@ test.describe('schedule: UTC sendAt and cancel', () => {
       'data-status',
       'cancelled'
     );
-    await expect(row.getByTestId('history-status-badge')).toHaveText(/cancelled/i);
     // A cancelled send offers no further cancel affordance.
     await expect(row.getByTestId('history-cancel')).toHaveCount(0);
 
@@ -149,7 +149,7 @@ test.describe('targets: topic vs all devices', () => {
     await expect(page.getByTestId('composer-submit')).toBeEnabled();
 
     await page.getByTestId('composer-submit').click();
-    await expect(page.getByText(/queued for delivery|scheduled/i).first()).toBeVisible();
+    await expect(page.getByTestId('dispatch-success')).toBeVisible();
 
     await gotoHydrated(page, '/notifications');
     const row = page.getByRole('row').filter({ hasText: uniqueTitle('E2E topic send') });
@@ -165,7 +165,12 @@ test.describe('targets: topic vs all devices', () => {
     await expect(row.getByTestId('history-target-tokens')).toHaveCount(0);
   });
 
-  test('an all-devices target renders All devices and no topic name', async ({ page }) => {
+  test('an all-devices target renders All devices and no topic name', async ({
+    page,
+  }) => {
+    // This file runs in the English project; i18n-uk.spec.ts asserts the
+    // Ukrainian rendering of the same chip.
+    const allDevicesLabel = 'All devices';
     await login(page);
     const appId = await createAppViaApi(page, 'E2E Tokens Target');
 
@@ -177,7 +182,7 @@ test.describe('targets: topic vs all devices', () => {
     await selectApp(page, appId);
 
     await page.getByTestId('composer-submit').click();
-    await expect(page.getByText(/queued for delivery|scheduled/i).first()).toBeVisible();
+    await expect(page.getByTestId('dispatch-success')).toBeVisible();
 
     await gotoHydrated(page, '/notifications');
     const row = page.getByRole('row').filter({ hasText: uniqueTitle('E2E tokens send') });
@@ -185,11 +190,14 @@ test.describe('targets: topic vs all devices', () => {
 
     const tokensChip = row.getByTestId('history-target-tokens');
     await expect(tokensChip).toBeVisible();
-    await expect(tokensChip).toContainText(/all devices/i);
+    await expect(tokensChip).toContainText(allDevicesLabel);
     await expect(row.getByTestId('history-target-topic')).toHaveCount(0);
   });
 
-  test('notification detail breaks down topic vs all devices per app', async ({ page }) => {
+  test('notification detail breaks down topic vs all devices per app', async ({
+    page,
+  }) => {
+    const allDevicesLabel = 'All devices';
     await login(page);
     const topicAppId = await createAppViaApi(page, 'E2E Detail Topic');
     const tokensAppId = await createAppViaApi(page, 'E2E Detail Tokens');
@@ -204,21 +212,19 @@ test.describe('targets: topic vs all devices', () => {
     await selectApp(page, topicAppId);
     await selectApp(page, tokensAppId);
 
-    const topicGroup = page.locator(`[data-testid="composer-target-mode-${topicAppId}"]`);
-    await topicGroup.waitFor();
-    await topicGroup.getByText('Topic', { exact: true }).click();
+    await setTargetMode(page, topicAppId, 'topic');
     await setTopic(page, topicAppId, 'mixed.e2e');
 
     await expect(page.getByTestId('composer-submit')).toBeEnabled();
     await page.getByTestId('composer-submit').click();
-    await expect(page.getByText(/queued for delivery|scheduled/i).first()).toBeVisible();
+    await expect(page.getByTestId('dispatch-success')).toBeVisible();
 
     await gotoHydrated(page, '/notifications');
     const row = page.getByRole('row').filter({ hasText: uniqueTitle('E2E mixed detail') });
     await expect(row).toBeVisible();
 
     // Open the immutable detail modal and check both target kinds are shown.
-    await row.getByRole('button', { name: /view|detail/i }).first().click();
+    await row.getByTestId('history-view-detail').click();
 
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
@@ -227,7 +233,7 @@ test.describe('targets: topic vs all devices', () => {
       'data-topic',
       'mixed.e2e'
     );
-    await expect(dialog.getByTestId('detail-target-tokens')).toContainText(/all devices/i);
+    await expect(dialog.getByTestId('detail-target-tokens')).toContainText(allDevicesLabel);
 
   });
 });

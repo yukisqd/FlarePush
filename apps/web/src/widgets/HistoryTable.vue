@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { TableColumn } from '@nuxt/ui';
 import type { NotificationStatus } from '@flare/shared';
+import { formatLocaleDateTime } from '../shared/lib/ui-locale';
 
 type HistoryRow = {
   id: string;
@@ -28,35 +30,38 @@ const emit = defineEmits<{
   (e: 'cancel', notification: HistoryRow): void;
 }>();
 
-const columns: TableColumn<HistoryRow>[] = [
+const { t, locale } = useI18n();
+
+// Reactive, not a constant: column headers must follow a locale switch.
+const columns = computed<TableColumn<HistoryRow>[]>(() => [
   {
     id: 'image',
     header: '',
   },
   {
     accessorKey: 'title',
-    header: 'Notification',
+    header: t('history.notification'),
   },
   {
     accessorKey: 'status',
-    header: 'Status',
+    header: t('common.status'),
   },
   {
     id: 'targets',
-    header: 'Target Applications',
+    header: t('send.targetApplications'),
   },
   {
     id: 'stats',
-    header: 'Delivery Stats',
+    header: t('history.stats'),
   },
   {
     accessorKey: 'createdAt',
-    header: 'Sent At',
+    header: t('history.created'),
   },
   {
     id: 'actions',
   },
-];
+]);
 
 type StatusBadge = {
   color: 'success' | 'warning' | 'error' | 'info' | 'neutral';
@@ -67,36 +72,34 @@ type StatusBadge = {
 // Exhaustive over the shared vocabulary, so adding a status to
 // NOTIFICATION_STATUSES is a compile error until it gets a badge here.
 // No 'completed' alias: 'sent' is the one all-success terminal state.
-const STATUS_BADGES: Record<NotificationStatus, StatusBadge> = {
-  queued: { color: 'info', label: 'Queued', icon: 'i-heroicons-clock' },
-  scheduled: { color: 'info', label: 'Scheduled', icon: 'i-heroicons-clock' },
-  sent: { color: 'success', label: 'Sent', icon: 'i-heroicons-check-circle' },
+//
+// Colours and icons are language-neutral; only the label is translated, which
+// keeps the vocabulary exhaustiveness check while allowing i18n.
+const STATUS_BADGE_STYLE: Record<
+  NotificationStatus,
+  { color: StatusBadge['color']; icon: string }
+> = {
+  queued: { color: 'info', icon: 'i-heroicons-clock' },
+  scheduled: { color: 'info', icon: 'i-heroicons-clock' },
+  sent: { color: 'success', icon: 'i-heroicons-check-circle' },
   partial: {
     // User non-negotiable: Partial success is a status, not a green check!
     color: 'warning',
-    label: 'Partial Success',
     icon: 'i-heroicons-exclamation-triangle',
   },
-  failed: { color: 'error', label: 'Failed', icon: 'i-heroicons-x-circle' },
-  cancelled: { color: 'neutral', label: 'Cancelled', icon: 'i-heroicons-no-symbol' },
+  failed: { color: 'error', icon: 'i-heroicons-x-circle' },
+  cancelled: { color: 'neutral', icon: 'i-heroicons-no-symbol' },
 };
 
-const getStatusBadge = (status: string): StatusBadge =>
-  STATUS_BADGES[status?.toLowerCase() as NotificationStatus] ??
-  STATUS_BADGES.queued;
-
-const formatDate = (dateStr: string) => {
-  try {
-    return new Date(dateStr).toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return dateStr;
-  }
+const getStatusBadge = (status: string): StatusBadge => {
+  const key = (status?.toLowerCase() ?? 'queued') as NotificationStatus;
+  const style = STATUS_BADGE_STYLE[key] ?? STATUS_BADGE_STYLE.queued;
+  return { ...style, label: t(`status.${key}`) };
 };
+
+// Created timestamps follow the active locale (uk-UA renders DD.MM.YYYY).
+const formatDate = (dateStr: string) =>
+  formatLocaleDateTime(dateStr, locale.value);
 
 // sendAt is entered and interpreted as UTC, so it must be READ back as UTC.
 // formatDate() renders browser-local time, which would silently shift the
@@ -191,7 +194,7 @@ const formatUtcDate = (dateStr: string) => {
                 · {{ app.topic }}
               </span>
               <span v-else class="ml-1 opacity-70" data-testid="history-target-tokens">
-                · All devices
+                · {{ $t('history.allDevices') }}
               </span>
             </span>
           </UBadge>
@@ -247,7 +250,7 @@ const formatUtcDate = (dateStr: string) => {
             :disabled="loading"
             @click="emit('cancel', row.original)"
           >
-            Cancel
+            {{ t('common.cancel') }}
           </UButton>
           <UButton
             size="xs"
@@ -255,6 +258,8 @@ const formatUtcDate = (dateStr: string) => {
             variant="ghost"
             icon="i-heroicons-chart-bar"
             class="font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
+            data-testid="history-view-detail"
+            :aria-label="t('common.view')"
             @click="emit('view-detail', row.original)"
           >
             Details
