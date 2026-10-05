@@ -1,0 +1,32 @@
+{
+  "name": "flarepush-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "bun --filter @flare/api dev",
+    "dev:web": "bun --filter @flare/web dev",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun drizzle/migrate.ts",
+    "db:seed": "bun drizzle/seed.ts",
+    "build": "bun --filter '*' build",
+    "typecheck": "bun --filter '*' typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "^20.14.0",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.3",
+    "eslint": "^9.9.0",
+    "postgres": "^3.4.9",
+    "prettier": "^3.3.3",
+    "typescript": "^5.5.4"
+  }
+}
