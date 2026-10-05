@@ -66,20 +66,20 @@
 **Independent Test**: Register 2 distinct Firebase projects using service-account JSON, verify records are encrypted in the database, verify API responses omit the private key, and toggle an app's active status.
 
 ### Tests for User Story 2 ⚠️
-- [ ] T026 [P] [US2] Write unit tests for AES-256-GCM encryption/decryption roundtrip in apps/api/src/services/crypto.service.test.ts
-- [ ] T027 [P] [US2] Write unit tests for service-account JSON structure validation in packages/shared/src/schemas/app.test.ts
-- [ ] T028 [P] [US2] Write integration tests for app CRUD routes in apps/api/src/routes/apps.test.ts
+- [x] T026 [P] [US2] Write unit tests for AES-256-GCM encryption/decryption roundtrip in apps/api/src/services/crypto.service.test.ts
+- [x] T027 [P] [US2] Write unit tests for service-account JSON structure validation in packages/shared/src/schemas/app.test.ts
+- [x] T028 [P] [US2] Write integration tests for app CRUD routes in apps/api/src/routes/apps.test.ts
 
 ### Implementation for User Story 2
-- [ ] T029 [US2] Define Drizzle firebase_apps table schema (id UUID PK, name VARCHAR(255) NOT NULL, firebase_project_id VARCHAR(255) UNIQUE NOT NULL, credentials_encrypted TEXT NOT NULL, is_active BOOLEAN DEFAULT TRUE, timestamps) in drizzle/schema/firebase-apps.ts
-- [ ] T030 [US2] Implement CryptoService providing AES-256-GCM encryption and decryption (iv:tag:ciphertext base64) with ENCRYPTION_KEY in apps/api/src/services/crypto.service.ts
-- [ ] T031 [US2] Implement AppRepository for querying, inserting, updating, and deactivating apps in apps/api/src/repositories/app.repository.ts
-- [ ] T032 [US2] Implement FirebaseService caching initialized firebase-admin app instances (Map<string, admin.app.App>) with decrypted credentials in apps/api/src/services/firebase.service.ts
-- [ ] T033 [US2] Implement app routes (GET /api/v1/apps, POST /api/v1/apps, GET /api/v1/apps/:id, PATCH /api/v1/apps/:id) in apps/api/src/routes/apps.ts
-- [ ] T034 [P] [US2] Implement App API client functions in apps/web/src/entities/app/api.ts
-- [ ] T035 [P] [US2] Implement App card/row component in apps/web/src/entities/app/ui/AppCard.vue
-- [ ] T036 [US2] Implement Create/Edit App modal with service account JSON file/text upload in apps/web/src/features/manage-apps/ui/AppModal.vue
-- [ ] T037 [US2] Implement Apps management page listing registered projects and active state toggles in apps/web/pages/apps.vue
+- [x] T029 [US2] Define Drizzle firebase_apps table schema (id UUID PK, name VARCHAR(255) NOT NULL, firebase_project_id VARCHAR(255) UNIQUE NOT NULL, credentials_encrypted TEXT NOT NULL, is_active BOOLEAN DEFAULT TRUE, timestamps) in drizzle/schema/firebase-apps.ts
+- [x] T030 [US2] Implement CryptoService providing AES-256-GCM encryption and decryption (iv:tag:ciphertext base64) with ENCRYPTION_KEY in apps/api/src/services/crypto.service.ts
+- [x] T031 [US2] Implement AppRepository for querying, inserting, updating, and deactivating apps in apps/api/src/repositories/app.repository.ts
+- [x] T032 [US2] Implement FirebaseService caching initialized firebase-admin app instances (Map<string, admin.app.App>) with decrypted credentials in apps/api/src/services/firebase.service.ts
+- [x] T033 [US2] Implement app routes (GET /api/v1/apps, POST /api/v1/apps, GET /api/v1/apps/:id, PATCH /api/v1/apps/:id) in apps/api/src/routes/apps.ts
+- [x] T034 [P] [US2] Implement App API client functions in apps/web/src/entities/app/api.ts
+- [x] T035 [P] [US2] Implement App card/row component in apps/web/src/entities/app/ui/AppCard.vue
+- [x] T036 [US2] Implement Create/Edit App modal with service account JSON file/text upload in apps/web/src/features/manage-apps/ui/AppModal.vue
+- [x] T037 [US2] Implement Apps management page listing registered projects and active state toggles in apps/web/pages/apps.vue
 
 **Checkpoint**: User Stories 1 AND 2 are complete: Admins can securely register and manage multiple Firebase projects.
 

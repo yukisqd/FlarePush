@@ -24,22 +24,48 @@ export const ServiceAccountJsonSchema = z.object({
 }).passthrough();
 export type ServiceAccountJson = z.infer<typeof ServiceAccountJsonSchema>;
 
-export const CreateAppRequestSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(255),
-  firebaseProjectId: z.string().min(1, 'Firebase Project ID is required').max(255),
-  serviceAccountJson: z.string().refine(
-    (val) => {
-      try {
-        const parsed = JSON.parse(val);
-        return ServiceAccountJsonSchema.safeParse(parsed).success;
-      } catch {
-        return false;
+export const CreateAppRequestSchema = z
+  .object({
+    name: z.string().min(1, 'Name is required').max(255),
+    firebaseProjectId: z.string().min(1, 'Firebase Project ID is required').max(255).optional(),
+    serviceAccountJson: z.string().min(1, 'Service account JSON is required'),
+  })
+  .superRefine((data, ctx) => {
+    try {
+      const parsed = JSON.parse(data.serviceAccountJson);
+      const res = ServiceAccountJsonSchema.safeParse(parsed);
+      if (!res.success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Invalid Google Service Account JSON: must include project_id, private_key, and client_email',
+          path: ['serviceAccountJson'],
+        });
       }
-    },
-    { message: 'Invalid Google Service Account JSON' }
-  ),
-});
+    } catch {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Invalid JSON string provided for serviceAccountJson',
+        path: ['serviceAccountJson'],
+      });
+    }
+  })
+  .transform((data) => {
+    let projectId = data.firebaseProjectId;
+    if (!projectId) {
+      try {
+        const parsed = JSON.parse(data.serviceAccountJson);
+        projectId = parsed.project_id;
+      } catch {
+        // Handled in superRefine
+      }
+    }
+    return {
+      ...data,
+      firebaseProjectId: projectId as string,
+    };
+  });
 export type CreateAppRequest = z.infer<typeof CreateAppRequestSchema>;
+export type CreateAppInput = z.input<typeof CreateAppRequestSchema>;
 
 export const UpdateAppRequestSchema = z.object({
   name: z.string().min(1).max(255).optional(),

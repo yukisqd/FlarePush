@@ -4,6 +4,7 @@ import { swagger } from '@elysiajs/swagger';
 import { errorHandlerPlugin } from './plugins/error-handler';
 import { authPlugin } from './plugins/auth';
 import { authRoutes } from './routes/auth';
+import { appRoutes } from './routes/apps';
 
 const port = Number(process.env.PORT) || 3001;
 
@@ -26,6 +27,7 @@ export const app = new Elysia()
     app
       .get('/health', () => ({ ok: true }))
       .use(authRoutes)
+      .use(appRoutes)
   )
   .listen(port);
 

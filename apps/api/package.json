@@ -17,6 +17,7 @@
     "bullmq": "^6.3.11",
     "drizzle-orm": "^0.45.3",
     "elysia": "^1.1.0",
+    "firebase-admin": "^14.5.0",
     "ioredis": "^6.0.0",
     "postgres": "^3.4.9",
     "zod": "^3.23.8"
