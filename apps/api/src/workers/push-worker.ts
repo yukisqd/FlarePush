@@ -63,7 +63,7 @@ export class PushWorkerProcessor {
     let totalSuccess = 0;
     let totalFailure = 0;
     let totalPruned = 0;
-    const failures: Array<{ token: string; code?: string; message?: string }> = [];
+    const failures: Array<{ maskedToken: string; code?: string; message?: string }> = [];
 
     // Chunk tokens in batches of <= 500 per FCM limits
     for (let i = 0; i < tokens.length; i += FCM_MULTICAST_LIMIT) {
@@ -86,7 +86,7 @@ export class PushWorkerProcessor {
           const code = resp.error?.code;
           const msg = resp.error?.message;
           failures.push({
-            token: chunk[idx],
+            maskedToken: '****' + chunk[idx].slice(-6),
             code,
             message: msg,
           });

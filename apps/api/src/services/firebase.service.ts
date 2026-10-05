@@ -75,7 +75,14 @@ export class FirebaseService {
         errMsg.includes('private key')
       ) {
         await this.repo.update(firebaseAppId, { isActive: false });
-        console.error(`Deactivated app ${firebaseAppId} due to credential error:`, errMsg);
+        const sanitizedMsg = errMsg.replace(
+          /-----BEGIN[A-Z\s_-]+-----[\s\S]+?-----END[A-Z\s_-]+-----/g,
+          '[REDACTED_PRIVATE_KEY]'
+        );
+        console.error(
+          `[FirebaseService] Deactivated app ${firebaseAppId} due to credential error:`,
+          sanitizedMsg
+        );
       }
       throw err;
     }

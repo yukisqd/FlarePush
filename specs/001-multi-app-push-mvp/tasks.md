@@ -159,10 +159,10 @@
 
 **Purpose**: Verification, security audits, and typechecking
 
-- [ ] T066 Validate complete end-to-end flow per scenarios in specs/001-multi-app-push-mvp/quickstart.md
-- [ ] T067 [P] Run full test suite (bun test) ensuring mock Firebase coverage across all services in apps/api
-- [ ] T068 [P] Run TypeScript typecheck across all workspaces (bun run typecheck) and resolve any type lints
-- [ ] T069 Review credential handling and logging to ensure zero secret exposure in apps/api/src/services/firebase.service.ts
+- [x] T066 Validate complete end-to-end flow per scenarios in specs/001-multi-app-push-mvp/quickstart.md
+- [x] T067 [P] Run full test suite (bun test) ensuring mock Firebase coverage across all services in apps/api
+- [x] T068 [P] Run TypeScript typecheck across all workspaces (bun run typecheck) and resolve any type lints
+- [x] T069 Review credential handling and logging to ensure zero secret exposure in apps/api/src/services/firebase.service.ts
 
 ---
 
