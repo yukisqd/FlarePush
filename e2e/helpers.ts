@@ -201,10 +201,74 @@ export async function setTargetMode(
   await group.getByRole('radio').nth(mode === 'topic' ? 1 : 0).click();
 }
 
+/**
+ * Switches an app to topic mode and sets the topic by free text.
+ *
+ * The composer defaults its topic dropdown to "Other", which is what reveals
+ * this field, so no dropdown interaction is needed. Use selectTopicPreset to
+ * exercise the preset list instead.
+ */
 export async function setTopic(page: Page, appId: string, topic: string): Promise<void> {
+  await setTargetMode(page, appId, 'topic');
   const input = page.locator(`[data-testid="composer-topic-input-${appId}"]`);
   await input.waitFor();
   await input.fill(topic);
+}
+
+/**
+ * Picks a topic from the composer's preset dropdown.
+ *
+ * Asserts the free-text field is hidden afterwards: a preset and a typed topic
+ * are mutually exclusive, and if both stayed live the operator could send to a
+ * topic they did not choose.
+ */
+export async function selectTopicPreset(page: Page, appId: string, preset: string): Promise<void> {
+  await setTargetMode(page, appId, 'topic');
+  const select = page.getByTestId(`composer-topic-preset-${appId}`);
+  await select.waitFor();
+  await select.click();
+  await page.getByRole('option', { name: preset, exact: true }).click();
+
+  await expect(page.getByTestId(`composer-topic-input-${appId}`)).toBeHidden();
+}
+
+/** Picks "Other" on the topic dropdown, then types a custom topic name. */
+export async function setCustomTopic(page: Page, appId: string, topic: string): Promise<void> {
+  await setTargetMode(page, appId, 'topic');
+  const select = page.getByTestId(`composer-topic-preset-${appId}`);
+  await select.waitFor();
+  await select.click();
+  await page.getByRole('option', { name: 'Other', exact: true }).click();
+
+  const input = page.getByTestId(`composer-topic-input-${appId}`);
+  await expect(input).toBeVisible();
+  await input.fill(topic);
+}
+
+/** Picks a data payload key from its preset dropdown (index is the entry row). */
+export async function selectDataKeyPreset(
+  page: Page,
+  index: number,
+  preset: string
+): Promise<void> {
+  const select = page.getByTestId(`composer-data-key-preset-${index}`);
+  await select.waitFor();
+  await select.click();
+  await page.getByRole('option', { name: preset, exact: true }).click();
+  // A preset replaces the key outright, so the free-text field must disappear.
+  await expect(page.getByTestId(`composer-data-key-${index}`)).toBeHidden();
+}
+
+/** Picks "Other" on the data key dropdown, then types a custom key. */
+export async function setCustomDataKey(page: Page, index: number, key: string): Promise<void> {
+  const select = page.getByTestId(`composer-data-key-preset-${index}`);
+  await select.waitFor();
+  await select.click();
+  await page.getByRole('option', { name: 'Other', exact: true }).click();
+
+  const input = page.getByTestId(`composer-data-key-${index}`);
+  await expect(input).toBeVisible();
+  await input.fill(key);
 }
 
 /** Zoneless UTC datetime-local value, exactly what the composer field expects. */

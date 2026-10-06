@@ -17,7 +17,8 @@
     "search": "Search",
     "none": "None",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "other": "Other"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -234,7 +235,10 @@
     "loadingApps": "Loading registered applications...",
     "sendFailed": "Failed to send notification",
     "devicePreview": "Device Notification Preview",
-    "customData": "Custom Data (Optional)"
+    "customData": "Custom Data (Optional)",
+    "topicSelectPlaceholder": "Choose a topic",
+    "dataKeySelectPlaceholder": "Choose a key",
+    "noDataEntries": "No custom payload keys added. Use \"Add Key\" to attach data parameters."
   },
   "history": {
     "title": "Notification History",

@@ -51,6 +51,34 @@ export const FCM_TOPIC_MIN_LENGTH = 1;
 /** Letters, numbers, '-', '_', '.', '~', '%'. Everything else is rejected. */
 export const FCM_TOPIC_PATTERN = /^[A-Za-z0-9-_.~%]+$/;
 
+// ---------------------------------------------------------------------------
+// Composer presets
+//
+// The composer offers these as dropdowns so the common cases need no typing.
+// They are a convenience ONLY: they are not a closed vocabulary, and they are
+// never validated as a list. "Other" reveals a free-text field, so any valid
+// topic or data key the operator needs still works.
+//
+// Kept here, next to FCM_TOPIC_PATTERN, because the "Other" sentinel is defined
+// relative to that pattern (see PRESET_CUSTOM) and the two must not drift.
+// ---------------------------------------------------------------------------
+
+/**
+ * Sentinel for "the preset list does not contain what I need".
+ *
+ * Deliberately contains '*', which FCM_TOPIC_PATTERN rejects. If this value
+ * could ever leak into a request it would be refused by TopicSchema at the API
+ * instead of silently creating a topic literally named "*custom*". A sentinel
+ * built from legal topic characters (`__other__`) could not fail that way.
+ */
+export const PRESET_CUSTOM = '*custom*';
+
+/** Frequently used FCM topics offered in the composer's topic dropdown. */
+export const PRESET_TOPICS = ['ios', 'android', 'news'] as const;
+
+/** Frequently used data payload keys offered in the composer's key dropdown. */
+export const PRESET_DATA_KEYS = ['link'] as const;
+
 export const IMAGE_EXT_BY_MIME: Record<ImageMime, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
