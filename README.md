@@ -86,14 +86,74 @@ there. The web process only needs `API_BASE_URL` / `NUXT_PUBLIC_API_BASE`; it
 never sees the S3 credentials. If image upload fails with a "not configured"
 error, the API process is missing those variables.
 
-Uploads (`POST /api/v1/upload/image`) are stored in the S3-compatible bucket and served by public URL so FCM can fetch the image. The bucket must allow public reads of uploaded keys. For local MinIO:
+Uploads (`POST /api/v1/upload/image`) are stored in the S3-compatible bucket and
+served by public URL so FCM can fetch the image. See
+[Images that actually reach a device](#images-that-actually-reach-a-device).
+
+## Images that actually reach a device
+
+The panel preview and a real device fail independently, and the preview keeps
+working either way. Two separate things must both be true.
+
+**1. The object must be anonymously readable.** FCM and the iOS Notification
+Service Extension fetch the URL with no credentials. A private bucket returns
+403 and the device shows title/body with no image — no error anywhere.
 
 ```bash
-mc alias set local http://localhost:9000 minioadmin minioadmin
-mc mb local/flarepush 2>/dev/null; mc anonymous set public local/flarepush
+bun run images:setup            # create the bucket if absent, then grant it
+bun run images:setup -- --check # report only, change nothing
 ```
 
-In production, attach an equivalent public-read bucket policy (or serve via `S3_PUBLIC_BASE_URL` CDN) — never expose credentials; only the returned `url` leaves the server.  
+This grants `s3:GetObject` **only**. `s3:ListBucket` is deliberately not
+granted, so the bucket cannot be enumerated. It speaks SigV4 directly, so there
+is no extra container and no dependency on the `minio/mc` image.
+
+**2. The URL must be reachable from the internet.** `S3_PUBLIC_BASE_URL` sets the
+base; the API appends `/<bucket>/<key>`. With it unset the base falls back to
+`S3_ENDPOINT`, which in dev is `http://localhost:9000` — and `localhost` on a
+phone means *the phone*. The panel preview works because the browser and MinIO
+share a machine. Plain `http://` is also rejected by FCM and by iOS attachments.
+
+```bash
+# temporary tunnel for testing
+cloudflared tunnel --url http://localhost:9000
+# -> https://<random>.trycloudflare.com
+
+# .env
+S3_PUBLIC_BASE_URL=https://<random>.trycloudflare.com   # no trailing slash, no bucket
+```
+
+`bun run images:setup` warns when the resolved base is localhost or non-https.
+
+**Platform behaviour once both are true:**
+
+| Platform | Shows image? | Device-side work |
+|---|---|---|
+| Android | Yes — large "big picture" | none |
+| Web (Chrome/Edge) | Yes | none |
+| iOS | Only with a Notification Service Extension | ~10 lines (below) |
+
+iOS is the exception: APNs never fetches a remote image by itself. The payload
+already carries `aps.mutable-content: 1` and `fcm_options.image` (matching
+Firebase's documented cross-platform pattern), so all the app needs is the
+extension target:
+
+```swift
+// NotificationService.swift
+func didReceive(request: UNNotificationRequest,
+                withContentHandler handler: @escaping (UNNotificationContent) -> Void) {
+    let content = request.content.mutableCopy() as! UNMutableNotificationContent
+    FIRMessaging.extensionHelper().populateNotificationContent(
+        content, withContentHandler: handler)
+}
+```
+
+Image constraints: PNG/JPG/WEBP, ≤1MB (enforced server-side), and it must be
+publicly fetchable. Android crops the big picture to fill, so ~2:1 portrait
+(≈450×225) renders best.
+
+In production, set `S3_PUBLIC_BASE_URL` to your real bucket/CDN domain — never
+expose credentials; only the returned `url` leaves the server.
 
 ## Scripts
 
@@ -103,6 +163,7 @@ bun run dev:api             # API on :3001
 bun run dev:web             # web on :3000
 bun run db:generate && bun run db:migrate && bun run db:seed
 bun run db:clean            # delete e2e-owned rows only; dev data + admin survive
+bun run images:setup        # create the image bucket + grant anonymous GetObject
 
 # production
 docker compose -f docker-compose.yml -f docker-compose.prod.yml \
