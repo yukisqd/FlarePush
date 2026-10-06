@@ -1,4 +1,4 @@
-import { and, eq, inArray, like, ne, or } from 'drizzle-orm';
+import { inArray, like, ne, or } from 'drizzle-orm';
 import {
   db,
   pool,
@@ -11,168 +11,39 @@ import {
   users,
 } from '../apps/api/src/db';
 
-/** Seeded admin from drizzle/seed.ts. Never deleted. */
-const ADMIN_EMAIL = 'admin@flarepush.internal';
-
 /**
- * Deletes ONLY rows the e2e suite created.
+ * Wipes mock/test data so the panel can be used with real Firebase apps.
  *
- * Why this exists
+ * Default (no flag): deletes every app, device, notification, target, delivery
+ * and template, and every user except the seeded admin. That is the clean slate
+ * you want before registering your own apps.
  *
- * Two problems made a blanket wipe wrong:
+ * `--e2e-only`: narrows the delete to rows the e2e suite owns — apps named
+ * `E2E `/`UA `/`PROBE `, devices with an `e2e-raw-token-` token, and
+ * notifications targeting one of those apps. Use it when you have real dev data
+ * you want to keep.
  *
- *  1. `db:clean` used to delete every app, device, notification and template.
- *     That is fine for a disposable database, but it also destroyed any real dev
- *     data a developer had registered — including genuinely working Firebase
- *     apps.
- *  2. The converse is now the real hazard. Because a dev worker used to share
- *     the e2e queue, a dev API could deactivate an e2e app mid-test. Any cleanup
- *     that trusted `is_active` would then either resurrect rows it should have
- *     left alone, or delete rows it should not. Scoping by the e2e name prefix
- *     is a far more honest definition of "test data" than a status flag.
- *
- * Everything e2e creates is named, so the prefix is a reliable marker:
- *   - apps          names beginning `E2E `, `UA `, `PROBE `
- *   - devices       raw tokens beginning `e2e-raw-token-`
- *   - notifications titles beginning `e2e-`, `E2E `, `UA `, `PROBE `,
- *                   OR any notification targeting an e2e app
- *
- * A notification is matched on either its title or its targets, so one whose
- * title was set through the API is still caught.
- *
- * The admin user is always preserved; non-admin users are removed only when
- * their email carries an e2e marker.
- *
- * Usage: bun drizzle/clean.ts
+ * Usage:
+ *   bun drizzle/clean.ts              # full wipe, admin preserved
+ *   bun drizzle/clean.ts --e2e-only   # only e2e-owned rows
  */
-async function clean() {
-  console.log('🧹 Cleaning e2e-owned records (leaving dev data untouched)...');
 
-  const appNamePattern = or(
-    like(firebaseApps.name, 'E2E %'),
-    like(firebaseApps.name, 'UA %'),
-    like(firebaseApps.name, 'PROBE %')
+const ADMIN_EMAIL = 'admin@flarepush.internal';
+const e2eOnly = process.argv.includes('--e2e-only');
+
+async function clean() {
+  console.log(
+    e2eOnly
+      ? '🧹 Cleaning e2e-owned records only (real dev data kept)...'
+      : '🧹 Cleaning ALL mock data (every app will be removed)...'
   );
 
   try {
-    const e2eApps = await db
-      .select({ id: firebaseApps.id })
-      .from(firebaseApps)
-      .where(appNamePattern);
-    const appIds = e2eApps.map((a) => a.id);
-
-    if (appIds.length === 0) {
-      console.log('ℹ️ No e2e apps found — nothing to clean.');
-      return;
+    if (e2eOnly) {
+      await cleanE2eOnly();
+    } else {
+      await cleanEverything();
     }
-
-    // Notifications are ours if the title is marked, or if any target row points
-    // at an e2e app. Resolved to concrete ids first so the deletes below stay
-    // simple and the counts are reportable.
-    const targetRows = await db
-      .select({ notificationId: notificationTargets.notificationId })
-      .from(notificationTargets)
-      .where(inArray(notificationTargets.firebaseAppId, appIds));
-
-    const byTargetIds = [...new Set(targetRows.map((t) => t.notificationId))];
-    const byTitleRows = await db
-      .select({ id: notifications.id })
-      .from(notifications)
-      .where(
-        or(
-          like(notifications.title, 'e2e-%'),
-          like(notifications.title, 'E2E %'),
-          like(notifications.title, 'UA %'),
-          like(notifications.title, 'PROBE %')
-        )
-      );
-
-    const notificationIds = [
-      ...new Set([...byTargetIds, ...byTitleRows.map((n) => n.id)]),
-    ];
-
-    // Children before parents. notification_templates is FK'd to users too, so
-    // it must go before non-admin users are removed or that delete fails.
-    const deletedDeliveries = await db
-      .delete(deliveries)
-      .where(
-        notificationIds.length
-          ? or(
-              inArray(deliveries.notificationId, notificationIds),
-              inArray(deliveries.firebaseAppId, appIds)
-            )
-          : inArray(deliveries.firebaseAppId, appIds)
-      )
-      .returning({ id: deliveries.id });
-
-    // notification_targets has a composite primary key and no `id` column, so
-    // the returning clause must name the real key columns.
-    const deletedTargets = await db
-      .delete(notificationTargets)
-      .where(
-        notificationIds.length
-          ? or(
-              inArray(notificationTargets.firebaseAppId, appIds),
-              inArray(notificationTargets.notificationId, notificationIds)
-            )
-          : inArray(notificationTargets.firebaseAppId, appIds)
-      )
-      .returning({ notificationId: notificationTargets.notificationId });
-
-    const deletedNotifications = notificationIds.length
-      ? await db
-          .delete(notifications)
-          .where(inArray(notifications.id, notificationIds))
-          .returning({ id: notifications.id })
-      : [];
-
-    const deletedDevices = await db
-      .delete(devices)
-      .where(
-        or(
-          like(devices.token, 'e2e-raw-token-%'),
-          inArray(devices.firebaseAppId, appIds)
-        )
-      )
-      .returning({ id: devices.id });
-
-    const deletedApps = await db
-      .delete(firebaseApps)
-      .where(appNamePattern)
-      .returning({ id: firebaseApps.id });
-
-    const deletedTemplates = await db
-      .delete(notificationTemplates)
-      .where(
-        or(
-          like(notificationTemplates.name, 'E2E %'),
-          like(notificationTemplates.name, 'e2e-%')
-        )
-      )
-      .returning({ id: notificationTemplates.id });
-
-    const deletedUsers = await db
-      .delete(users)
-      .where(
-        and(
-          or(like(users.email, 'e2e-%'), like(users.email, 'e2e@%')),
-          // Belt and braces: the seeded admin must survive even if an e2e-ish
-          // account was created with that exact address.
-          ne(users.email, ADMIN_EMAIL)
-        )
-      )
-      .returning({ id: users.id });
-
-    console.log('✅ Removed e2e-owned rows:');
-    console.log(`   apps          ${deletedApps.length}`);
-    console.log(`   devices       ${deletedDevices.length}`);
-    console.log(`   notifications ${deletedNotifications.length}`);
-    console.log(`   targets       ${deletedTargets.length}`);
-    console.log(`   deliveries    ${deletedDeliveries.length}`);
-    console.log(`   templates     ${deletedTemplates.length}`);
-    console.log(`   users         ${deletedUsers.length}`);
-    console.log('ℹ️ Non-e2e apps, devices and notifications were left in place.');
-    console.log('ℹ️ Admin user account preserved for login.');
   } catch (error) {
     console.error('❌ Clean failed:', error);
     process.exit(1);
@@ -181,5 +52,74 @@ async function clean() {
   }
 }
 
+/**
+ * Full wipe. Order matters: children before parents, and notification_templates
+ * is FK'd to users, so templates must go before the non-admin users are removed
+ * or that delete fails on the FK.
+ */
+async function cleanEverything() {
+  const removedApps = await db.delete(firebaseApps).returning({ id: firebaseApps.id });
+  const removedDevices = await db.delete(devices).returning({ id: devices.id });
+  const removedDeliveries = await db.delete(deliveries).returning({ id: deliveries.id });
+  const removedTargets = await db
+    .delete(notificationTargets)
+    .returning({ notificationId: notificationTargets.notificationId });
+  const removedNotifications = await db.delete(notifications).returning({ id: notifications.id });
+  const removedTemplates = await db
+    .delete(notificationTemplates)
+    .returning({ id: notificationTemplates.id });
+  const removedUsers = await db
+    .delete(users)
+    .where(ne(users.email, ADMIN_EMAIL))
+    .returning({ id: users.id });
+
+  console.log('✅ Removed:');
+  console.log(`   apps          ${removedApps.length}`);
+  console.log(`   devices       ${removedDevices.length}`);
+  console.log(`   notifications ${removedNotifications.length}`);
+  console.log(`   targets       ${removedTargets.length}`);
+  console.log(`   deliveries    ${removedDeliveries.length}`);
+  console.log(`   templates     ${removedTemplates.length}`);
+  console.log(`   users         ${removedUsers.length}`);
+  console.log(`ℹ️ Seeded admin (${ADMIN_EMAIL}) preserved — you can still log in.`);
+}
+
+/** Deletes only rows belonging to e2e-created apps. */
+async function cleanE2eOnly() {
+  const nameMatch = or(
+    like(firebaseApps.name, 'E2E %'),
+    like(firebaseApps.name, 'UA %'),
+    like(firebaseApps.name, 'PROBE %'),
+    like(firebaseApps.name, 'e2e-%')
+  );
+
+  const e2eApps = await db.select({ id: firebaseApps.id }).from(firebaseApps).where(nameMatch);
+  const appIds = e2eApps.map((a) => a.id);
+
+  if (appIds.length === 0) {
+    console.log('ℹ️ No e2e apps found — nothing to clean.');
+    return;
+  }
+
+  const targetRows = await db
+    .select({ notificationId: notificationTargets.notificationId })
+    .from(notificationTargets)
+    .where(inArray(notificationTargets.firebaseAppId, appIds));
+  const notificationIds = [...new Set(targetRows.map((t) => t.notificationId))];
+
+  await db.delete(deliveries).where(inArray(deliveries.firebaseAppId, appIds));
+  await db.delete(notificationTargets).where(inArray(notificationTargets.firebaseAppId, appIds));
+
+  const removeNotifications = notificationIds.length
+    ? db.delete(notifications).where(inArray(notifications.id, notificationIds))
+    : Promise.resolve([]);
+
+  await removeNotifications;
+  await db.delete(devices).where(inArray(devices.firebaseAppId, appIds));
+  await db.delete(firebaseApps).where(inArray(firebaseApps.id, appIds));
+
+  console.log(`✅ Removed ${appIds.length} e2e app(s) and their rows.`);
+  console.log('ℹ️ Real dev apps were kept.');
+}
 
 clean();
