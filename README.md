@@ -17,6 +17,7 @@ Layer	Choice
 Runtime / PM	Bun  
 API	Elysia.js  
 Web	Nuxt 4.5 + Nuxt UI + TailwindCSS  
+i18n	@nuxtjs/i18n — English (default) + Ukrainian, UI chrome only  
 DB	PostgreSQL + Drizzle ORM  
 Queue / cache	Redis + BullMQ  
 Images	S3-compatible (MinIO locally)  
@@ -27,6 +28,7 @@ text
 
 apps/api          Bun + Elysia API  
 apps/web          Nuxt 4.5 admin UI (FSD)  
+apps/web/i18n     locale messages (en.json, uk.json) + vue-i18n instance config  
 packages/shared   Zod schemas, FCM payload builder, types  
 drizzle/          schema, migrations, seed  
 e2e/              Playwright specs (operator loops visible only in a browser)  
@@ -152,6 +154,18 @@ Specs live in `e2e/`:
 |------|--------|
 | `health-auth.spec.ts` | health shape and no-secret-leak, login, auth still required on protected routes |
 | `send-schedule.spec.ts` | immediate send, UTC `sendAt` rendering, cancel, topic vs all-devices, masked device tokens |
+| `i18n-uk.spec.ts` | the panel is genuinely Ukrainian (runs in the `chromium-uk` project), status badges translated, UTC still explicit |
+
+Two projects: `chromium-en` runs every spec except `i18n-uk.spec.ts` and asserts
+no locale cookie is set; `chromium-uk` runs only `i18n-uk.spec.ts` and seeds the
+`flare_locale` cookie (see "Language (i18n)"). Specs select by `data-testid` or
+`href` rather than translated text, so a wording change does not break the suite.
+
+> **Do not leave a dev API running against the same Redis while running e2e.**
+> A `dev:api` started without `NODE_ENV=test` has the BullMQ worker enabled and
+> drains the *same* queue the e2e API writes to. It will process e2e jobs and
+> deactivate the mock-credential test apps mid-run, which fails specs with a
+> confusing "app is inactive" error. Stop `dev:api` before `bun run e2e`.
 
 Stable hooks: `data-testid` on `composer-send-at`, `composer-submit`,
 `composer-target-mode-<appId>`, `composer-topic-input-<appId>`,
@@ -371,6 +385,40 @@ are unrelated.
 The composer's **Send at (UTC)** field is UTC, and history renders it as UTC
 (`2026-04-01 14:30 UTC`) regardless of the operator's browser timezone. Server
 timestamps are `timestamptz`. There is deliberately no timezone picker.
+
+## Language (i18n)
+
+English and Ukrainian. English is the default **and** the fallback; Ukrainian is
+an operator choice from the globe menu in the header, not a rewrite of the UI.
+
+- **UI chrome only.** API error codes and zod validation messages stay English —
+  they are a contract, not chrome.
+- **No URL prefixes.** `strategy: 'no_prefix'`, so routes, bookmarks and the
+  Playwright suite are identical in both locales. The choice lives in the
+  `flare_locale` cookie.
+- **Browser language is ignored.** `detectBrowserLanguage: false`, so a Ukrainian
+  browser does not silently switch the panel and SSR output stays deterministic
+  for tests.
+- **`sendAt` is never localized.** It is rendered as explicit UTC regardless of
+  locale; other timestamps follow the locale.
+
+Two things to know if you touch this:
+
+1. **Messages are preloaded** (`experimental.preload`). Because the locale is
+   restored from a cookie *after* the i18n plugin runs, lazy per-locale loading
+   would render the default locale and correct itself after hydration. Preloading
+   makes the cookie apply on first paint. It costs payload size, which is only
+   reasonable because the locale set is small and fixed (~215 keys each).
+2. **`i18n/i18n.config.ts` must stay inside `apps/web/i18n/`.** The module scans
+   `findPath('i18n.config', { cwd: i18nDir })`; a root-level copy is silently
+   ignored, leaving `useI18n()` without messages so templates render raw key
+   paths like `login.title`.
+
+Adding a language: add `i18n/locales/<code>.json`, register it in the `locales`
+array in `nuxt.config.ts`, and add the matching entry to `UI_LOCALES` in
+`src/shared/lib/ui-locale.ts` (Nuxt UI ships 136 locales, so this is a lookup).
+Keep `en` and every other locale at identical key sets — a missing key renders
+English, not blank.
 
 Product in one paragraph  
 An admin logs in, registers one or more Firebase projects (name + encrypted service account), optionally stores device tokens per app, composes title/body/data plus an image, selects which apps receive the message, and sends. The API queues per-app jobs, batches tokens, writes delivery logs. The UI never receives private keys or full secrets.  

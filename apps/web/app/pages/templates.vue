@@ -12,6 +12,8 @@ definePageMeta({
   middleware: ['auth'],
 });
 
+const { t } = useI18n();
+
 const templates = ref<TemplatePublic[]>([]);
 const isLoading = ref(true);
 const isModalOpen = ref(false);
@@ -27,7 +29,7 @@ const loadTemplates = async () => {
     templates.value = res.templates;
   } catch (err: any) {
     errorMessage.value =
-      err?.data?.error?.message || err?.message || 'Failed to load templates';
+      err?.data?.error?.message || err?.message || t('templates.loadError');
   } finally {
     isLoading.value = false;
   }
@@ -44,7 +46,7 @@ const handleEdit = (template: TemplatePublic) => {
 };
 
 const handleDelete = async (template: TemplatePublic) => {
-  if (!confirm(`Delete template "${template.name}"? This cannot be undone.`)) {
+  if (!confirm(t('templates.confirmDelete', { name: template.name }))) {
     return;
   }
   try {
@@ -52,7 +54,7 @@ const handleDelete = async (template: TemplatePublic) => {
     await deleteTemplate(template.id);
     await loadTemplates();
   } catch (err: any) {
-    alert(err?.data?.error?.message || err?.message || 'Failed to delete template');
+    alert(err?.data?.error?.message || err?.message || t('templates.deleted'));
   } finally {
     actionLoading.value = false;
   }
@@ -72,10 +74,10 @@ onMounted(() => {
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-          Notification Templates
+          {{ t('templates.title') }}
         </h1>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Save reusable title, body, image and data payloads. Load them in the composer to send.
+          {{ t('templates.subtitle') }}
         </p>
       </div>
 
@@ -85,7 +87,7 @@ onMounted(() => {
         size="md"
         @click="handleCreate"
       >
-        New Template
+        {{ t('templates.create') }}
       </UButton>
     </div>
 
@@ -115,10 +117,10 @@ onMounted(() => {
         <UIcon name="i-heroicons-document-duplicate" class="w-8 h-8" />
       </div>
       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        No templates yet
+        {{ t('templates.empty') }}
       </h3>
       <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm mx-auto mt-1.5 mb-6">
-        Save your first reusable notification to skip retyping titles, bodies and payloads.
+        {{ t('templates.emptyHint') }}
       </p>
       <UButton
         icon="i-heroicons-plus"
@@ -127,7 +129,7 @@ onMounted(() => {
         size="md"
         @click="handleCreate"
       >
-        Create Template
+        {{ t('templates.create') }}
       </UButton>
     </div>
 

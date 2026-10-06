@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 
 /** Seeded admin from drizzle/seed.ts. */
 export const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@flarepush.internal';
@@ -43,11 +43,29 @@ export async function gotoHydrated(page: Page, path: string): Promise<void> {
   await page.waitForLoadState('networkidle');
 }
 
+/**
+ * Cookie the web app reads to restore the operator's language choice.
+ * See apps/web/src/shared/lib/locale-preference.ts — the app owns this
+ * round-trip because `detectBrowserLanguage` is deliberately off.
+ */
+export const LOCALE_COOKIE = 'flare_locale';
+
+/** Seeds the locale cookie, so the app restores that language on first paint. */
+export async function setLocaleCookie(
+  context: BrowserContext,
+  value: 'en' | 'uk'
+): Promise<void> {
+  await context.addCookies([
+    { name: LOCALE_COOKIE, value, url: `http://127.0.0.1:${process.env.E2E_WEB_PORT || 3100}` },
+  ]);
+}
+
 export async function login(page: Page): Promise<void> {
   await gotoHydrated(page, '/login');
-  await page.getByLabel(/email/i).fill(ADMIN_EMAIL);
-  await page.getByLabel(/password/i).fill(ADMIN_PASSWORD);
-  await page.getByRole('button', { name: /sign in/i }).click();
+  // testids, not labels: the UI is translated and these run in both locales.
+  await page.getByTestId('login-email').fill(ADMIN_EMAIL);
+  await page.getByTestId('login-password').fill(ADMIN_PASSWORD);
+  await page.getByTestId('login-submit').click();
 
   // The auth cookie is the contract; assert it rather than a URL shape.
   await page.waitForFunction(
@@ -55,9 +73,9 @@ export async function login(page: Page): Promise<void> {
     undefined,
     { timeout: 20_000 }
   );
-  // Authenticated layout renders the top navigation. Match exactly: the
-  // dashboard also contains a "View all history" link.
-  await expect(page.getByRole('link', { name: 'History', exact: true })).toBeVisible();
+  // Authenticated layout renders the top navigation. Selected by href, which is
+  // locale-independent, rather than by the translated label.
+  await expect(page.locator('a[href="/notifications"]').first()).toBeVisible();
 }
 
 /** Creates a Firebase app through the API and returns its id. */
@@ -136,8 +154,8 @@ export async function fillComposer(
   page: Page,
   opts: { title: string; body: string }
 ): Promise<void> {
-  await page.getByLabel(/notification title/i).fill(opts.title);
-  await page.getByLabel(/message body/i).fill(opts.body);
+  await page.getByTestId('composer-title').fill(opts.title);
+  await page.getByTestId('composer-body').fill(opts.body);
 }
 
 /**
@@ -145,14 +163,34 @@ export async function fillComposer(
  *
  * Scoped by app id, never by position: the dev database accumulates apps from
  * earlier runs, so "the first checkbox" is not a stable selector.
+ *
+ * Fails loudly if the app is inactive rather than silently waiting: an inactive
+ * app renders a `disabled` checkbox, and a bare `waitFor()` would just time out
+ * with a confusing "element not enabled" message.
  */
 export async function selectApp(page: Page, appId: string): Promise<void> {
   const box = page.getByTestId(`app-selector-${appId}`);
   await box.waitFor();
+
+  const name = await box.getAttribute('data-app-name');
+  const disabled = await box.getAttribute('disabled');
+  if (disabled !== null) {
+    throw new Error(
+      `App "${name ?? appId}" is inactive, so it cannot be selected. ` +
+        `A previous run's send deactivated it (credential error). Create a fresh ` +
+        `app instead of reusing this id.`
+    );
+  }
+
   await box.click();
 }
 
-/** Switches one app's delivery mode between All devices and Topic. */
+/**
+ * Switches one app's delivery mode between All devices and Topic.
+ *
+ * Positional, not by label: the two URadioGroup options are fixed in order and
+ * their labels are translated, so index is the only locale-stable handle.
+ */
 export async function setTargetMode(
   page: Page,
   appId: string,
@@ -160,7 +198,7 @@ export async function setTargetMode(
 ): Promise<void> {
   const group = page.locator(`[data-testid="composer-target-mode-${appId}"]`);
   await group.waitFor();
-  await group.getByText(mode === 'topic' ? 'Topic' : 'All devices', { exact: true }).click();
+  await group.getByRole('radio').nth(mode === 'topic' ? 1 : 0).click();
 }
 
 export async function setTopic(page: Page, appId: string, topic: string): Promise<void> {

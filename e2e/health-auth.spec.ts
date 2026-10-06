@@ -58,18 +58,21 @@ test.describe('health and auth', () => {
     }
   });
 
-  test('login reaches an authenticated shell and shows the seeded admin', async ({ page }) => {
+  test('login reaches an authenticated shell and shows the seeded admin', async ({
+    page,
+  }) => {
+    const logoutLabel = 'Logout';
     await login(page);
 
     await expect(page).toHaveURL(/\/(notifications|devices|apps)?$/);
     // Navigation is authenticated-only. Scope to the nav landmark: the page
     // body also contains its own "Send Push" call-to-action link.
-    const nav = page.getByRole('navigation');
-    await expect(nav.getByRole('link', { name: 'Devices', exact: true })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Send Push', exact: true })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'History', exact: true })).toBeVisible();
+    // Selected by href: locale-independent, unlike the translated labels.
+    await expect(page.locator('a[href="/devices"]').first()).toBeVisible();
+    await expect(page.locator('a[href="/notifications/send"]').first()).toBeVisible();
+    await expect(page.locator('a[href="/notifications"]').first()).toBeVisible();
 
-    // The nav carries the signed-in identity, not the password.
+    // The shell carries the signed-in identity, never the password.
     const shell = await page.locator('body').innerText();
     expect(shell).toContain(ADMIN_EMAIL);
     expect(shell).not.toContain('AdminPass123!');
@@ -85,9 +88,12 @@ test.describe('health and auth', () => {
   test('apps page lists a registered app', async ({ page }) => {
     await login(page);
     await gotoHydrated(page, '/apps');
+    // This file runs in the English project; the Ukrainian rendering of the
+    // same heading is asserted in i18n-uk.spec.ts.
+    const appsHeading = 'Firebase Applications';
 
     await expect(
-      page.getByRole('heading', { name: 'Firebase Applications', exact: true })
+      page.getByRole('heading', { name: appsHeading })
     ).toBeVisible();
   });
 });

@@ -8,6 +8,7 @@ definePageMeta({
 });
 
 const { login, isLoading, error } = useAuth();
+const { t } = useI18n();
 
 const state = reactive<LoginRequest>({
   email: '',
@@ -34,10 +35,10 @@ async function onSubmit() {
             🔥
           </div>
           <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-            FlarePush Admin
+            {{ t('login.title') }}
           </h1>
           <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-            Sign in to manage Firebase apps and notifications
+            {{ t('login.subtitle') }}
           </p>
         </div>
       </template>
@@ -53,9 +54,10 @@ async function onSubmit() {
             class="mb-4 rounded-xl"
           />
 
-          <UFormField label="Email" name="email" required>
+          <UFormField :label="t('login.email')" name="email" required>
             <UInput
               v-model="state.email"
+              data-testid="login-email"
               type="email"
               placeholder="admin@flarepush.internal"
               icon="i-heroicons-envelope"
@@ -64,9 +66,10 @@ async function onSubmit() {
             />
           </UFormField>
 
-          <UFormField label="Password" name="password" required>
+          <UFormField :label="t('login.password')" name="password" required>
             <UInput
               v-model="state.password"
+              data-testid="login-password"
               type="password"
               placeholder="••••••••"
               icon="i-heroicons-lock-closed"
@@ -82,8 +85,9 @@ async function onSubmit() {
             size="lg"
             :loading="isLoading"
             class="mt-6 font-semibold"
+            data-testid="login-submit"
           >
-            Sign In
+            {{ t('login.submit') }}
           </UButton>
         </UForm>
       </div>

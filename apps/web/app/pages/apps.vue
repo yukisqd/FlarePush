@@ -8,6 +8,8 @@ definePageMeta({
   middleware: ['auth'],
 });
 
+const { t } = useI18n();
+
 const apps = ref<AppResponse[]>([]);
 const isLoading = ref(true);
 const actionLoadingId = ref<string | null>(null);
@@ -21,7 +23,7 @@ const loadApps = async () => {
     errorMessage.value = '';
     apps.value = await fetchApps();
   } catch (err: any) {
-    errorMessage.value = err?.data?.error?.message || err?.message || 'Failed to load applications';
+    errorMessage.value = err?.data?.error?.message || err?.message || t('apps.loadError');
   } finally {
     isLoading.value = false;
   }
@@ -43,14 +45,14 @@ const handleToggleStatus = async (app: AppResponse) => {
     await updateApp(app.id, { isActive: !app.isActive });
     await loadApps();
   } catch (err: any) {
-    alert(err?.data?.error?.message || err?.message || 'Failed to update application status');
+    alert(err?.data?.error?.message || err?.message || t('apps.statusChanged'));
   } finally {
     actionLoadingId.value = null;
   }
 };
 
 const handleDelete = async (app: AppResponse) => {
-  if (!confirm(`Are you sure you want to delete application "${app.name}"? This cannot be undone.`)) {
+  if (!confirm(t('apps.confirmDelete', { name: app.name }))) {
     return;
   }
 
@@ -59,7 +61,7 @@ const handleDelete = async (app: AppResponse) => {
     await deleteApp(app.id);
     await loadApps();
   } catch (err: any) {
-    alert(err?.data?.error?.message || err?.message || 'Failed to delete application');
+    alert(err?.data?.error?.message || err?.message || t('apps.deleted'));
   } finally {
     actionLoadingId.value = null;
   }
@@ -75,10 +77,10 @@ onMounted(() => {
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-          Firebase Applications
+          {{ t('apps.title') }}
         </h1>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Manage registered Firebase projects and encrypted service accounts.
+          {{ t('apps.subtitle') }}
         </p>
       </div>
 
@@ -88,7 +90,7 @@ onMounted(() => {
         size="md"
         @click="handleCreate"
       >
-        Add Application
+        {{ t('apps.add') }}
       </UButton>
     </div>
 
@@ -118,10 +120,10 @@ onMounted(() => {
         <UIcon name="i-heroicons-squares-plus" class="w-8 h-8" />
       </div>
       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        No applications registered
+        {{ t('apps.empty') }}
       </h3>
       <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm mx-auto mt-1.5 mb-6">
-        Register your first Firebase project by providing the service account JSON key to begin sending notifications.
+        {{ t('apps.emptyHint') }}
       </p>
       <UButton
         icon="i-heroicons-plus"
@@ -130,7 +132,7 @@ onMounted(() => {
         size="md"
         @click="handleCreate"
       >
-        Register Project
+        {{ t('apps.add') }}
       </UButton>
     </div>
 

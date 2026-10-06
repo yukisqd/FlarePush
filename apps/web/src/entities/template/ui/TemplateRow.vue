@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { TemplatePublic } from '@flare/shared';
 
+const { t } = useI18n();
+
 defineProps<{
   template: TemplatePublic;
   loading?: boolean;
@@ -32,14 +34,14 @@ const emit = defineEmits<{
             class="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400"
           >
             <UIcon name="i-heroicons-photo" class="w-3.5 h-3.5" />
-            Image attached
+            {{ t('templates.imageAttached') }}
           </span>
           <span
             v-if="template.data && Object.keys(template.data).length > 0"
             class="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400 font-mono"
           >
             <UIcon name="i-heroicons-code-bracket" class="w-3.5 h-3.5" />
-            {{ Object.keys(template.data).length }} data key(s)
+            {{ t('templates.dataKeys', { count: Object.keys(template.data).length }) }}
           </span>
         </div>
       </div>
@@ -50,7 +52,7 @@ const emit = defineEmits<{
           variant="ghost"
           size="xs"
           icon="i-heroicons-paper-airplane"
-          title="Load into composer"
+          :title="t('templates.loadIntoComposer')"
           :disabled="loading"
           @click="emit('use', template)"
         />
@@ -59,7 +61,7 @@ const emit = defineEmits<{
           variant="ghost"
           size="xs"
           icon="i-heroicons-pencil-square"
-          title="Edit template"
+          :title="t('templates.editTemplate')"
           :disabled="loading"
           @click="emit('edit', template)"
         />
@@ -68,7 +70,7 @@ const emit = defineEmits<{
           variant="ghost"
           size="xs"
           icon="i-heroicons-trash"
-          title="Delete template"
+          :title="t('templates.deleteTemplate')"
           :disabled="loading"
           @click="emit('delete', template)"
         />

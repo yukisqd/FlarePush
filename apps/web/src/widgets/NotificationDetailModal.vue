@@ -21,22 +21,30 @@ type StatusBadge = {
 // Exhaustive over the shared vocabulary, so adding a status to
 // NOTIFICATION_STATUSES is a compile error until it gets a badge here.
 // No 'completed' alias: 'sent' is the one all-success terminal state.
-const STATUS_BADGES: Record<NotificationStatus, StatusBadge> = {
-  queued: { color: 'info', label: 'Queued', icon: 'i-heroicons-clock' },
-  scheduled: { color: 'info', label: 'Scheduled', icon: 'i-heroicons-clock' },
-  sent: { color: 'success', label: 'Sent', icon: 'i-heroicons-check-circle' },
+// Colours and icons are language-neutral; only the label is translated.
+const STATUS_BADGE_STYLE: Record<
+  NotificationStatus,
+  { color: StatusBadge['color']; icon: string }
+> = {
+  queued: { color: 'info', icon: 'i-heroicons-clock' },
+  scheduled: { color: 'info', icon: 'i-heroicons-clock' },
+  sent: { color: 'success', icon: 'i-heroicons-check-circle' },
   partial: {
     // User non-negotiable: Partial success is a status, not a green check!
     color: 'warning',
-    label: 'Partial Success',
     icon: 'i-heroicons-exclamation-triangle',
   },
-  failed: { color: 'error', label: 'Failed', icon: 'i-heroicons-x-circle' },
-  cancelled: { color: 'neutral', label: 'Cancelled', icon: 'i-heroicons-no-symbol' },
+  failed: { color: 'error', icon: 'i-heroicons-x-circle' },
+  cancelled: { color: 'neutral', icon: 'i-heroicons-no-symbol' },
 };
 
-const getStatusBadge = (status?: string): StatusBadge =>
-  STATUS_BADGES[status?.toLowerCase() as NotificationStatus] ?? STATUS_BADGES.queued;
+const { t } = useI18n();
+
+function statusBadge(status?: string): StatusBadge {
+  const key = (status?.toLowerCase() ?? 'queued') as NotificationStatus;
+  const style = STATUS_BADGE_STYLE[key] ?? STATUS_BADGE_STYLE.queued;
+  return { ...style, label: t(`status.${key}`) };
+}
 
 // P3-C: the snapshotted topic for an app target, or null for all-tokens.
 const topicForApp = (appId: string): string | null => {
@@ -85,20 +93,20 @@ watch(
 <template>
   <UModal
     :open="modelValue"
-    title="Notification Delivery Breakdown"
+    :title="t('history.modalTitle')"
     @update:open="(v: boolean) => emit('update:modelValue', v)"
   >
     <template #body>
       <div v-if="notification" class="space-y-6">
         <div class="flex items-center gap-2">
           <UBadge
-            :color="getStatusBadge(notification.status).color"
+            :color="statusBadge(notification.status).color"
             variant="subtle"
             size="xs"
             class="flex items-center gap-1 font-medium"
           >
-            <UIcon :name="getStatusBadge(notification.status).icon" class="w-3 h-3" />
-            <span>{{ getStatusBadge(notification.status).label }}</span>
+            <UIcon :name="statusBadge(notification.status).icon" class="w-3 h-3" />
+            <span>{{ statusBadge(notification.status).label }}</span>
           </UBadge>
         </div>
 
@@ -114,13 +122,13 @@ watch(
             <img
               v-if="!imageBroken"
               :src="notification.imageUrl"
-              alt="Notification image"
+              :alt="t('history.imageAlt')"
               class="w-full max-h-44 rounded-lg object-cover border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800"
               loading="lazy"
               @error="imageBroken = true"
             />
             <div class="flex items-center gap-1 text-[11px] text-gray-500">
-              <span class="font-medium">Image:</span>
+              <span class="font-medium">{{ t('history.imageLabel') }}</span>
               <a
                 :href="notification.imageUrl"
                 target="_blank"
@@ -135,7 +143,7 @@ watch(
         <!-- Delivery Targets (P3-C: all devices vs topic) -->
         <div v-if="notification.targets?.length">
           <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
-            Delivery Targets
+            {{ t('history.deliveryTargets') }}
           </h4>
           <div class="flex flex-wrap gap-2">
             <UBadge
@@ -156,7 +164,7 @@ watch(
                 · Topic: {{ target.topic }}
               </span>
               <span v-else class="ml-1 opacity-70" data-testid="detail-target-tokens">
-                · All devices
+                · {{ t('history.allDevices') }}
               </span>
             </UBadge>
           </div>
@@ -165,14 +173,14 @@ watch(
         <!-- Per-App Delivery Results -->
         <div>
           <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
-            Target Applications & Multicast Outcomes
+            {{ t('history.deliveryResults') }}
           </h4>
 
           <div
             v-if="notification.deliveries.length === 0"
             class="p-6 rounded-xl border border-dashed border-gray-200 dark:border-gray-800 text-center text-xs text-gray-500 bg-gray-50/40 dark:bg-gray-900/20"
           >
-            Delivery jobs are queued in BullMQ. Results will appear once processed by workers.
+            {{ t('history.deliveryPending') }}
           </div>
 
           <!-- Indented Delivery List -->
@@ -185,13 +193,13 @@ watch(
               <div class="flex items-center justify-between">
                 <div>
                   <span class="text-xs font-semibold text-gray-900 dark:text-white">
-                    {{ delivery.appName || 'Application' }}
+                    {{ delivery.appName || t('history.appFallback') }}
                   </span>
                   <span v-if="topicForApp(delivery.appId)" class="text-[11px] font-mono ml-2 text-primary-600 dark:text-primary-400">
-                    Topic: {{ topicForApp(delivery.appId) }}
+                    {{ t('history.targets') }}: {{ topicForApp(delivery.appId) }}
                   </span>
                   <span v-else class="text-[11px] ml-2 text-gray-500">
-                    All devices
+                    {{ t('history.allDevices') }}
                   </span>
                   <span v-if="delivery.firebaseProjectId" class="text-[11px] text-gray-500 font-mono ml-2">
                     ({{ delivery.firebaseProjectId }})
@@ -200,13 +208,13 @@ watch(
 
                 <div class="flex items-center gap-3 text-xs font-mono">
                   <span class="text-green-600 dark:text-green-400 font-semibold">
-                    ✓ {{ delivery.successCount }} sent
+                    ✓ {{ t('history.sent', { count: delivery.successCount }) }}
                   </span>
                   <span
                     v-if="delivery.failureCount > 0"
                     class="text-red-500 font-semibold"
                   >
-                    ✗ {{ delivery.failureCount }} failed
+                    ✗ {{ t('history.failedCount', { count: delivery.failureCount }) }}
                   </span>
                 </div>
               </div>

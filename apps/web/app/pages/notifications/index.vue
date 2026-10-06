@@ -12,6 +12,8 @@ definePageMeta({
   middleware: ['auth'],
 });
 
+const { t } = useI18n();
+
 const notifications = ref<any[]>([]);
 const total = ref(0);
 const isLoading = ref(true);
@@ -30,7 +32,7 @@ const loadHistory = async () => {
     total.value = res.total;
   } catch (err: any) {
     errorMessage.value =
-      err?.data?.error?.message || err?.message || 'Failed to load notification history';
+      err?.data?.error?.message || err?.message || t('history.loadError');
   } finally {
     isLoading.value = false;
   }
@@ -42,12 +44,12 @@ const handleViewDetail = async (item: any) => {
     selectedNotification.value = res.notification;
     isDetailOpen.value = true;
   } catch (err: any) {
-    alert(err?.data?.error?.message || err?.message || 'Failed to load notification detail');
+    alert(err?.data?.error?.message || err?.message || t('history.detailError'));
   }
 };
 
 const handleCancel = async (item: any) => {
-  if (!confirm(`Cancel the scheduled notification "${item.title}"? It will not be sent.`)) {
+  if (!confirm(t('history.cancelConfirm', { title: item.title }))) {
     return;
   }
   try {
@@ -55,7 +57,7 @@ const handleCancel = async (item: any) => {
     await cancelScheduledNotification(item.id);
     await loadHistory();
   } catch (err: any) {
-    alert(err?.data?.error?.message || err?.message || 'Failed to cancel scheduled notification');
+    alert(err?.data?.error?.message || err?.message || t('history.cancelFailed'));
   } finally {
     cancellingId.value = null;
   }
@@ -71,10 +73,10 @@ onMounted(() => {
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-          Notification History
+          {{ t('history.title') }}
         </h1>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Chronological audit trail of sent notifications, targets, and delivery outcomes.
+          {{ t('history.subtitle') }}
         </p>
       </div>
 
@@ -87,7 +89,7 @@ onMounted(() => {
           :loading="isLoading"
           @click="loadHistory"
         >
-          Refresh
+          {{ t('history.refresh') }}
         </UButton>
         <UButton
           to="/notifications/send"
@@ -95,7 +97,7 @@ onMounted(() => {
           color="primary"
           size="sm"
         >
-          Send Notification
+          {{ t('history.sendNotification') }}
         </UButton>
       </div>
     </div>
