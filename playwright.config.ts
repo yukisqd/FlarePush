@@ -18,6 +18,21 @@ const API_PORT = Number(process.env.E2E_API_PORT || 3101);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT || 3100);
 const API_BASE = `http://127.0.0.1:${API_PORT}`;
 
+/**
+ * The e2e API gets its OWN Redis logical database.
+ *
+ * This is the second half of queue isolation (the BullMQ prefix is the first).
+ * A dev API on :3001 and this API would otherwise share db 0, and BullMQ keys
+ * are namespaced by prefix rather than by database — but two stacks writing the
+ * same `bull:` namespace is still one queue, so both are varied. See
+ * apps/api/src/config/queue-config.ts.
+ *
+ * Explicit rather than left to the db-1 default so a developer can see it in
+ * `ps`, and so it can be overridden wholesale for CI.
+ */
+const REDIS_URL_TEST =
+  process.env.REDIS_URL_TEST || 'redis://127.0.0.1:6379/1';
+
 export default defineConfig({
   testDir: './e2e',
   // Notification history is shared state; run serially to keep rows attributable.
@@ -57,6 +72,10 @@ export default defineConfig({
       env: {
         NODE_ENV: 'test',
         PORT: String(API_PORT),
+        // Isolated queue namespace. Without this the API would resolve the dev
+        // Redis and the `bull:dev:` prefix, i.e. share a queue with dev:api.
+        REDIS_URL_TEST,
+        BULLMQ_PREFIX: 'bull:test:',
       },
       stdout: 'pipe',
     },

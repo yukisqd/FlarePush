@@ -19,8 +19,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "bun test apps packages",
-    "e2e": "playwright test",
-    "e2e:install": "playwright install chromium"
+    "e2e": "bash scripts/guard-e2e-isolation.sh && playwright test",
+    "e2e:install": "playwright install chromium",
+    "e2e:guard": "bash scripts/guard-e2e-isolation.sh"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

@@ -1,8 +1,10 @@
 import { Queue, type QueueOptions } from 'bullmq';
 import Redis, { type RedisOptions } from 'ioredis';
 import { createHash } from 'node:crypto';
+import { resolveQueueConfig } from '../config/queue-config';
 
-export const PUSH_QUEUE_NAME = 'push-delivery';
+// Re-exported so callers keep a single import site for queue identity.
+export { PUSH_QUEUE_NAME } from '../config/queue-config';
 
 /**
  * Deterministic per-notification-per-target job id.
@@ -34,8 +36,24 @@ export function buildPushJobId(
   return `push_${notificationId}_${appId}_${digest}`;
 }
 
+/**
+ * Redis connection string for this process's queue.
+ *
+ * Environment-aware: tests resolve REDIS_URL_TEST (or db 1) and dev/prod use
+ * REDIS_URL. See config/queue-config.ts for why the URL is not the only thing
+ * that differs.
+ */
 export function getRedisUrl(): string {
-  return process.env.REDIS_URL || 'redis://localhost:6379';
+  return resolveQueueConfig().redisUrl;
+}
+
+/**
+ * BullMQ key prefix for this process's queue.
+ *
+ * This, not the queue name, is what keeps environments from sharing jobs.
+ */
+export function getQueuePrefix(): string {
+  return resolveQueueConfig().prefix;
 }
 
 export function createRedisConnection(overrides: Partial<RedisOptions> = {}): Redis {
@@ -50,9 +68,12 @@ let pushQueueInstance: Queue | null = null;
 
 export function getPushQueue(options: Partial<QueueOptions> = {}): Queue {
   if (!pushQueueInstance) {
+    const config = resolveQueueConfig();
     const connection = createRedisConnection();
-    pushQueueInstance = new Queue(PUSH_QUEUE_NAME, {
+    pushQueueInstance = new Queue(config.queueName, {
       connection,
+      // Isolates this environment's jobs inside the shared Redis.
+      prefix: config.prefix,
       defaultJobOptions: {
         attempts: 3,
         backoff: {

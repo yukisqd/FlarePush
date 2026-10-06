@@ -8,13 +8,26 @@ test.describe('health and auth', () => {
     expect(res.status()).toBe(200);
     const body = await res.json();
 
-    expect(Object.keys(body).sort()).toEqual(['db', 'ok', 'redis', 's3']);
+    expect(Object.keys(body).sort()).toEqual(['db', 'env', 'ok', 'redis', 's3']);
     for (const [key, value] of Object.entries(body)) {
-      expect(typeof value, `${key} must be a boolean`).toBe('boolean');
+      if (key === 'env') {
+        expect(['dev', 'test', 'production']).toContain(value);
+      } else {
+        expect(typeof value, `${key} must be a boolean`).toBe('boolean');
+      }
     }
     expect(body.db).toBe(true);
     expect(body.redis).toBe(true);
     expect(body.ok).toBe(true);
+  });
+
+  test('the API under test identifies itself as a test instance', async ({ request }) => {
+    // The guard script refuses to run e2e against a non-test API, because a dev
+    // worker on the same queue drains these jobs. This asserts the field that
+    // decision is based on is actually present.
+    const body = await (await request.get(`${API_BASE}/api/v1/health`)).json();
+
+    expect(body.env).toBe('test');
   });
 
   test('health body leaks no env values, hosts or credentials', async ({ request }) => {
@@ -27,6 +40,8 @@ test.describe('health and auth', () => {
       'S3_ACCESS_KEY',
       'DATABASE_URL',
       'REDIS_URL',
+      'REDIS_URL_TEST',
+      'BULLMQ_PREFIX',
       'postgres://',
       'redis://',
       'http://',
@@ -34,6 +49,10 @@ test.describe('health and auth', () => {
       'BEGIN PRIVATE KEY',
       '127.0.0.1',
       'localhost',
+      // env stays a bare label: no queue prefix, no host, no port.
+      'bull:',
+      '6379',
+      '5432',
     ]) {
       expect(raw, `health body must not contain "${forbidden}"`).not.toContain(forbidden);
     }

@@ -1,7 +1,8 @@
 import { Worker, type Job } from 'bullmq';
 import { getMessaging } from 'firebase-admin/messaging';
 import type { App } from 'firebase-admin/app';
-import { PUSH_QUEUE_NAME, createRedisConnection } from './queue';
+import { createRedisConnection } from './queue';
+import { assertQueueIsolation, resolveQueueConfig } from '../config/queue-config';
 import { deviceRepository, DeviceRepository } from '../repositories/device.repository';
 import { notificationRepository, NotificationRepository } from '../repositories/notification.repository';
 import { firebaseService, FirebaseService } from '../services/firebase.service';
@@ -268,14 +269,28 @@ let workerInstance: Worker | null = null;
 
 export function startPushWorker(): Worker {
   if (!workerInstance) {
+    // Fail fast rather than silently consuming another environment's jobs. A
+    // test worker on a shared prefix is the exact failure this guards: the jobs
+    // would disappear into a foreign queue with no error to trace.
+    assertQueueIsolation();
+
+    const config = resolveQueueConfig();
     const connection = createRedisConnection();
+
+    console.log(
+      `[PushWorker] starting env=${config.env} queue=${config.queueName} prefix=${config.prefix}`
+    );
+
     workerInstance = new Worker<PushJobPayload>(
-      PUSH_QUEUE_NAME,
+      config.queueName,
       async (job: Job<PushJobPayload>) => {
         return await pushWorkerProcessor.processPushJob(job.data);
       },
       {
         connection,
+        // Must match the producer's prefix or the worker will never see the
+        // jobs this process enqueued.
+        prefix: config.prefix,
         concurrency: 5,
       }
     );

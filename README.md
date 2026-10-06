@@ -100,7 +100,7 @@ In production, attach an equivalent public-read bucket policy (or serve via `S3_
 bun run dev:api             # API on :3001
 bun run dev:web             # web on :3000
 bun run db:generate && bun run db:migrate && bun run db:seed
-bun run db:clean            # wipe test data, keep the admin user
+bun run db:clean            # delete e2e-owned rows only; dev data + admin survive
 
 # production
 docker compose -f docker-compose.yml -f docker-compose.prod.yml \
@@ -112,7 +112,8 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml \
 bun test                    # unit + API integration (bun:test)
 bun run typecheck           # shared + api + web
 bun run lint                # eslint
-bun run e2e                 # Playwright (starts its own API + web)
+bun run e2e                 # Playwright (guards queue isolation, starts API + web)
+bun run e2e:guard           # check queue isolation only, never starts anything
 
 ```
 
@@ -133,10 +134,17 @@ bun run e2e -- e2e/send-schedule.spec.ts
 `playwright.config.ts` starts everything itself on **dedicated ports**
 (API `3101`, web `3100`), so it never depends on - or clobbers - a
 `dev:api` / `dev:web` you already have running on 3001/3000. It also runs
-`db:migrate` + `db:seed` first, and starts the API with `NODE_ENV=test`, which
-keeps the BullMQ worker off. Consequence: no real FCM ever fires during e2e, and
-a sent notification stays `queued` while a scheduled one stays `scheduled` and
-remains cancellable. Delivery-status transitions are covered by `bun test`.
+`db:migrate` + `db:seed` first, and starts the API with `NODE_ENV=test`,
+`REDIS_URL_TEST` and `BULLMQ_PREFIX=bull:test:`, which keeps the worker off **and**
+the queue isolated (see "Queue isolation"). Consequence: no real FCM ever fires
+during e2e, and a sent notification stays `queued` while a scheduled one stays
+`scheduled` and remains cancellable. Delivery-status transitions are covered by
+`bun test`.
+
+Because the queue is isolated by prefix *and* database, a running `dev:api` can
+no longer interfere — but `bun run e2e` still pre-flights and refuses to start
+rather than trusting that, because "should be fine" is how the original bug
+survived review.
 
 Specs live in `e2e/`:
 
@@ -286,6 +294,59 @@ an explicit "not configured" error. Check `s3` when uploads matter.
 
 The body carries booleans only. No host, bucket name, connection string or env
 value is ever returned or logged.
+
+## Queue isolation (non-negotiable)
+
+**No two environments may share a BullMQ queue.** A queue is identified by
+*Redis database + key prefix*, so both must differ.
+
+| Process | Redis | Prefix | Queue | Worker |
+|---------|-------|--------|-------|--------|
+| `bun run dev:api` | `REDIS_URL` (db 0) | `bull:dev:` | `push-send` | on |
+| `bun run e2e` / `NODE_ENV=test` | `REDIS_URL_TEST` (db 1) | `bull:test:` | `push-send` | off in e2e |
+| prod compose | `REDIS_URL` (db 0) | `bull:` | `push-send` | on |
+
+Resolved in one place: `apps/api/src/config/queue-config.ts`. The queue *name*
+is deliberately identical everywhere — isolation comes from the prefix, so job-id
+semantics cannot drift between environments.
+
+### Why this is enforced rather than documented
+
+A dev API and the e2e API used to share one Redis, one prefix and one queue. A
+dev API has its worker enabled, so it drained jobs the e2e suite had just
+enqueued. Because e2e apps carry fake service-account keys, the dev worker's
+`getAppClient()` hit a credential error and set `firebase_apps.is_active = false`
+mid-test. The composer checkbox is `:disabled="!app.isActive"`, so the test failed
+with **"app is inactive"** — a message pointing nowhere near the real cause.
+
+Deploying compose without this isolation would have reproduced the same bug with
+two containers instead of two processes.
+
+### Defence in depth
+
+1. **Namespace** — `bull:dev:` / `bull:test:` / `bull:` (above).
+2. **Database** — `REDIS_URL_TEST`, defaulting to db 1. A test process pointed at
+   db 0 is rewritten to db 1, because db 0 is dev/prod.
+3. **Fail fast** — `startPushWorker()` calls `assertQueueIsolation()` and refuses
+   to boot if `NODE_ENV=test` with a non-test prefix. A test worker on a shared
+   namespace would otherwise fail silently: jobs would vanish into a foreign queue.
+4. **Identity** — `GET /api/v1/health` reports `env`. A harness can ask "is what
+   is answering on :3001 a test instance?" before sharing anything with it.
+5. **Pre-flight guard** — `scripts/guard-e2e-isolation.sh`, wired into
+   `bun run e2e`, refuses to start when :3001 answers and is not a test instance.
+
+The guard **never kills another process**. `:3001` may be someone's real dev
+server; terminating it silently would be worse than a failed test run. It prints
+what to do and exits non-zero. Override with `DEV_API_PORT=<port>`, or check
+alone with `bun run e2e:guard`.
+
+### Test data
+
+`bun run db:clean` deletes **only e2e-owned rows** (apps/devices/notifications
+prefixed `E2E `, `UA `, `PROBE `, `e2e-`, `e2e-raw-token-`, or targeting an e2e
+app). It no longer wipes the database, so registered Firebase apps and dev
+notifications survive. It keys off names, not `is_active` — a status flag is not
+a reliable marker once a dev worker can flip it.
 
 ## Notification status vocabulary
 

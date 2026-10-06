@@ -1,6 +1,10 @@
 import { describe, expect, it, mock } from 'bun:test';
 import { HealthService, HEALTH_PROBE_TIMEOUT_MS } from './health.service';
 import { UploadFailedError } from './upload.service';
+import { resolveEnvironment } from '../config/queue-config';
+
+// `env` is derived from NODE_ENV at call time, so tests must not hardcode it.
+const ENV = resolveEnvironment(process.env.NODE_ENV);
 
 const ok = async () => undefined;
 const boom = async () => {
@@ -17,10 +21,15 @@ describe('HealthService', () => {
 
     const report = await service.check();
 
-    expect(Object.keys(report).sort()).toEqual(['db', 'ok', 'redis', 's3']);
-    expect(report).toEqual({ ok: true, db: true, redis: true, s3: true });
-    for (const value of Object.values(report)) {
-      expect(typeof value).toBe('boolean');
+    expect(Object.keys(report).sort()).toEqual(['db', 'env', 'ok', 'redis', 's3']);
+    expect(report).toEqual({ ok: true, db: true, redis: true, s3: true, env: ENV });
+    // Every value except the coarse env label stays a boolean.
+    for (const [key, value] of Object.entries(report)) {
+      if (key === 'env') {
+        expect(['dev', 'test', 'production']).toContain(value);
+      } else {
+        expect(typeof value).toBe('boolean');
+      }
     }
   });
 
@@ -29,25 +38,25 @@ describe('HealthService', () => {
 
     const report = await service.check();
 
-    expect(report).toEqual({ ok: true, db: true, redis: true, s3: false });
+    expect(report).toEqual({ ok: true, db: true, redis: true, s3: false, env: ENV });
   });
 
   it('reports ok false when db is down', async () => {
     const service = new HealthService({ db: mock(boom), redis: mock(ok), s3: mock(ok) });
 
-    expect(await service.check()).toEqual({ ok: false, db: false, redis: true, s3: true });
+    expect(await service.check()).toEqual({ ok: false, db: false, redis: true, s3: true, env: ENV });
   });
 
   it('reports ok false when redis is down', async () => {
     const service = new HealthService({ db: mock(ok), redis: mock(boom), s3: mock(ok) });
 
-    expect(await service.check()).toEqual({ ok: false, db: true, redis: false, s3: true });
+    expect(await service.check()).toEqual({ ok: false, db: true, redis: false, s3: true, env: ENV });
   });
 
   it('reports ok false only when both db and redis are down', async () => {
     const service = new HealthService({ db: mock(boom), redis: mock(boom), s3: mock(ok) });
 
-    expect(await service.check()).toEqual({ ok: false, db: false, redis: false, s3: true });
+    expect(await service.check()).toEqual({ ok: false, db: false, redis: false, s3: true, env: ENV });
   });
 
   it('never throws when a driver rejects', async () => {
@@ -64,7 +73,7 @@ describe('HealthService', () => {
     });
 
     const report = await service.check();
-    expect(report).toEqual({ ok: false, db: false, redis: false, s3: false });
+    expect(report).toEqual({ ok: false, db: false, redis: false, s3: false, env: ENV });
   });
 
   it('never throws when a probe factory throws synchronously', async () => {
@@ -132,7 +141,9 @@ describe('HealthService', () => {
     const report = await service.check();
     const body = JSON.stringify(report);
 
-    expect(body).toBe('{"ok":false,"db":false,"redis":false,"s3":false}');
+    // Exact body, including env: this is a public contract and a stable key
+    // order is what stops an accidental extra field from shipping.
+    expect(body).toBe(`{"ok":false,"db":false,"redis":false,"s3":false,"env":"${ENV}"}`);
     for (const secret of [
       'hunter2',
       'supersecret',
@@ -158,6 +169,10 @@ describe('HealthService', () => {
     }
     expect(body).not.toContain('DATABASE_URL');
     expect(body).not.toContain('REDIS_URL');
+    // `env` is a label only. It must never grow a prefix, host or db number.
+    expect(body).not.toContain('bull:');
+    expect(body).not.toContain('6379');
+    expect(body).not.toContain('redis://');
   });
 
   it('setProbes swaps drivers without touching the real ones', async () => {

@@ -1,6 +1,9 @@
 import { describe, expect, it, afterAll } from 'bun:test';
 import { app } from '../index';
 import { healthService } from '../services/health.service';
+import { resolveEnvironment } from '../config/queue-config';
+
+const ENV = resolveEnvironment(process.env.NODE_ENV);
 
 const B = 'http://localhost/api/v1';
 
@@ -17,18 +20,29 @@ describe('GET /api/v1/health', () => {
     expect(res.status).toBe(200);
   });
 
-  it('returns exactly { ok, db, redis, s3 } against real docker services', async () => {
+  it('returns exactly { ok, db, redis, s3, env } against real docker services', async () => {
     const res = await app.handle(new Request(`${B}/health`));
     const body = (await res.json()) as Record<string, unknown>;
 
-    expect(Object.keys(body).sort()).toEqual(['db', 'ok', 'redis', 's3']);
+    expect(Object.keys(body).sort()).toEqual(['db', 'env', 'ok', 'redis', 's3']);
     expect(typeof body.ok).toBe('boolean');
     expect(typeof body.db).toBe('boolean');
     expect(typeof body.redis).toBe('boolean');
     expect(typeof body.s3).toBe('boolean');
-    for (const value of Object.values(body)) {
-      expect(typeof value).toBe('boolean');
+    for (const [key, value] of Object.entries(body)) {
+      if (key === 'env') {
+        expect(['dev', 'test', 'production']).toContain(value as string);
+      } else {
+        expect(typeof value).toBe('boolean');
+      }
     }
+  });
+
+  it('reports env "test" under NODE_ENV=test so a harness can identify it', async () => {
+    // This is the field the e2e guard reads to tell a test API from a dev API
+    // before sharing a queue with it.
+    const body = (await (await app.handle(new Request(`${B}/health`))).json()) as any;
+    expect(body.env).toBe(ENV);
   });
 
   it('reports db and redis up when compose is running', async () => {
@@ -47,7 +61,7 @@ describe('GET /api/v1/health', () => {
 
     const body = (await (await app.handle(new Request(`${B}/health`))).json()) as any;
 
-    expect(body).toEqual({ ok: true, db: true, redis: true, s3: false });
+    expect(body).toEqual({ ok: true, db: true, redis: true, s3: false, env: ENV });
   });
 
   it('never returns env secrets, hosts or connection strings', async () => {
@@ -60,12 +74,17 @@ describe('GET /api/v1/health', () => {
       'S3_ACCESS_KEY',
       'DATABASE_URL',
       'REDIS_URL',
+      'REDIS_URL_TEST',
+      'BULLMQ_PREFIX',
       'postgres://',
       'redis://',
       'http://',
       'localhost:9000',
       'minioadmin',
       'BEGIN PRIVATE KEY',
+      // `env` must stay a bare label: no queue prefix, no host, no port.
+      'bull:',
+      '6379',
     ];
 
     for (const secret of forbidden) {

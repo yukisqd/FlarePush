@@ -2,7 +2,7 @@
  * Dependency health for GET /api/v1/health.
  *
  * Contract (stable, documented in README):
- *   { ok: boolean, db: boolean, redis: boolean, s3: boolean }
+ *   { ok: boolean, db: boolean, redis: boolean, s3: boolean, env: string }
  *
  * `ok` is true only when db AND redis are up. S3 is reported but deliberately
  * excluded from `ok`: the send path (text, data, topics, scheduling, history)
@@ -12,8 +12,12 @@
  * SECURITY: this service returns booleans and nothing else. No host, no bucket
  * name, no connection string, no env value and no upstream error message ever
  * reaches the response body or the log line. Upstream errors are logged as a
- * bare dependency name.
+ * bare dependency name. `env` is the one addition: a coarse NODE_ENV-derived
+ * label ('dev' | 'test' | 'production') with no connection detail in it, which
+ * the e2e runner uses to refuse to share a queue with a dev API.
  */
+
+import { resolveEnvironment } from '../config/queue-config';
 
 export const HEALTH_PROBE_TIMEOUT_MS = 1000;
 
@@ -24,6 +28,11 @@ export interface HealthReport {
   redis: boolean;
   /** Object storage. Reported for the upload path; does not affect `ok`. */
   s3: boolean;
+  /**
+   * Environment name derived from NODE_ENV. Lets a harness identify a test
+   * instance without any connection detail leaking.
+   */
+  env: 'dev' | 'test' | 'production';
 }
 
 export type DependencyName = 'db' | 'redis' | 's3';
@@ -143,7 +152,16 @@ export class HealthService {
       probeWithTimeout('s3', () => this.probes!.s3(), this.timeoutMs),
     ]);
 
-    return { ok: db && redis, db, redis, s3 };
+    // `env` is the environment name resolved from NODE_ENV (see
+    // config/queue-config.ts): 'dev' | 'test' | 'production'.
+    //
+    // This is deliberately a coarse label and nothing more — no hostname, no
+    // prefix, no db number, no connection string. It exists so a harness can
+    // ask "is whatever is answering on :3001 a test instance?" before running
+    // against it, which is how the e2e runner avoids silently sharing a queue
+    // with a dev API. Exposing that flag is safe precisely because it reveals
+    // nothing beyond what NODE_ENV already implies.
+    return { ok: db && redis, db, redis, s3, env: resolveEnvironment(process.env.NODE_ENV) };
   }
 }
 
