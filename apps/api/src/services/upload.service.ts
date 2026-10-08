@@ -15,6 +15,24 @@ export interface StorageWriter {
   putObject(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
 }
 
+export interface StorageDeletable {
+  deleteObject(key: string): Promise<void>;
+}
+
+export interface StorageDeleter {
+  deleteObject(key: string): Promise<void>;
+}
+
+export interface StoredObject {
+  key: string;
+  sizeBytes: number | null;
+  contentType: string | null;
+}
+
+export interface StorageLister {
+  listObjects(): Promise<StoredObject[]>;
+}
+
 export interface UploadConfig {
   endpoint: string;
   bucket: string;
@@ -38,13 +56,6 @@ export class UploadFailedError extends Error {
   }
 }
 
-/**
- * Reads object-storage config from the environment.
- *
- * Exported so the health probe can report `s3: false` for unconfigured
- * storage without duplicating the variable list. Throws UploadFailedError
- * when anything required is missing.
- */
 export function readUploadConfig(): UploadConfig {
   const endpoint = process.env.S3_ENDPOINT;
   const bucket = process.env.S3_BUCKET;
@@ -67,7 +78,12 @@ export function readUploadConfig(): UploadConfig {
   };
 }
 
-class BunS3StorageWriter implements StorageWriter {
+export function buildPublicUrl(config: UploadConfig, key: string): string {
+  const base = (config.publicBaseUrl || config.endpoint).replace(/\/+$/, '');
+  return `${base}/${config.bucket}/${key}`;
+}
+
+export class BunS3Storage implements StorageWriter, StorageDeleter, StorageLister {
   private client: S3Client;
 
   constructor(config: UploadConfig) {
@@ -83,6 +99,27 @@ class BunS3StorageWriter implements StorageWriter {
   async putObject(key: string, bytes: Uint8Array, contentType: string): Promise<void> {
     await this.client.write(key, bytes, { type: contentType });
   }
+
+  async deleteObject(key: string): Promise<void> {
+    await this.client.delete(key);
+  }
+
+  async listObjects(): Promise<StoredObject[]> {
+    const objects: StoredObject[] = [];
+    let continuationToken: string | undefined;
+    do {
+      const page = await this.client.list({ limit: 1000, continuationToken });
+      for (const item of page.contents ?? []) {
+        objects.push({
+          key: item.key,
+          sizeBytes: typeof item.size === 'number' ? item.size : null,
+          contentType: (item as { type?: string }).type ?? null,
+        });
+      }
+      continuationToken = page.isTruncated ? page.nextContinuationToken : undefined;
+    } while (continuationToken);
+    return objects;
+  }
 }
 
 export class UploadService {
@@ -94,12 +131,10 @@ export class UploadService {
     this.config = config;
   }
 
-  /** Test hook: inject a mock storage writer (no real S3 writes). */
   setStorageWriter(writer: StorageWriter | undefined): void {
     this.writer = writer;
   }
 
-  /** Test hook: inject explicit storage config (avoids env dependence). */
   setConfig(config: UploadConfig | undefined): void {
     this.config = config;
   }
@@ -122,16 +157,14 @@ export class UploadService {
       IMAGE_EXT_BY_MIME[file.contentType as keyof typeof IMAGE_EXT_BY_MIME];
     const key = `notifications/${crypto.randomUUID()}.${ext}`;
 
-    const writer = this.writer ?? new BunS3StorageWriter(config);
+    const writer = this.writer ?? new BunS3Storage(config);
     try {
       await writer.putObject(key, file.bytes, file.contentType);
     } catch (err: unknown) {
-      // Never leak credentials or internals; surface a retryable failure.
       throw new UploadFailedError('Image upload failed, please retry');
     }
 
-    const base = (config.publicBaseUrl || config.endpoint).replace(/\/+$/, '');
-    return { url: `${base}/${config.bucket}/${key}` };
+    return { url: buildPublicUrl(config, key) };
   }
 }
 
