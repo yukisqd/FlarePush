@@ -8,7 +8,7 @@ import {
   type ImageEntity,
   type ImageListFilters,
 } from '../repositories/image.repository';
-import { getPushQueue } from '../workers/queue';
+import { getPushQueue, buildImageCleanupJobId } from '../workers/queue';
 import {
   BunS3Storage,
   readUploadConfig,
@@ -18,10 +18,6 @@ import {
 
 export interface StorageWithPublicUrl extends StorageDeleter, StorageLister {
   publicUrl(key: string): string;
-}
-
-function imageCleanupJobId(imageId: string): string {
-  return `image_${imageId}`;
 }
 
 function toPublic(row: ImageEntity): ImagePublic {
@@ -60,7 +56,7 @@ export class ImageService {
   }
 
   private async removeCleanupJob(imageId: string): Promise<void> {
-    const job = await this.queue.getJob(imageCleanupJobId(imageId));
+    const job = await this.queue.getJob(buildImageCleanupJobId(imageId));
     await job?.remove();
   }
 
@@ -69,7 +65,7 @@ export class ImageService {
       'delete-image',
       { imageId },
       {
-        jobId: imageCleanupJobId(imageId),
+        jobId: buildImageCleanupJobId(imageId),
         delay: Math.max(expiresAt.getTime() - Date.now(), 0),
       },
     );
