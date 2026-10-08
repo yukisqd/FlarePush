@@ -10,11 +10,14 @@ import {
 import { getPushQueue } from '../workers/queue';
 import {
   BunS3Storage,
-  buildPublicUrl,
   readUploadConfig,
   type StorageDeleter,
   type StorageLister,
 } from './upload.service';
+
+export interface StorageWithPublicUrl extends StorageDeleter, StorageLister {
+  publicUrl(key: string): string;
+}
 
 function imageCleanupJobId(imageId: string): string {
   return `image_${imageId}`;
@@ -47,21 +50,17 @@ export class ImageService {
   constructor(
     private readonly repo: ImageRepositoryLike = imageRepository,
     private readonly queue: Queue = getPushQueue(),
-    private readonly storage: (() => StorageDeleter & StorageLister) | (StorageDeleter & StorageLister) = () =>
+    private readonly storage: () => StorageWithPublicUrl = () =>
       new BunS3Storage(readUploadConfig()),
   ) {}
 
-  private getStorage(): StorageDeleter & StorageLister {
-    return typeof this.storage === 'function' ? this.storage() : this.storage;
+  private getStorage(): StorageWithPublicUrl {
+    return this.storage();
   }
 
   private async removeCleanupJob(imageId: string): Promise<void> {
-    try {
-      const job = await this.queue.getJob(imageCleanupJobId(imageId));
-      await job?.remove();
-    } catch {
-      // Nothing to remove.
-    }
+    const job = await this.queue.getJob(imageCleanupJobId(imageId));
+    await job?.remove();
   }
 
   private async scheduleCleanup(imageId: string, expiresAt: Date): Promise<void> {
@@ -104,11 +103,11 @@ export class ImageService {
   }
 
   async setExpiry(id: string, expiresAt: Date | null): Promise<ImagePublic | null> {
-    await this.removeCleanupJob(id);
     const updated = await this.repo.update(id, { expiresAt });
     if (!updated) return null;
-    if (expiresAt) {
-      await this.scheduleCleanup(id, expiresAt);
+    await this.removeCleanupJob(id);
+    if (updated.expiresAt) {
+      await this.scheduleCleanup(id, updated.expiresAt);
     }
     return toPublic(updated);
   }
@@ -128,8 +127,8 @@ export class ImageService {
   }
 
   async syncFromBucket(): Promise<{ imported: number; total: number }> {
-    const objects = await this.getStorage().listObjects();
-    const config = readUploadConfig();
+    const s = this.getStorage();
+    const objects = await s.listObjects();
 
     const rows: CreateImageData[] = [];
     for (const object of objects) {
@@ -138,7 +137,7 @@ export class ImageService {
       if (!mime || !object.key.startsWith('notifications/')) continue;
       rows.push({
         key: object.key,
-        url: buildPublicUrl(config, object.key),
+        url: s.publicUrl(object.key),
         contentType: object.contentType ?? mime,
         sizeBytes: object.sizeBytes ?? null,
       });

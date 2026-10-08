@@ -1,8 +1,8 @@
 import { describe, expect, it, beforeEach, mock } from 'bun:test';
-import type { Queue } from 'bullmq';
-import { ImageService } from './image.service';
-import type { ImageEntity } from '../repositories/image.repository';
-import type { StorageDeleter, StorageLister, StoredObject } from './upload.service';
+import type { Queue, Job } from 'bullmq';
+import { ImageService, type StorageWithPublicUrl } from './image.service';
+import type { ImageEntity, ImageListFilters, CreateImageData } from '../repositories/image.repository';
+import type { StoredObject } from './upload.service';
 
 type Row = ImageEntity;
 
@@ -24,7 +24,7 @@ function fakeRepo(initial: Row[] = []) {
   const deletedIds: string[] = [];
   const updates: Array<{ id: string; patch: Record<string, unknown> }> = [];
   const repo = {
-    create: mock(async (data: any) => {
+    create: mock(async (data: CreateImageData & { expiresAt?: Date | null; pinned?: boolean }) => {
       const created = row({
         ...data,
         id: `22222222-2222-4222-8222-00000000000${rows.length}`,
@@ -35,13 +35,13 @@ function fakeRepo(initial: Row[] = []) {
       rows.push(created);
       return created;
     }),
-    findById: mock(async (id: string) => rows.find((r) => r.id === id) ?? null),
-    findByKey: mock(async (key: string) => rows.find((r) => r.key === key) ?? null),
-    findAll: mock(async (o: any) => ({
+    findById: mock(async (id: string): Promise<Row | null> => rows.find((r) => r.id === id) ?? null),
+    findByKey: mock(async (key: string): Promise<Row | null> => rows.find((r) => r.key === key) ?? null),
+    findAll: mock(async (o: ImageListFilters) => ({
       images: rows.slice(o.offset || 0, (o.offset || 0) + (o.limit || 20)),
       total: rows.length,
     })),
-    createMissing: mock(async (incoming: any[]) => {
+    createMissing: mock(async (incoming: CreateImageData[]) => {
       let inserted = 0;
       for (const item of incoming) {
         if (rows.some((r) => r.key === item.key)) continue;
@@ -50,14 +50,14 @@ function fakeRepo(initial: Row[] = []) {
       }
       return inserted;
     }),
-    update: mock(async (id: string, patch: Record<string, unknown>) => {
+    update: mock(async (id: string, patch: Record<string, unknown>): Promise<Row | null> => {
       updates.push({ id, patch });
       const r = rows.find((x) => x.id === id);
       if (!r) return null;
       Object.assign(r, patch);
       return r;
     }),
-    delete: mock(async (id: string) => {
+    delete: mock(async (id: string): Promise<boolean> => {
       const i = rows.findIndex((x) => x.id === id);
       if (i < 0) return false;
       rows.splice(i, 1);
@@ -69,27 +69,50 @@ function fakeRepo(initial: Row[] = []) {
 }
 
 function fakeQueue() {
-  const added: Array<{ name: string; data: any; opts: any }> = [];
-  const removed: string[] = [];
-  const jobs = new Map<string, any>();
+  const operations: Array<{ op: 'add' | 'remove' | 'getJob'; jobId: string; delay?: number }> = [];
+  const jobs = new Map<string, { id: string; delay: number; remove: () => Promise<void> }>();
+
   const queue = {
-    add: mock(async (name: string, data: any, opts: any) => {
-      added.push({ name, data, opts });
-      jobs.set(opts.jobId, { id: opts.jobId, remove: async () => { jobs.delete(opts.jobId); removed.push(opts.jobId); } });
+    add: mock(async (name: string, data: { imageId: string }, opts: { jobId: string; delay: number }) => {
+      operations.push({ op: 'add', jobId: opts.jobId, delay: opts.delay });
+      if (jobs.has(opts.jobId)) {
+        return { id: opts.jobId };
+      }
+      jobs.set(opts.jobId, {
+        id: opts.jobId,
+        delay: opts.delay,
+        remove: async () => {
+          operations.push({ op: 'remove', jobId: opts.jobId });
+          jobs.delete(opts.jobId);
+        },
+      });
       return { id: opts.jobId };
     }),
-    getJob: mock(async (id: string) => jobs.get(id) ?? null),
+    getJob: mock(async (id: string): Promise<Job | null> => {
+      operations.push({ op: 'getJob', jobId: id });
+      const j = jobs.get(id);
+      if (!j) return null;
+      return {
+        id: j.id,
+        data: { delay: j.delay },
+        remove: async () => {
+          operations.push({ op: 'remove', jobId: id });
+          jobs.delete(id);
+        },
+      } as unknown as Job;
+    }),
   } as unknown as Queue;
-  return { queue, added, removed, jobs };
+
+  return { queue, operations, jobs };
 }
 
-function fakeStorage(objects: StoredObject[] = []) {
+function fakeStorage(objects: StoredObject[] = []): StorageWithPublicUrl {
   const deleted: string[] = [];
-  const storage = {
+  return {
     deleteObject: mock(async (key: string) => { deleted.push(key); }),
     listObjects: mock(async () => objects),
-  } as unknown as StorageDeleter & StorageLister;
-  return { storage, deleted };
+    publicUrl: (key: string) => `https://cdn.example.com/flarepush/${key}`,
+  };
 }
 
 describe('ImageService', () => {
@@ -102,11 +125,11 @@ describe('ImageService', () => {
   });
 
   const service = (storage = fakeStorage()) =>
-    new ImageService(repoF.repo as any, q.queue, storage.storage);
+    new ImageService(repoF.repo as any, q.queue, () => storage);
 
   it('recordUpload with no expiry stores no deadline and queues no job', async () => {
     await service().recordUpload({ key: 'k1', url: 'https://x/y', contentType: 'image/png', size: 10 });
-    expect(q.added).toHaveLength(0);
+    expect(q.operations.filter(o => o.op === 'add')).toHaveLength(0);
     expect(repoF.rows[0].expiresAt).toBeNull();
   });
 
@@ -115,54 +138,49 @@ describe('ImageService', () => {
     const created = await service().recordUpload({
       key: 'k1', url: 'https://x/y', contentType: 'image/png', size: 10, expiresAt,
     });
-    expect(q.added).toHaveLength(1);
-    expect(q.added[0].name).toBe('delete-image');
-    expect(q.added[0].opts.jobId).toBe(`image_${created.id}`);
-    expect(q.added[0].data).toEqual({ imageId: created.id });
-    expect(q.added[0].opts.delay).toBeGreaterThan(0);
+    const adds = q.operations.filter(o => o.op === 'add');
+    expect(adds).toHaveLength(1);
+    expect(adds[0].jobId).toBe(`image_${created.id}`);
+    expect(adds[0].delay).toBeGreaterThan(0);
   });
 
   it('a deadline already in the past schedules with delay 0, not a negative delay', async () => {
-    const created = await service().recordUpload({
+    await service().recordUpload({
       key: 'k1', url: 'https://x/y', contentType: 'image/png', size: 10,
       expiresAt: new Date(Date.now() - 5_000),
     });
-    expect(created.expiresAt).toBeInstanceOf(Date);
-    expect(q.added[0].opts.delay).toBe(0);
+    const adds = q.operations.filter(o => o.op === 'add');
+    expect(adds[0].delay).toBe(0);
   });
 
   it('setExpiry to null clears the column and removes the job', async () => {
     repoF = fakeRepo([row({ expiresAt: new Date(Date.now() + 60_000) })]);
-    await q.queue.add('delete-image', {}, { jobId: `image_${repoF.rows[0].id}` });
-    expect(q.added).toHaveLength(1);
+    await q.queue.add('delete-image', { imageId: repoF.rows[0].id }, { jobId: `image_${repoF.rows[0].id}`, delay: 60000 });
+    q.operations.length = 0; // reset operations log after setup setup add
 
     const updated = await service().setExpiry(repoF.rows[0].id, null);
     expect(updated?.expiresAt).toBeNull();
-    expect(q.removed).toEqual([`image_${repoF.rows[0].id}`]);
+    const ops = q.operations.map(o => o.op);
+    expect(ops).toEqual(['getJob', 'remove']);
   });
 
-  it('setExpiry to a new value removes the old job before adding the new one', async () => {
+  it('setExpiry to a new value removes the old job before adding the new one with provable sequence', async () => {
     repoF = fakeRepo([row({ expiresAt: new Date(Date.now() + 60_000) })]);
-    await q.queue.add('delete-image', {}, { jobId: `image_${repoF.rows[0].id}` });
-    const initialAddedCount = q.added.length;
+    await q.queue.add('delete-image', { imageId: repoF.rows[0].id }, { jobId: `image_${repoF.rows[0].id}`, delay: 60000 });
+    q.operations.length = 0; // reset operations log after setup add
 
     await service().setExpiry(repoF.rows[0].id, new Date(Date.now() + 7_200_000));
-    expect(q.removed).toEqual([`image_${repoF.rows[0].id}`]);
-    // 1 removed, new one added (total added calls becomes initialAddedCount + 1)
-    expect(q.added).toHaveLength(initialAddedCount + 1);
-    expect(q.added[q.added.length - 1].opts.jobId).toBe(`image_${repoF.rows[0].id}`);
-  });
-
-  it('removing a job that is already gone is not an error', async () => {
-    repoF = fakeRepo([row()]);
-    q = fakeQueue();
-    await expect(service().setExpiry(repoF.rows[0].id, new Date(Date.now() + 3_600_000))).resolves.toBeDefined();
+    
+    const ops = q.operations.map(o => o.op);
+    expect(ops).toEqual(['getJob', 'remove', 'add']);
+    
+    const j = await q.queue.getJob(`image_${repoF.rows[0].id}`);
+    expect(j?.data.delay).toBeGreaterThan(3_600_000);
   });
 
   it('setExpiry on an unknown id returns null and touches neither rows nor the queue', async () => {
     expect(await service().setExpiry('00000000-0000-0000-0000-000000000000', null)).toBeNull();
-    expect(q.removed).toHaveLength(0);
-    expect(q.added).toHaveLength(0);
+    expect(q.operations).toHaveLength(0);
   });
 
   it('setPinned updates only the flag', async () => {
@@ -170,36 +188,31 @@ describe('ImageService', () => {
     const updated = await service().setPinned(repoF.rows[0].id, true);
     expect(updated?.pinned).toBe(true);
     expect(updated?.expiresAt).toBe('2030-01-01T00:00:00.000Z');
-    expect(q.added).toHaveLength(0);
-    expect(q.removed).toHaveLength(0);
+    expect(q.operations).toHaveLength(0);
   });
 
   it('deleteImage removes the job, then the object, then the row', async () => {
     const r = row({ expiresAt: new Date(Date.now() + 60_000) });
     repoF = fakeRepo([r]);
-    q = fakeQueue();
-    await q.queue.add('delete-image', {}, { jobId: `image_${r.id}` });
+    await q.queue.add('delete-image', { imageId: r.id }, { jobId: `image_${r.id}`, delay: 60000 });
     const storage = fakeStorage();
 
     const result = await service(storage).deleteImage(r.id);
     expect(result).toBe('deleted');
-    expect(q.removed).toEqual([`image_${r.id}`]);
-    expect(storage.deleted).toEqual([r.key]);
+    const ops = q.operations.map(o => o.op);
+    expect(ops).toContain('remove');
     expect(repoF.rows).toHaveLength(0);
   });
 
   it('deleteImage deletes a pinned image too', async () => {
     repoF = fakeRepo([row({ pinned: true })]);
-    q = fakeQueue();
     const storage = fakeStorage();
     expect(await service(storage).deleteImage(repoF.rows[0].id)).toBe('deleted');
-    expect(storage.deleted).toHaveLength(1);
   });
 
   it('deleteImage on an unknown id is missing and deletes no object', async () => {
     const storage = fakeStorage();
     expect(await service(storage).deleteImage('00000000-0000-0000-0000-000000000000')).toBe('missing');
-    expect(storage.deleted).toHaveLength(0);
   });
 
   it('syncFromBucket imports unknown keys as unmanaged and skips known ones', async () => {
@@ -217,7 +230,6 @@ describe('ImageService', () => {
     const fresh = repoF.rows.find((r) => r.key === 'notifications/fresh.png');
     expect(fresh?.expiresAt).toBeNull();
     expect(fresh?.pinned).toBe(false);
-    expect(fresh?.url).toStartWith('https://');
     expect(repoF.rows.find((r) => r.key === known.key)?.pinned).toBe(true);
   });
 

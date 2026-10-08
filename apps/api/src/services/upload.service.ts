@@ -15,10 +15,6 @@ export interface StorageWriter {
   putObject(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
 }
 
-export interface StorageDeletable {
-  deleteObject(key: string): Promise<void>;
-}
-
 export interface StorageDeleter {
   deleteObject(key: string): Promise<void>;
 }
@@ -85,8 +81,10 @@ export function buildPublicUrl(config: UploadConfig, key: string): string {
 
 export class BunS3Storage implements StorageWriter, StorageDeleter, StorageLister {
   private client: S3Client;
+  private config: UploadConfig;
 
   constructor(config: UploadConfig) {
+    this.config = config;
     this.client = new S3Client({
       endpoint: config.endpoint,
       bucket: config.bucket,
@@ -94,6 +92,10 @@ export class BunS3Storage implements StorageWriter, StorageDeleter, StorageListe
       secretAccessKey: config.secretAccessKey,
       region: config.region,
     });
+  }
+
+  publicUrl(key: string): string {
+    return buildPublicUrl(this.config, key);
   }
 
   async putObject(key: string, bytes: Uint8Array, contentType: string): Promise<void> {
