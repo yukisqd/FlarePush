@@ -41,9 +41,9 @@ const MIME_BY_EXTENSION = new Map<string, string>(
   IMAGE_MIME.map((mime) => [IMAGE_EXT_BY_MIME[mime], mime]),
 );
 
-type ImageRepositoryLike = Pick<
+export type ImageRepositoryLike = Pick<
   ImageRepository,
-  'create' | 'findById' | 'findAll' | 'createMissing' | 'update' | 'delete'
+  'create' | 'findById' | 'findByKey' | 'findAll' | 'createMissing' | 'update' | 'delete'
 >;
 
 export class ImageService {

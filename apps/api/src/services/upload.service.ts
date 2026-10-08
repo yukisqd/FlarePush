@@ -110,7 +110,7 @@ export class BunS3Storage implements StorageWriter, StorageDeleter, StorageListe
     const objects: StoredObject[] = [];
     let continuationToken: string | undefined;
     do {
-      const page = await this.client.list({ limit: 1000, continuationToken });
+      const page = await this.client.list({ continuationToken } as any);
       for (const item of page.contents ?? []) {
         objects.push({
           key: item.key,

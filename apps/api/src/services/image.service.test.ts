@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, mock } from 'bun:test';
 import type { Queue, Job } from 'bullmq';
-import { ImageService, type StorageWithPublicUrl } from './image.service';
+import { ImageService, type StorageWithPublicUrl, type ImageRepositoryLike } from './image.service';
 import type { ImageEntity, ImageListFilters, CreateImageData } from '../repositories/image.repository';
 import type { StoredObject } from './upload.service';
 
@@ -23,8 +23,8 @@ function fakeRepo(initial: Row[] = []) {
   const rows = [...initial];
   const deletedIds: string[] = [];
   const updates: Array<{ id: string; patch: Record<string, unknown> }> = [];
-  const repo = {
-    create: mock(async (data: CreateImageData & { expiresAt?: Date | null; pinned?: boolean }) => {
+  const repo: ImageRepositoryLike = {
+    create: mock(async (data: CreateImageData & { expiresAt?: Date | null; pinned?: boolean; sizeBytes?: number | null }) => {
       const created = row({
         ...data,
         id: `22222222-2222-4222-8222-00000000000${rows.length}`,
@@ -106,12 +106,13 @@ function fakeQueue() {
   return { queue, operations, jobs };
 }
 
-function fakeStorage(objects: StoredObject[] = []): StorageWithPublicUrl {
+function fakeStorage(objects: StoredObject[] = []): StorageWithPublicUrl & { deleted: string[] } {
   const deleted: string[] = [];
   return {
     deleteObject: mock(async (key: string) => { deleted.push(key); }),
     listObjects: mock(async () => objects),
-    publicUrl: (key: string) => `https://cdn.example.com/flarepush/${key}`,
+    publicUrl: (key: string) => `https://cdn.storage.example.com/flarepush/${key}`,
+    deleted,
   };
 }
 
@@ -125,7 +126,7 @@ describe('ImageService', () => {
   });
 
   const service = (storage = fakeStorage()) =>
-    new ImageService(repoF.repo as any, q.queue, () => storage);
+    new ImageService(repoF.repo, q.queue, () => storage);
 
   it('recordUpload with no expiry stores no deadline and queues no job', async () => {
     await service().recordUpload({ key: 'k1', url: 'https://x/y', contentType: 'image/png', size: 10 });
@@ -156,7 +157,7 @@ describe('ImageService', () => {
   it('setExpiry to null clears the column and removes the job', async () => {
     repoF = fakeRepo([row({ expiresAt: new Date(Date.now() + 60_000) })]);
     await q.queue.add('delete-image', { imageId: repoF.rows[0].id }, { jobId: `image_${repoF.rows[0].id}`, delay: 60000 });
-    q.operations.length = 0; // reset operations log after setup setup add
+    q.operations.length = 0;
 
     const updated = await service().setExpiry(repoF.rows[0].id, null);
     expect(updated?.expiresAt).toBeNull();
@@ -167,7 +168,7 @@ describe('ImageService', () => {
   it('setExpiry to a new value removes the old job before adding the new one with provable sequence', async () => {
     repoF = fakeRepo([row({ expiresAt: new Date(Date.now() + 60_000) })]);
     await q.queue.add('delete-image', { imageId: repoF.rows[0].id }, { jobId: `image_${repoF.rows[0].id}`, delay: 60000 });
-    q.operations.length = 0; // reset operations log after setup add
+    q.operations.length = 0;
 
     await service().setExpiry(repoF.rows[0].id, new Date(Date.now() + 7_200_000));
     
@@ -201,6 +202,7 @@ describe('ImageService', () => {
     expect(result).toBe('deleted');
     const ops = q.operations.map(o => o.op);
     expect(ops).toContain('remove');
+    expect(storage.deleted).toEqual([r.key]);
     expect(repoF.rows).toHaveLength(0);
   });
 
@@ -208,14 +210,16 @@ describe('ImageService', () => {
     repoF = fakeRepo([row({ pinned: true })]);
     const storage = fakeStorage();
     expect(await service(storage).deleteImage(repoF.rows[0].id)).toBe('deleted');
+    expect(storage.deleted).toHaveLength(1);
   });
 
   it('deleteImage on an unknown id is missing and deletes no object', async () => {
     const storage = fakeStorage();
     expect(await service(storage).deleteImage('00000000-0000-0000-0000-000000000000')).toBe('missing');
+    expect(storage.deleted).toHaveLength(0);
   });
 
-  it('syncFromBucket imports unknown keys as unmanaged and skips known ones', async () => {
+  it('syncFromBucket imports unknown keys as unmanaged and skips known ones and derives publicUrl from storage seam', async () => {
     const known = row({ key: 'notifications/known.png', pinned: true, expiresAt: new Date('2030-01-01T00:00:00Z') });
     repoF = fakeRepo([known]);
     const storage = fakeStorage([
@@ -230,6 +234,7 @@ describe('ImageService', () => {
     const fresh = repoF.rows.find((r) => r.key === 'notifications/fresh.png');
     expect(fresh?.expiresAt).toBeNull();
     expect(fresh?.pinned).toBe(false);
+    expect(fresh?.url).toBe('https://cdn.storage.example.com/flarepush/notifications/fresh.png');
     expect(repoF.rows.find((r) => r.key === known.key)?.pinned).toBe(true);
   });
 
