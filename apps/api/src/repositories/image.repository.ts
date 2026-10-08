@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, isNotNull, inArray } from 'drizzle-orm';
 import type { InferSelectModel, SQL } from 'drizzle-orm';
 import { db } from '../db';
 import { images } from '../../../../drizzle/schema';
@@ -35,11 +35,7 @@ const imageColumns = {
 
 function buildFilter(options: ImageListFilters): SQL | undefined {
   const clauses = [
-    options.expiring === true
-      ? isNotNull(images.expiresAt)
-      : options.expiring === false
-        ? isNull(images.expiresAt)
-        : undefined,
+    options.expiring === true ? isNotNull(images.expiresAt) : undefined,
     options.pinned === undefined ? undefined : eq(images.pinned, options.pinned),
   ].filter((c): c is SQL => c !== undefined);
   return clauses.length ? and(...clauses) : undefined;

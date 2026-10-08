@@ -1,4 +1,5 @@
 import { describe, expect, it, afterAll } from 'bun:test';
+import { inArray } from 'drizzle-orm';
 import { db, images } from '../db';
 import { imageRepository } from './image.repository';
 import type { ImageEntity } from './image.repository';
@@ -21,7 +22,7 @@ async function seed(over: Partial<Parameters<typeof imageRepository.create>[0]> 
 
 describe('ImageRepository', () => {
   afterAll(async () => {
-    if (rows.length) await db.delete(images);
+    if (rows.length) await db.delete(images).where(inArray(images.id, rows));
   });
 
   it('defaults to unpinned with no expiry', async () => {
@@ -31,8 +32,12 @@ describe('ImageRepository', () => {
     expect(row.key).toStartWith('notifications/');
   });
 
-  it('finds by key as well as by id, because adoption only knows keys', async () => {
+  it('finds by id and key, because adoption only knows keys', async () => {
     const row = await seed();
+    const foundById = await imageRepository.findById(row.id);
+    expect(foundById?.id).toBe(row.id);
+    expect(await imageRepository.findById('00000000-0000-0000-0000-000000000000')).toBeNull();
+
     expect((await imageRepository.findByKey(row.key))?.id).toBe(row.id);
     expect(await imageRepository.findByKey('notifications/nope.png')).toBeNull();
   });
@@ -40,16 +45,19 @@ describe('ImageRepository', () => {
   it('createMissing inserts unknown keys and skips known ones', async () => {
     const known = await seed();
     const fresh = base();
-    rows.push('');
     const inserted = await imageRepository.createMissing([
       { key: known.key, url: known.url, contentType: 'image/png' },
       { key: fresh, url: `https://cdn.example.com/flarepush/${fresh}`, contentType: 'image/jpeg', sizeBytes: 7 },
     ]);
     expect(inserted).toBe(1);
     const adopted = await imageRepository.findByKey(fresh);
-    expect(adopted?.contentType).toBe('image/jpeg');
-    expect(adopted?.expiresAt).toBeNull();
-    expect(adopted?.pinned).toBe(false);
+    expect(adopted).not.toBeNull();
+    if (adopted) {
+      rows.push(adopted.id);
+      expect(adopted.contentType).toBe('image/jpeg');
+      expect(adopted.expiresAt).toBeNull();
+      expect(adopted.pinned).toBe(false);
+    }
   });
 
   it('createMissing with an empty list is a no-op', async () => {
@@ -83,7 +91,7 @@ describe('ImageRepository', () => {
   it('findAll applies expiring and pinned filters, and count agrees', async () => {
     const expiring = await seed({ expiresAt: new Date('2030-01-01T00:00:00Z'), pinned: true });
     await seed({ pinned: true });
-    await seed();
+    const unexpiring = await seed();
 
     const expiringOnly = await imageRepository.findAll({ expiring: true, limit: 100 });
     expect(expiringOnly.images.map((i) => i.id)).toContain(expiring.id);
@@ -92,8 +100,9 @@ describe('ImageRepository', () => {
     const pinnedOnly = await imageRepository.findAll({ pinned: true, limit: 100 });
     expect(pinnedOnly.images.every((i) => i.pinned)).toBe(true);
 
-    const none = await imageRepository.findAll({ expiring: false, limit: 100 });
-    expect(none.images.some((i) => i.expiresAt !== null)).toBe(false);
+    const unfiltered = await imageRepository.findAll({ expiring: false, limit: 100 });
+    expect(unfiltered.images.map((i) => i.id)).toContain(unexpiring.id);
+    expect(unfiltered.images.map((i) => i.id)).toContain(expiring.id);
   });
 
   it('clamps limit to 100 and defaults offset to 0', async () => {
