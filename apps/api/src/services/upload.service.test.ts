@@ -5,7 +5,6 @@ import {
   UploadService,
   UploadValidationError,
   type StorageWriter,
-  type StorageDeleter,
   type UploadConfig,
 } from './upload.service';
 import type { ImageService } from './image.service';
@@ -21,7 +20,7 @@ const testConfig: UploadConfig = {
 
 function makeWriter() {
   const calls: Array<{ key: string; size: number; contentType: string }> = [];
-  const writer: StorageWriter & StorageDeleter = {
+  const writer: StorageWriter = {
     putObject: mock(async (key: string, bytes: Uint8Array, contentType: string) => {
       calls.push({ key, size: bytes.byteLength, contentType });
     }),
@@ -154,14 +153,14 @@ describe('UploadService (Unit)', () => {
 describe('UploadService with an images row', () => {
   function makeRecordingWriter() {
     const deleted: string[] = [];
-    const writer: StorageWriter & StorageDeleter = {
+    const writer: StorageWriter = {
       putObject: mock(async () => {}),
       deleteObject: mock(async (key: string) => { deleted.push(key); }),
     };
     return { writer, deleted };
   }
 
-  const createdRow = (over: Record<string, unknown> = {}) => ({
+  const createdRow = (over: Record<string, unknown> = {}): ImageEntity => ({
     id: '55555555-5555-4555-8555-555555555555',
     key: '', url: '', contentType: 'image/png', sizeBytes: 4,
     expiresAt: null as Date | null, pinned: false,
@@ -170,7 +169,8 @@ describe('UploadService with an images row', () => {
 
   it('returns the created row alongside the url', async () => {
     const { writer } = makeRecordingWriter();
-    const images = { recordUpload: mock(async (i: any) => createdRow(i)) } as unknown as ImageService;
+    const recordUploadMock = mock(async (input: Parameters<ImageService['recordUpload']>[0]) => createdRow(input));
+    const images = { recordUpload: recordUploadMock } as unknown as ImageService;
     const service = new UploadService(writer, testConfig, () => images);
 
     const res = await service.uploadImage({ bytes: new Uint8Array([1]), contentType: 'image/png', size: 1 });
@@ -180,25 +180,31 @@ describe('UploadService with an images row', () => {
 
   it('forwards expiresInHours as an absolute deadline', async () => {
     const { writer } = makeRecordingWriter();
-    const images = { recordUpload: mock(async (i: any) => createdRow(i)) } as unknown as ImageService;
+    const recordUploadMock = mock(async (input: Parameters<ImageService['recordUpload']>[0]) => createdRow(input));
+    const images = { recordUpload: recordUploadMock } as unknown as ImageService;
     const service = new UploadService(writer, testConfig, () => images);
 
     const before = Date.now();
     await service.uploadImage({ bytes: new Uint8Array([1]), contentType: 'image/png', size: 1 }, { expiresInHours: 6 });
 
-    const call = (images.recordUpload as any).mock.calls[0][0];
-    expect(call.expiresAt).toBeInstanceOf(Date);
-    expect(call.expiresAt.getTime()).toBeGreaterThanOrEqual(before + 6 * 3_600_000 - 1000);
-    expect(call.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + 6 * 3_600_000);
+    expect(recordUploadMock).toHaveBeenCalledTimes(1);
+    const callInput = recordUploadMock.mock.calls[0][0];
+    expect(callInput.expiresAt).toBeInstanceOf(Date);
+    const expiresAtDate = callInput.expiresAt as Date;
+    expect(expiresAtDate.getTime()).toBeGreaterThanOrEqual(before + 6 * 3_600_000 - 1000);
+    expect(expiresAtDate.getTime()).toBeLessThanOrEqual(Date.now() + 6 * 3_600_000);
   });
 
   it('passes expiresAt null when no interval is chosen, so the image is kept forever', async () => {
     const { writer } = makeRecordingWriter();
-    const images = { recordUpload: mock(async (i: any) => createdRow(i)) } as unknown as ImageService;
+    const recordUploadMock = mock(async (input: Parameters<ImageService['recordUpload']>[0]) => createdRow(input));
+    const images = { recordUpload: recordUploadMock } as unknown as ImageService;
     const service = new UploadService(writer, testConfig, () => images);
 
     await service.uploadImage({ bytes: new Uint8Array([1]), contentType: 'image/png', size: 1 });
-    expect((images.recordUpload as any).mock.calls[0][0].expiresAt).toBeNull();
+    expect(recordUploadMock).toHaveBeenCalledTimes(1);
+    const callInput = recordUploadMock.mock.calls[0][0];
+    expect(callInput.expiresAt).toBeNull();
   });
 
   it('deletes the object and throws UPLOAD_FAILED when the row insert fails', async () => {
@@ -206,7 +212,7 @@ describe('UploadService with an images row', () => {
     // failure than a failed upload the operator can see and retry.
     const deleted: string[] = [];
     const putKeys: string[] = [];
-    const writer: StorageWriter & StorageDeleter = {
+    const writer: StorageWriter = {
       putObject: mock(async (key: string) => { putKeys.push(key); }),
       deleteObject: mock(async (key: string) => { deleted.push(key); }),
     };
@@ -222,11 +228,20 @@ describe('UploadService with an images row', () => {
   });
 
   it('still validates mime and size before touching S3 or the database', async () => {
-    const { writer } = makeRecordingWriter();
-    const images = { recordUpload: mock(async () => createdRow()) } as unknown as ImageService;
+    const putObjectMock = mock(async () => {});
+    const writer: StorageWriter = {
+      putObject: putObjectMock,
+      deleteObject: mock(async () => {}),
+    };
+    const recordUploadMock = mock(async (input: Parameters<ImageService['recordUpload']>[0]) => createdRow(input));
+    const images = { recordUpload: recordUploadMock } as unknown as ImageService;
     const service = new UploadService(writer, testConfig, () => images);
+
     await expect(
       service.uploadImage({ bytes: new Uint8Array([1]), contentType: 'image/gif', size: 1 }, { expiresInHours: 24 }),
     ).rejects.toBeInstanceOf(UploadValidationError);
+
+    expect(putObjectMock).not.toHaveBeenCalled();
+    expect(recordUploadMock).not.toHaveBeenCalled();
   });
 });

@@ -43,12 +43,18 @@ export const uploadRoutes = new Elysia({ prefix: '/upload' })
       const bytes = new Uint8Array(await file.arrayBuffer());
       const rawExpiry = form?.get('expiresInHours');
       let expiresInHours: number | undefined;
-      if (typeof rawExpiry === 'string' && rawExpiry.trim() !== '') {
-        const parsed = UploadImageExpiryFieldSchema.safeParse(Number(rawExpiry.trim()));
-        if (!parsed.success) {
-          return validationError(set, 'Invalid image cleanup interval', parsed.error.issues);
+      if (rawExpiry !== null && rawExpiry !== undefined) {
+        if (typeof rawExpiry !== 'string') {
+          return validationError(set, 'Invalid image cleanup interval', [{ message: 'Expected string for expiresInHours' }]);
         }
-        expiresInHours = parsed.data;
+        const trimmed = rawExpiry.trim();
+        if (trimmed !== '') {
+          const parsed = UploadImageExpiryFieldSchema.safeParse(Number(trimmed));
+          if (!parsed.success) {
+            return validationError(set, 'Invalid image cleanup interval', parsed.error.issues);
+          }
+          expiresInHours = parsed.data;
+        }
       }
 
       const result = await uploadService.uploadImage(
