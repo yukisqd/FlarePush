@@ -6,16 +6,11 @@ import {
   UploadFailedError,
   UploadValidationError,
 } from '../services/upload.service';
+import { validationError as sharedValidationError } from './http-errors';
 
-function validationError(set: { status?: number | string }, message: string, issues: unknown) {
-  set.status = 422;
-  return {
-    error: {
-      code: 'VALIDATION_ERROR',
-      message,
-      issues,
-    },
-  };
+function validationError(set: any, message: string, issues: unknown) {
+  sharedValidationError(set, message, issues as any);
+  return set.body;
 }
 
 export const uploadRoutes = new Elysia({ prefix: '/upload' })

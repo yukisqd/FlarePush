@@ -3,40 +3,25 @@ import { z } from 'zod';
 import { templateService } from '../services/template.service';
 import { authPlugin } from '../plugins/auth';
 import { UpsertTemplateBodySchema, UpdateTemplateBodySchema } from '@flare/shared';
+import { validationError as sharedValidationError, notFound as sharedNotFound, internalError as sharedInternalError } from './http-errors';
 
 const TemplateIdParamsSchema = z.object({
   id: z.string().uuid('Invalid template ID'),
 });
 
-function validationError(set: { status?: number | string }, message: string, issues: unknown) {
-  set.status = 422;
-  return {
-    error: {
-      code: 'VALIDATION_ERROR',
-      message,
-      issues,
-    },
-  };
+function validationError(set: any, message: string, issues: unknown) {
+  sharedValidationError(set, message, issues as any);
+  return set.body;
 }
 
-function notFound(set: { status?: number | string }, id: string) {
-  set.status = 404;
-  return {
-    error: {
-      code: 'NOT_FOUND',
-      message: `Template with ID "${id}" was not found`,
-    },
-  };
+function notFound(set: any, id: string) {
+  sharedNotFound(set, 'Template', id);
+  return set.body;
 }
 
-function internalError(set: { status?: number | string }) {
-  set.status = 500;
-  return {
-    error: {
-      code: 'INTERNAL_ERROR',
-      message: 'Failed to process template request',
-    },
-  };
+function internalError(set: any) {
+  sharedInternalError(set, 'Failed to process template request');
+  return set.body;
 }
 
 export const templateRoutes = new Elysia({ prefix: '/templates' })
