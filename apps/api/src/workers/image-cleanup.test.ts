@@ -1,8 +1,10 @@
 import { describe, expect, it, mock } from 'bun:test';
-import { ImageCleanupProcessor } from './image-cleanup';
+import { ImageCleanupProcessor, imageCleanupProcessor } from './image-cleanup';
 import { buildImageCleanupJobId } from './queue';
-import type { ImageEntity } from '../repositories/image.repository';
+import { routeJob, pushWorkerProcessor, PushWorkerProcessor } from './push-worker';
+import type { ImageEntity, imageRepository } from '../repositories/image.repository';
 import type { StorageDeleter } from '../services/upload.service';
+import type { Job } from 'bullmq';
 
 const row = (over: Partial<ImageEntity> = {}): ImageEntity => ({
   id: '44444444-4444-4444-8444-444444444444',
@@ -17,30 +19,33 @@ const row = (over: Partial<ImageEntity> = {}): ImageEntity => ({
   ...over,
 });
 
+type CleanupRepo = Pick<typeof imageRepository, 'findById' | 'update' | 'delete'>;
+
 function fakeRepo(initialRows: ImageEntity[]) {
   const rows = [...initialRows];
   const updates: Array<{ id: string; patch: Record<string, unknown> }> = [];
   const deletedIds: string[] = [];
+  const repo: CleanupRepo = {
+    findById: mock(async (id: string) => rows.find((r) => r.id === id) ?? null),
+    update: mock(async (id: string, patch: Record<string, unknown>) => {
+      updates.push({ id, patch });
+      const r = rows.find((x) => x.id === id);
+      if (!r) return null;
+      Object.assign(r, patch);
+      return r;
+    }),
+    delete: mock(async (id: string) => {
+      const i = rows.findIndex((x) => x.id === id);
+      if (i < 0) return false;
+      rows.splice(i, 1);
+      deletedIds.push(id);
+      return true;
+    }),
+  };
   return {
     updates,
     deletedIds,
-    repo: {
-      findById: mock(async (id: string) => rows.find((r) => r.id === id) ?? null),
-      update: mock(async (id: string, patch: Record<string, unknown>) => {
-        updates.push({ id, patch });
-        const r = rows.find((x) => x.id === id);
-        if (!r) return null;
-        Object.assign(r, patch);
-        return r;
-      }),
-      delete: mock(async (id: string) => {
-        const i = rows.findIndex((x) => x.id === id);
-        if (i < 0) return false;
-        rows.splice(i, 1);
-        deletedIds.push(id);
-        return true;
-      }),
-    } as any,
+    repo,
   };
 }
 
@@ -75,7 +80,7 @@ describe('ImageCleanupProcessor', () => {
     const f = fakeRepo(rows);
     const s = fakeDeleter();
 
-    const outcome = await new ImageCleanupProcessor(f.repo, () => s.deleter).process({
+    const outcome = await new ImageCleanupProcessor(() => f.repo, () => s.deleter).process({
       imageId: testRow.id,
     });
 
@@ -90,7 +95,7 @@ describe('ImageCleanupProcessor', () => {
     const f = fakeRepo(rows);
     const s = fakeDeleter();
 
-    const outcome = await new ImageCleanupProcessor(f.repo, () => s.deleter).process({
+    const outcome = await new ImageCleanupProcessor(() => f.repo, () => s.deleter).process({
       imageId: testRow.id,
     });
 
@@ -106,7 +111,7 @@ describe('ImageCleanupProcessor', () => {
     const f = fakeRepo([]);
     const s = fakeDeleter();
 
-    const outcome = await new ImageCleanupProcessor(f.repo, () => s.deleter).process({
+    const outcome = await new ImageCleanupProcessor(() => f.repo, () => s.deleter).process({
       imageId: '00000000-0000-0000-0000-000000000000',
     });
 
@@ -122,7 +127,7 @@ describe('ImageCleanupProcessor', () => {
     const s = fakeDeleter(true);
 
     await expect(
-      new ImageCleanupProcessor(f.repo, () => s.deleter).process({ imageId: testRow.id }),
+      new ImageCleanupProcessor(() => f.repo, () => s.deleter).process({ imageId: testRow.id }),
     ).rejects.toThrow('minio unreachable');
     expect(f.deletedIds).toHaveLength(0);
   });
@@ -133,7 +138,37 @@ describe('ImageCleanupProcessor', () => {
     const f = fakeRepo(rows);
     const deleter = { deleteObject: mock(async () => {}) } as unknown as StorageDeleter;
 
-    await new ImageCleanupProcessor(f.repo, () => deleter).process({ imageId: testRow.id });
+    await new ImageCleanupProcessor(() => f.repo, () => deleter).process({ imageId: testRow.id });
     expect(f.deletedIds).toEqual([testRow.id]);
+  });
+});
+
+describe('routeJob dispatcher', () => {
+  it('routes job name delete-image to image cleanup processor and other names to push worker', async () => {
+    const processImageSpy = mock(async () => ({ deleted: true, skipped: false }));
+    const processPushSpy = mock(async () => ({ successCount: 1, failureCount: 0, prunedTokensCount: 0, skipped: false }));
+
+    // Temporarily replace or spy on processors
+    const origProcessImage = imageCleanupProcessor.process;
+    const origProcessPush = pushWorkerProcessor.processPushJob;
+
+    imageCleanupProcessor.process = processImageSpy;
+    pushWorkerProcessor.processPushJob = processPushSpy;
+
+    try {
+      const deleteJob = { name: 'delete-image', data: { imageId: '123' } } as unknown as Job;
+      const pushJob = { name: 'send-push', data: { notificationId: '456' } } as unknown as Job;
+
+      await routeJob(deleteJob);
+      expect(processImageSpy).toHaveBeenCalledTimes(1);
+      expect(processImageSpy).toHaveBeenCalledWith({ imageId: '123' });
+
+      await routeJob(pushJob);
+      expect(processPushSpy).toHaveBeenCalledTimes(1);
+      expect(processPushSpy).toHaveBeenCalledWith({ notificationId: '456' });
+    } finally {
+      imageCleanupProcessor.process = origProcessImage;
+      pushWorkerProcessor.processPushJob = origProcessPush;
+    }
   });
 });

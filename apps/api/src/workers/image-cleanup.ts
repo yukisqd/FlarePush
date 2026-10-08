@@ -30,21 +30,21 @@ type CleanupRepo = Pick<typeof imageRepository, 'findById' | 'update' | 'delete'
  */
 export class ImageCleanupProcessor {
   constructor(
-    private readonly repo: CleanupRepo = imageRepository,
+    private readonly repo: () => CleanupRepo = () => imageRepository,
     // A closure, for the same module-cycle reason as in upload.service.ts.
     private readonly deleter: () => StorageDeleter = () =>
       new BunS3Storage(readUploadConfig()),
   ) {}
 
   async process(payload: ImageCleanupPayload): Promise<ImageCleanupOutcome> {
-    const row: ImageEntity | null = await this.repo.findById(payload.imageId);
+    const row: ImageEntity | null = await this.repo().findById(payload.imageId);
     if (!row) return { deleted: false, skipped: true, reason: 'missing' };
 
     if (row.pinned) {
       // Clearing the deadline, not just skipping, is load-bearing: if we only
       // skipped, unpinning later would leave a deadline that has already
       // elapsed and the image would vanish on the next sync of that instant.
-      await this.repo.update(row.id, { expiresAt: null });
+      await this.repo().update(row.id, { expiresAt: null });
       return { deleted: false, skipped: true, reason: 'pinned' };
     }
 
@@ -52,7 +52,7 @@ export class ImageCleanupProcessor {
     // exponential backoff). The row stays either way, so the manager still
     // shows the image with a deadline in the past.
     await this.deleter().deleteObject(row.key);
-    await this.repo.delete(row.id);
+    await this.repo().delete(row.id);
     return { deleted: true, skipped: false };
   }
 }
