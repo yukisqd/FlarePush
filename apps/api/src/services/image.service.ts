@@ -3,6 +3,7 @@ import type { ImagePublic } from '@flare/shared';
 import { IMAGE_EXT_BY_MIME, IMAGE_MIME } from '@flare/shared';
 import {
   imageRepository,
+  type ImageRepository,
   type CreateImageData,
   type ImageEntity,
   type ImageListFilters,
