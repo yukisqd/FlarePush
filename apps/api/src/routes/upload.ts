@@ -1,10 +1,22 @@
 import { Elysia } from 'elysia';
+import { UploadImageExpiryFieldSchema } from '@flare/shared';
 import { authPlugin } from '../plugins/auth';
 import {
   uploadService,
   UploadFailedError,
   UploadValidationError,
 } from '../services/upload.service';
+
+function validationError(set: { status?: number | string }, message: string, issues: unknown) {
+  set.status = 422;
+  return {
+    error: {
+      code: 'VALIDATION_ERROR',
+      message,
+      issues,
+    },
+  };
+}
 
 export const uploadRoutes = new Elysia({ prefix: '/upload' })
   .use(authPlugin)
@@ -29,11 +41,20 @@ export const uploadRoutes = new Elysia({ prefix: '/upload' })
 
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const result = await uploadService.uploadImage({
-        bytes,
-        contentType: file.type,
-        size: bytes.byteLength,
-      });
+      const rawExpiry = form?.get('expiresInHours');
+      let expiresInHours: number | undefined;
+      if (typeof rawExpiry === 'string' && rawExpiry.trim() !== '') {
+        const parsed = UploadImageExpiryFieldSchema.safeParse(Number(rawExpiry.trim()));
+        if (!parsed.success) {
+          return validationError(set, 'Invalid image cleanup interval', parsed.error.issues);
+        }
+        expiresInHours = parsed.data;
+      }
+
+      const result = await uploadService.uploadImage(
+        { bytes, contentType: file.type, size: bytes.byteLength },
+        { expiresInHours },
+      );
       set.status = 200;
       return result;
     } catch (err: unknown) {

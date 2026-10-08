@@ -14,6 +14,7 @@ describe('Upload Routes (Integration, S3 mocked)', () => {
     putObject: mock(async (key: string, bytes: Uint8Array, contentType: string) => {
       putCalls.push({ key, size: bytes.byteLength, contentType });
     }),
+    deleteObject: mock(async (_key: string) => {}),
   };
 
   beforeAll(async () => {
@@ -106,7 +107,9 @@ describe('Upload Routes (Integration, S3 mocked)', () => {
     expect(() => new URL(json.url)).not.toThrow();
     expect(json.url).toContain('notifications/');
     expect(json.url.endsWith('.png')).toBe(true);
-    expect(Object.keys(json)).toEqual(['url']);
+    expect(Object.keys(json)).toEqual(['url', 'image']);
+    expect(json.image).toBeDefined();
+    expect(json.image.id).toBeDefined();
     expect(putCalls.length).toBe(1);
     expect(putCalls[0].contentType).toBe('image/png');
     // No credentials leaked in response

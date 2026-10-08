@@ -4,6 +4,8 @@ import {
   IMAGE_MAX_BYTES,
   IMAGE_MIME,
 } from '@flare/shared';
+import { imageService, type ImageService } from './image.service';
+import type { ImageEntity } from '../repositories/image.repository';
 
 export interface UploadedFile {
   bytes: Uint8Array;
@@ -13,6 +15,7 @@ export interface UploadedFile {
 
 export interface StorageWriter {
   putObject(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
+  deleteObject(key: string): Promise<void>;
 }
 
 export interface StorageDeleter {
@@ -125,13 +128,14 @@ export class BunS3Storage implements StorageWriter, StorageDeleter, StorageListe
 }
 
 export class UploadService {
-  private writer: StorageWriter | undefined;
-  private config: UploadConfig | undefined;
-
-  constructor(writer?: StorageWriter, config?: UploadConfig) {
-    this.writer = writer;
-    this.config = config;
-  }
+  constructor(
+    private writer?: StorageWriter,
+    private config?: UploadConfig,
+    // A closure, not a value: image.service.ts imports this module for
+    // BunS3Storage, and reading the singleton here at module-eval time would be
+    // a TDZ error whenever this module is the one being initialised.
+    private images: () => ImageService = () => imageService,
+  ) {}
 
   setStorageWriter(writer: StorageWriter | undefined): void {
     this.writer = writer;
@@ -141,7 +145,10 @@ export class UploadService {
     this.config = config;
   }
 
-  async uploadImage(file: UploadedFile): Promise<{ url: string }> {
+  async uploadImage(
+    file: UploadedFile,
+    options: { expiresInHours?: number } = {},
+  ): Promise<{ url: string; image: ImageEntity }> {
     if (!(IMAGE_MIME as readonly string[]).includes(file.contentType)) {
       throw new UploadValidationError(
         `Unsupported image type. Allowed types: ${IMAGE_MIME.join(', ')}`
@@ -166,7 +173,27 @@ export class UploadService {
       throw new UploadFailedError('Image upload failed, please retry');
     }
 
-    return { url: buildPublicUrl(config, key) };
+    const url = buildPublicUrl(config, key);
+    const expiresAt =
+      options.expiresInHours === undefined
+        ? null
+        : new Date(Date.now() + options.expiresInHours * 3_600_000);
+
+    try {
+      const image = await this.images().recordUpload({
+        key,
+        url,
+        contentType: file.contentType,
+        size: file.size,
+        expiresAt,
+      });
+      return { url, image };
+    } catch {
+      // Roll the object back. An orphan in the bucket is invisible until
+      // someone runs Sync; a 500 the operator sees and retries is not.
+      await writer.deleteObject(key).catch(() => {});
+      throw new UploadFailedError('Image upload failed, please retry');
+    }
   }
 }
 
