@@ -80,7 +80,7 @@ describe('UpdateImageBodySchema', () => {
     expect(UpdateImageBodySchema.safeParse({ pinned: 'yes' }).success).toBe(false);
   });
 
-  it('rejects an empty object — the route turns that into a 422', () => {
+  it('parses an empty object (the route rejects it)', () => {
     const parsed = UpdateImageBodySchema.safeParse({});
     expect(parsed.success).toBe(true);
     expect(Object.keys(parsed.success ? parsed.data : {})).toHaveLength(0);

@@ -135,11 +135,6 @@ export const ImageUrlSchema = z
     }
   );
 
-// export const UploadImageResponseSchema = z.object({
-//   url: z.string().url('Must be a valid URL'),
-// });
-// export type UploadImageResponse = z.infer<typeof UploadImageResponseSchema>;
-
 // ---------------------------------------------------------------------------
 // Image library rows (005)
 //
