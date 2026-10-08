@@ -1,11 +1,5 @@
 import type { Context } from 'elysia';
 
-export interface ValidationIssue {
-  path?: Array<string | number>;
-  message?: string;
-  [key: string]: unknown;
-}
-
 /** 422. Shape is fixed by AGENTS.md: `{ error: { code, message, issues } }`. */
 export function validationError(set: Context['set'], message: string, issues?: unknown) {
   set.status = 422;

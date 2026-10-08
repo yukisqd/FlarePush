@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll, afterAll } from 'bun:test';
 import { app } from '../index';
 import { db, users, images } from '../db';
 import { imageRepository } from '../repositories/image.repository';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 
 const adminEmail = 'image-admin@flarepush.internal';
 const adminPassword = 'AdminPassword123!';
@@ -16,10 +16,10 @@ const authHeaders = () => ({
 const call = (path: string, init: RequestInit = {}) =>
   app.handle(new Request(`http://localhost/api/v1${path}`, init));
 
-let createdId = '';
+const createdIds: string[] = [];
 
 beforeAll(async () => {
-  const existing = await db.select().from(users).where(eq(users.email, adminEmail));
+  const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, adminEmail));
   if (existing.length === 0) {
     const hash = await Bun.password.hash(adminPassword);
     await db.insert(users).values({ email: adminEmail, passwordHash: hash, role: 'admin' });
@@ -33,7 +33,9 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (createdId) await db.delete(images).where(eq(images.id, createdId));
+  if (createdIds.length > 0) {
+    await db.delete(images).where(inArray(images.id, createdIds));
+  }
   // NO `pool.end()` here — see Task 3.
 });
 
@@ -43,12 +45,44 @@ describe('GET /api/v1/images', () => {
     expect(res.status).toBe(401);
   });
 
-  it('lists images with a total', async () => {
-    const res = await call('/images?limit=5', { headers: authHeaders() });
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(Array.isArray(body.images)).toBe(true);
-    expect(typeof body.total).toBe('number');
+  it('lists images with a total and respects limit, offset and expiring filter', async () => {
+    const now = Date.now();
+    const img1 = await imageRepository.create({
+      key: `notifications/list-1-${now}.png`,
+      url: 'https://cdn.example.com/flarepush/list-1.png',
+      contentType: 'image/png',
+      sizeBytes: 10,
+      expiresAt: new Date(Date.now() + 86400000),
+    });
+    const img2 = await imageRepository.create({
+      key: `notifications/list-2-${now}.png`,
+      url: 'https://cdn.example.com/flarepush/list-2.png',
+      contentType: 'image/png',
+      sizeBytes: 20,
+    });
+    createdIds.push(img1.id, img2.id);
+
+    // limit & offset
+    const resLimited = await call('/images?limit=1&offset=0', { headers: authHeaders() });
+    expect(resLimited.status).toBe(200);
+    const bodyLimited = await resLimited.json();
+    expect(bodyLimited.images.length).toBe(1);
+    expect(typeof bodyLimited.total).toBe('number');
+    expect(bodyLimited.total).toBeGreaterThanOrEqual(2);
+
+    // expiring=true returns only expiring images
+    const resExpiring = await call('/images?expiring=true', { headers: authHeaders() });
+    expect(resExpiring.status).toBe(200);
+    const bodyExpiring = await resExpiring.json();
+    expect(bodyExpiring.images.every((i: any) => i.expiresAt !== null)).toBe(true);
+    expect(bodyExpiring.images.some((i: any) => i.id === img1.id)).toBe(true);
+    expect(bodyExpiring.images.some((i: any) => i.id === img2.id)).toBe(false);
+
+    // expiring=false / absent / other remains unfiltered
+    const resUnfiltered = await call('/images?expiring=false', { headers: authHeaders() });
+    expect(resUnfiltered.status).toBe(200);
+    const bodyUnfiltered = await resUnfiltered.json();
+    expect(bodyUnfiltered.images.length).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -60,7 +94,7 @@ describe('POST/PATCH/DELETE /api/v1/images', () => {
       contentType: 'image/png',
       sizeBytes: 12,
     });
-    createdId = created.id;
+    createdIds.push(created.id);
 
     const got = await call(`/images/${created.id}`, { headers: authHeaders() });
     expect(got.status).toBe(200);
@@ -77,7 +111,6 @@ describe('POST/PATCH/DELETE /api/v1/images', () => {
     const removed = await call(`/images/${created.id}`, { method: 'DELETE', headers: authHeaders() });
     expect(removed.status).toBe(200);
     expect((await removed.json()).deleted).toBe(true);
-    createdId = '';
   });
 
   it('404s on an unknown id for GET, PATCH and DELETE', async () => {
@@ -106,7 +139,7 @@ describe('POST/PATCH/DELETE /api/v1/images', () => {
       url: 'https://cdn.example.com/flarepush/routes-bad.png',
       contentType: 'image/png',
     });
-    createdId = created.id;
+    createdIds.push(created.id);
 
     for (const body of [{ expiresAt: 'tomorrow' }, { pinned: 'yes' }, {}]) {
       const res = await call(`/images/${created.id}`, {
@@ -123,7 +156,7 @@ describe('POST/PATCH/DELETE /api/v1/images', () => {
       url: 'https://cdn.example.com/flarepush/routes-typo.png',
       contentType: 'image/png',
     });
-    createdId = created.id;
+    createdIds.push(created.id);
     const res = await call(`/images/${created.id}`, {
       method: 'PATCH', headers: authHeaders(),
       body: JSON.stringify({ expiresat: '2030-01-01T00:00:00.000Z' }),
@@ -138,7 +171,7 @@ describe('POST/PATCH/DELETE /api/v1/images', () => {
       contentType: 'image/png',
       expiresAt: new Date('2030-01-01T00:00:00Z'),
     });
-    createdId = created.id;
+    createdIds.push(created.id);
     const res = await call(`/images/${created.id}`, {
       method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ expiresAt: null }),
     });

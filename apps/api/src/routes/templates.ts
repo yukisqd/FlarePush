@@ -92,7 +92,7 @@ export const templateRoutes = new Elysia({ prefix: '/templates' })
       if (!deleted) {
         return notFound(set, 'Template', id);
       }
-      return { deleted: true };
+      return { success: true };
     } catch {
       return internalError(set, 'Failed to process template request');
     }

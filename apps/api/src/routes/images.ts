@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia';
+import { Elysia } from 'elysia';
 import { z } from 'zod';
 import { UpdateImageBodySchema } from '@flare/shared';
 import { imageService } from '../services/image.service';
@@ -30,7 +30,7 @@ export const imageRoutes = new Elysia({ prefix: '/images' })
       });
       return result;
     } catch {
-      return internalError(set);
+      return internalError(set, 'Failed to process image request');
     }
   })
 
@@ -42,7 +42,7 @@ export const imageRoutes = new Elysia({ prefix: '/images' })
       if (!image) return notFound(set, 'Image', parsed.data.id);
       return { image };
     } catch {
-      return internalError(set);
+      return internalError(set, 'Failed to process image request');
     }
   })
 
@@ -62,15 +62,17 @@ export const imageRoutes = new Elysia({ prefix: '/images' })
       if (!image) return notFound(set, 'Image', parsedId.data.id);
       if (expiresAt !== undefined) {
         const updated = await imageService.setExpiry(image.id, expiresAt ? new Date(expiresAt) : null);
-        if (updated) image = updated;
+        if (!updated) return notFound(set, 'Image', parsedId.data.id);
+        image = updated;
       }
       if (pinned !== undefined) {
         const updated = await imageService.setPinned(image.id, pinned);
-        if (updated) image = updated;
+        if (!updated) return notFound(set, 'Image', parsedId.data.id);
+        image = updated;
       }
       return { image };
     } catch {
-      return internalError(set);
+      return internalError(set, 'Failed to process image request');
     }
   })
 
@@ -82,7 +84,7 @@ export const imageRoutes = new Elysia({ prefix: '/images' })
       if (result === 'missing') return notFound(set, 'Image', parsed.data.id);
       return { deleted: true };
     } catch {
-      return internalError(set);
+      return internalError(set, 'Failed to process image request');
     }
   })
 
@@ -90,6 +92,6 @@ export const imageRoutes = new Elysia({ prefix: '/images' })
     try {
       return await imageService.syncFromBucket();
     } catch {
-      return internalError(set);
+      return internalError(set, 'Failed to process image request');
     }
   });
