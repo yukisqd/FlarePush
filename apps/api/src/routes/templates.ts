@@ -3,26 +3,11 @@ import { z } from 'zod';
 import { templateService } from '../services/template.service';
 import { authPlugin } from '../plugins/auth';
 import { UpsertTemplateBodySchema, UpdateTemplateBodySchema } from '@flare/shared';
-import { validationError as sharedValidationError, notFound as sharedNotFound, internalError as sharedInternalError } from './http-errors';
+import { validationError, notFound, internalError } from './http-errors';
 
 const TemplateIdParamsSchema = z.object({
   id: z.string().uuid('Invalid template ID'),
 });
-
-function validationError(set: any, message: string, issues: unknown) {
-  sharedValidationError(set, message, issues as any);
-  return set.body;
-}
-
-function notFound(set: any, id: string) {
-  sharedNotFound(set, 'Template', id);
-  return set.body;
-}
-
-function internalError(set: any) {
-  sharedInternalError(set, 'Failed to process template request');
-  return set.body;
-}
 
 export const templateRoutes = new Elysia({ prefix: '/templates' })
   .use(authPlugin)
@@ -38,7 +23,7 @@ export const templateRoutes = new Elysia({ prefix: '/templates' })
       set.status = 201;
       return { template };
     } catch {
-      return internalError(set);
+      return internalError(set, 'Failed to process template request');
     }
   })
   .get('/', async ({ query, set }) => {
@@ -49,29 +34,29 @@ export const templateRoutes = new Elysia({ prefix: '/templates' })
       const result = await templateService.listTemplates({ limit, offset });
       return result;
     } catch {
-      return internalError(set);
+      return internalError(set, 'Failed to process template request');
     }
   })
   .get('/:id', async ({ params: { id }, set }) => {
     const idCheck = TemplateIdParamsSchema.safeParse({ id });
     if (!idCheck.success) {
-      return notFound(set, id);
+      return notFound(set, 'Template', id);
     }
 
     try {
       const template = await templateService.getTemplateById(id);
       if (!template) {
-        return notFound(set, id);
+        return notFound(set, 'Template', id);
       }
       return { template };
     } catch {
-      return internalError(set);
+      return internalError(set, 'Failed to process template request');
     }
   })
   .patch('/:id', async ({ params: { id }, body, set }) => {
     const idCheck = TemplateIdParamsSchema.safeParse({ id });
     if (!idCheck.success) {
-      return notFound(set, id);
+      return notFound(set, 'Template', id);
     }
 
     const parseResult = UpdateTemplateBodySchema.safeParse(body);
@@ -89,26 +74,26 @@ export const templateRoutes = new Elysia({ prefix: '/templates' })
     try {
       const template = await templateService.updateTemplate(id, parseResult.data);
       if (!template) {
-        return notFound(set, id);
+        return notFound(set, 'Template', id);
       }
       return { template };
     } catch {
-      return internalError(set);
+      return internalError(set, 'Failed to process template request');
     }
   })
   .delete('/:id', async ({ params: { id }, set }) => {
     const idCheck = TemplateIdParamsSchema.safeParse({ id });
     if (!idCheck.success) {
-      return notFound(set, id);
+      return notFound(set, 'Template', id);
     }
 
     try {
       const deleted = await templateService.deleteTemplate(id);
       if (!deleted) {
-        return notFound(set, id);
+        return notFound(set, 'Template', id);
       }
-      return { success: true };
+      return { deleted: true };
     } catch {
-      return internalError(set);
+      return internalError(set, 'Failed to process template request');
     }
   });

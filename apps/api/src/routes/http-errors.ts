@@ -1,4 +1,4 @@
-import type { Set } from 'elysia';
+import type { Context } from 'elysia';
 
 export interface ValidationIssue {
   path?: Array<string | number>;
@@ -7,17 +7,33 @@ export interface ValidationIssue {
 }
 
 /** 422. Shape is fixed by AGENTS.md: `{ error: { code, message, issues } }`. */
-export function validationError(set: Set, message: string, issues?: ValidationIssue[]): void {
+export function validationError(set: Context['set'], message: string, issues?: unknown) {
   set.status = 422;
-  set.body = { error: { code: 'VALIDATION_ERROR', message, ...(issues ? { issues } : {}) } };
+  return {
+    error: {
+      code: 'VALIDATION_ERROR',
+      message,
+      ...(issues ? { issues } : {}),
+    },
+  };
 }
 
-export function notFound(set: Set, resource: string, id: string): void {
+export function notFound(set: Context['set'], resource: string, id: string) {
   set.status = 404;
-  set.body = { error: { code: 'NOT_FOUND', message: `${resource} with ID "${id}" was not found` } };
+  return {
+    error: {
+      code: 'NOT_FOUND',
+      message: `${resource} with ID "${id}" was not found`,
+    },
+  };
 }
 
-export function internalError(set: Set, message = 'Failed to process request'): void {
+export function internalError(set: Context['set'], message = 'Failed to process request') {
   set.status = 500;
-  set.body = { error: { code: 'INTERNAL_ERROR', message } };
+  return {
+    error: {
+      code: 'INTERNAL_ERROR',
+      message,
+    },
+  };
 }
