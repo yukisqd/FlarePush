@@ -1003,7 +1003,7 @@ describe('ImageService', () => {
     expect(created.expiresAt).toBeInstanceOf(Date);
     expect(q.added[0].opts.delay).toBe(0);
   });
-});
+```
 
 Then append the `setExpiry` / `setPinned` / `deleteImage` / `syncFromBucket` / read cases to the same `describe` block:
 
