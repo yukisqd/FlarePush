@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { expiresInHoursToIso, formatImageSize, imageExpiresLabelArgs, isExpiringSoon } from './model';
+import {
+  expiresInHoursToIso,
+  formatImageSize,
+  imageExpiresLabelArgs,
+  isExpiringSoon,
+  remainingExpiryHours,
+} from './model';
 
 const at = (iso: string) => new Date(iso);
 
@@ -66,5 +72,29 @@ describe('imageExpiresLabelArgs', () => {
 
   it('floors an elapsed deadline at 0 so the card never shows negative hours', () => {
     expect(imageExpiresLabelArgs(image('2026-03-31T00:00:00.000Z'), now)).toEqual({ hours: 0 });
+  });
+});
+
+describe('remainingExpiryHours', () => {
+  const now = at('2026-04-01T00:00:00.000Z');
+
+  it('is null when no deadline is armed, so the composer seeds "never"', () => {
+    expect(remainingExpiryHours(null, now)).toBeNull();
+  });
+
+  it('is null for an unparseable deadline rather than NaN', () => {
+    expect(remainingExpiryHours('tomorrow', now)).toBeNull();
+  });
+
+  it('rounds a partial hour up so the value is a whole selectable option', () => {
+    expect(remainingExpiryHours('2026-04-01T05:30:00.000Z', now)).toBe(6);
+  });
+
+  it('floors an elapsed deadline at 1 so there is always a valid option', () => {
+    expect(remainingExpiryHours('2026-03-31T00:00:00.000Z', now)).toBe(1);
+  });
+
+  it('round-trips with expiresInHoursToIso', () => {
+    expect(remainingExpiryHours(expiresInHoursToIso(24, now), now)).toBe(24);
   });
 });

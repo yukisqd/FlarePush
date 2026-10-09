@@ -13,6 +13,7 @@ import {
   type ImageCleanupPresetHour,
 } from '@flare/shared';
 import { templateToComposerFields } from '../entities/template';
+import { remainingExpiryHours } from '../entities/image';
 import { useImageUpload, ImageLibraryPicker } from '../features/upload-image';
 import { useImageActions } from '../features/manage-images';
 import AppSelector from './AppSelector.vue';
@@ -55,7 +56,9 @@ const previewBroken = ref(false);
 const selectedFile = ref<File | null>(null);
 const selectedTemplateId = ref<string | undefined>(undefined);
 
-const imageExpiresHours = ref<ImageCleanupPresetHour | 'never'>(IMAGE_CLEANUP_DEFAULT_HOURS);
+// A library image can carry a deadline outside the preset list, so the hour
+// value is not narrowed to `ImageCleanupPresetHour`.
+const imageExpiresHours = ref<ImageCleanupPresetHour | 'never' | number>(IMAGE_CLEANUP_DEFAULT_HOURS);
 const pickedImage = ref<ImagePublic | null>(null);
 const libraryOpen = ref(false);
 
@@ -63,13 +66,22 @@ const { isUploading, uploadError, expiryWarning, uploadFile, clearUploadError, c
 const { setExpiry } = useImageActions();
 const acceptMime = IMAGE_MIME.join(',');
 
+/** Hours left on a picked library image, or null if it never expires. */
+const pickedRemainingHours = computed(() => remainingExpiryHours(pickedImage.value?.expiresAt ?? null));
+
+// A library image can carry a deadline set outside this control, so its exact
+// remaining hours go in the list or USelect would render a value it has no
+// item for.
 const cleanupOptions = computed(() => [
   { value: 'never', label: t('send.imageExpiryNever') },
-  ...IMAGE_CLEANUP_PRESET_HOURS.map((h) => ({
-    value: h,
-    label: t('send.imageExpiryOption', { hours: h }),
-  })),
+  ...[...new Set([...IMAGE_CLEANUP_PRESET_HOURS, pickedRemainingHours.value ?? 0])]
+    .filter((h) => h > 0)
+    .sort((a, b) => a - b)
+    .map((h) => ({ value: h, label: t('send.imageExpiryOption', { hours: h }) })),
 ]);
+
+/** The value seeded from the picked image, so selecting does not PATCH it back. */
+const seededExpiry = ref<ImageCleanupPresetHour | 'never' | number>('never');
 
 // Helper to add data entry
 const addDataEntry = () => {
@@ -138,9 +150,8 @@ const parseUtcLocalInput = (value: string): Date | null => {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
-const pickedExpiry = (): number | undefined => {
-  return imageExpiresHours.value === 'never' ? undefined : (imageExpiresHours.value as number);
-};
+const pickedExpiry = (): number | undefined =>
+  imageExpiresHours.value === 'never' ? undefined : imageExpiresHours.value;
 
 watch(selectedFile, async (file) => {
   if (!file) return;
@@ -156,11 +167,29 @@ watch(selectedFile, async (file) => {
 const onLibrarySelect = async (image: ImagePublic) => {
   form.imageUrl = image.url;
   pickedImage.value = image;
+  // Selecting reuses the row as-is: its existing deadline wins over this
+  // control's default. Only an explicit change below re-arms it.
+  seededExpiry.value = image.expiresAt
+    ? (pickedRemainingHours.value ?? 'never')
+    : 'never';
+  imageExpiresHours.value = seededExpiry.value;
   previewBroken.value = false;
   libraryOpen.value = false;
   if (fieldErrors.value.imageUrl) delete fieldErrors.value.imageUrl;
   clearExpiryWarning();
 };
+
+watch(imageExpiresHours, async (hours) => {
+  const image = pickedImage.value;
+  if (!image || hours === seededExpiry.value) return;
+  const next = hours === 'never' ? null : hours;
+  if (next === null && !image.expiresAt) return;
+  const updated = await setExpiry(image.id, next);
+  if (!updated) return;
+  pickedImage.value = updated;
+  seededExpiry.value = hours;
+  form.imageUrl = updated.url;
+});
 
 const isTopicValid = (value: string): boolean => TopicSchema.safeParse(value).success;
 

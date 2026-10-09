@@ -27,6 +27,23 @@ export function isExpiringSoon(
   return at - now.getTime() <= withinHours * 3_600_000;
 }
 
+/**
+ * Hours left on an image's own deadline, rounded up and floored at 1 so the
+ * value is always a selectable option. `null` means "never expires".
+ *
+ * Reusing a library image must not re-arm its deadline, so the composer's
+ * expiry control is seeded from this rather than from the preset default.
+ */
+export function remainingExpiryHours(
+  expiresAt: string | null,
+  now: Date = new Date(),
+): number | null {
+  if (!expiresAt) return null;
+  const at = new Date(expiresAt).getTime();
+  if (Number.isNaN(at)) return null;
+  return Math.max(1, Math.ceil((at - now.getTime()) / 3_600_000));
+}
+
 /** Human size for the manager card. `null` — an adopted row — has no known size. */
 export function formatImageSize(bytes: number | null): string {
   if (bytes === null) return '—';
