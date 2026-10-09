@@ -18,7 +18,6 @@ const syncing = ref(false);
 const syncResult = ref('');
 
 const statusFilter = ref<'all' | 'expiring' | 'pinned'>('all');
-const sortOrder = ref<'newest' | 'oldest' | 'size_desc' | 'size_asc'>('newest');
 
 const expiryTarget = ref<UiImage | null>(null);
 const expiryModalOpen = computed({
@@ -32,10 +31,9 @@ const expiryChoice = ref<string>('24');
 const { pendingIds, errorMessage, setExpiry, togglePin, remove, sync } = useImageActions();
 
 const filterParams = computed(() => {
-  const params: { limit: number; offset: number; expiring?: boolean; pinned?: boolean; sort?: string } = {
+  const params: { limit: number; offset: number; expiring?: boolean; pinned?: boolean } = {
     limit,
     offset: offset.value,
-    sort: sortOrder.value,
   };
   if (statusFilter.value === 'expiring') params.expiring = true;
   if (statusFilter.value === 'pinned') params.pinned = true;
@@ -73,11 +71,6 @@ const handleSync = async () => {
 };
 
 const handleFilterChange = () => {
-  offset.value = 0;
-  load();
-};
-
-const handleSortChange = () => {
   offset.value = 0;
   load();
 };
@@ -147,13 +140,6 @@ const filterItems = computed(() => [
   { label: t('images.filters.expiringOnly'), value: 'expiring' },
   { label: t('images.filters.pinnedOnly'), value: 'pinned' },
 ]);
-
-const sortItems = computed(() => [
-  { label: t('images.sortNewest'), value: 'newest' },
-  { label: t('images.sortOldest'), value: 'oldest' },
-  { label: t('images.sortSizeDesc'), value: 'size_desc' },
-  { label: t('images.sortSizeAsc'), value: 'size_asc' },
-]);
 </script>
 
 <template>
@@ -168,15 +154,6 @@ const sortItems = computed(() => [
           size="sm"
           class="w-44"
           @update:model-value="handleFilterChange"
-        />
-        <USelectMenu
-          v-model="sortOrder"
-          :items="sortItems"
-          value-key="value"
-          label-key="label"
-          size="sm"
-          class="w-44"
-          @update:model-value="handleSortChange"
         />
       </div>
 
