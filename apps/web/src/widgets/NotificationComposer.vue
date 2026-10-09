@@ -4,6 +4,9 @@ import type { AppResponse, CreateNotificationInput, TemplatePublic } from '@flar
 import {
   CreateNotificationRequestSchema,
   IMAGE_MIME,
+  PRESET_CUSTOM,
+  PRESET_DATA_KEYS,
+  PRESET_TOPICS,
   TopicSchema,
 } from '@flare/shared';
 import { templateToComposerFields } from '../entities/template';
@@ -30,7 +33,7 @@ const form = reactive({
   body: '',
   imageUrl: '',
   appIds: [] as string[],
-  dataEntries: [{ key: '', value: '' }],
+  dataEntries: [{ key: '', value: '', keyPreset: PRESET_CUSTOM }],
   sendAt: '', // datetime-local value (interpreted as UTC); empty = send now
 });
 
@@ -38,6 +41,11 @@ const form = reactive({
 const targetModes = reactive<Record<string, TargetMode>>({});
 // Topic name per app, only meaningful while that app's mode is 'topic'.
 const targetTopics = reactive<Record<string, string>>({});
+// Which topic dropdown option is selected per app: a PRESET_TOPICS member, or
+// PRESET_CUSTOM to reveal the free-text field. Kept separate from
+// targetTopics so the dropdown cannot disagree with the value it produced, and
+// so typing in the text field does not silently re-select a matching preset.
+const topicPresets = reactive<Record<string, string>>({});
 // Field-level topic errors, keyed by appId.
 const topicErrors = reactive<Record<string, string>>({});
 
@@ -53,7 +61,21 @@ const acceptMime = IMAGE_MIME.join(',');
 
 // Helper to add data entry
 const addDataEntry = () => {
-  form.dataEntries.push({ key: '', value: '' });
+  form.dataEntries.push({ key: '', value: '', keyPreset: PRESET_CUSTOM });
+};
+
+/**
+ * Selecting a data-key preset writes the key. Selecting "Other" reveals the text
+ * field and leaves any existing key alone, so switching back and forth is
+ * non-destructive.
+ */
+const onDataKeyPresetChange = (index: number, value: string) => {
+  const entry = form.dataEntries[index];
+  if (!entry) return;
+  entry.keyPreset = value;
+  if (value !== PRESET_CUSTOM) {
+    entry.key = value;
+  }
 };
 
 // Helper to remove data entry
@@ -84,7 +106,11 @@ watch(selectedTemplateId, (id) => {
   form.body = fields.body;
   form.imageUrl = fields.imageUrl;
   form.dataEntries =
-    fields.dataEntries.length > 0 ? fields.dataEntries : [{ key: '', value: '' }];
+    fields.dataEntries.length > 0
+      ? // A loaded key is operator data, not necessarily a preset, so the
+        // dropdown opens on "Other" with the value visible.
+        fields.dataEntries.map((e) => ({ ...e, keyPreset: PRESET_CUSTOM }))
+      : [{ key: '', value: '', keyPreset: PRESET_CUSTOM }];
   if (fields.imageUrl) {
     imageMode.value = 'url';
   }
@@ -143,6 +169,7 @@ const setTargetMode = (appId: string, mode: TargetMode) => {
   delete topicErrors[appId];
   if (mode === 'tokens') {
     delete targetTopics[appId];
+    delete topicPresets[appId];
   }
 };
 
@@ -151,11 +178,45 @@ const modeItems = [
   { label: t('send.modeTopic'), value: 'topic' },
 ];
 
+/**
+ * Dropdown options for the topic field: the presets, then "Other".
+ *
+ * "Other" is always last so the free-text path is the deliberate fallback
+ * rather than something an operator picks by accident.
+ */
+const topicPresetItems = computed(() => [
+  ...PRESET_TOPICS.map((topic) => ({ label: topic, value: topic })),
+  { label: t('common.other'), value: PRESET_CUSTOM },
+]);
+
+/** Dropdown options for a data payload key: the presets, then "Other". */
+const dataKeyPresetItems = computed(() => [
+  ...PRESET_DATA_KEYS.map((key) => ({ label: key, value: key })),
+  { label: t('common.other'), value: PRESET_CUSTOM },
+]);
+
+/** The dropdown's current value for one app, defaulting to "Other". */
+const topicPresetFor = (appId: string) => topicPresets[appId] ?? PRESET_CUSTOM;
+
+/**
+ * Selecting a preset writes the topic directly. Selecting "Other" only reveals
+ * the text field and leaves the existing value alone, so switching back and
+ * forth does not destroy what was typed.
+ */
+const onTopicPresetChange = (appId: string, value: string) => {
+  topicPresets[appId] = value;
+  if (value !== PRESET_CUSTOM) {
+    targetTopics[appId] = value;
+  }
+  delete topicErrors[appId];
+};
+
 /** Copy one topic name onto every selected app that is in topic mode. */
-const applyTopicToAll = (value: string) => {
+const applyTopicToAll = (value: string, preset: string) => {
   for (const appId of form.appIds) {
     if (targetModes[appId] === 'topic') {
       targetTopics[appId] = value;
+      topicPresets[appId] = preset;
       delete topicErrors[appId];
     }
   }
@@ -168,9 +229,17 @@ const firstTopicValue = computed(() => {
   return source ? targetTopics[source] || '' : '';
 });
 
-const applyTopicToAllSelected = () => applyTopicToAll(firstTopicValue.value);
+const firstTopicPreset = computed(() => {
+  const source = form.appIds.find((id) => targetModes[id] === 'topic');
+  return source ? topicPresetFor(source) : PRESET_CUSTOM;
+});
+
+const applyTopicToAllSelected = () =>
+  applyTopicToAll(firstTopicValue.value, firstTopicPreset.value);
 
 const onTopicInput = (appId: string) => {
+  // Typing means the operator is past the presets; keep the dropdown honest.
+  topicPresets[appId] = PRESET_CUSTOM;
   delete topicErrors[appId];
 };
 
@@ -349,15 +418,32 @@ const handleSubmit = () => {
                 :error="topicErrors[appId]"
                 :help="t('send.topicLabel')"
               >
-                <UInput
-                  :model-value="targetTopics[appId] || ''"
-                  :placeholder="t('send.topicPlaceholder')"
-                  size="sm"
-                  class="font-mono"
-                  :data-testid="`composer-topic-input-${appId}`"
-                  :disabled="loading"
-                  @update:model-value="targetTopics[appId] = $event; onTopicInput(appId)"
-                />
+                <div class="space-y-2">
+                  <!-- Preset topics, then "Other" which reveals the text field. -->
+                  <USelectMenu
+                    :model-value="topicPresetFor(appId)"
+                    :items="topicPresetItems"
+                    value-key="value"
+                    label-key="label"
+                    :search-input="false"
+                    :placeholder="t('send.topicSelectPlaceholder')"
+                    :disabled="loading"
+                    class="font-mono"
+                    :data-testid="`composer-topic-preset-${appId}`"
+                    @update:model-value="onTopicPresetChange(appId, $event as string)"
+                  />
+
+                  <UInput
+                    v-if="topicPresetFor(appId) === PRESET_CUSTOM"
+                    :model-value="targetTopics[appId] || ''"
+                    :placeholder="t('send.topicPlaceholder')"
+                    size="sm"
+                    class="font-mono"
+                    :data-testid="`composer-topic-input-${appId}`"
+                    :disabled="loading"
+                    @update:model-value="targetTopics[appId] = $event; onTopicInput(appId)"
+                  />
+                </div>
               </UFormField>
             </div>
           </div>
@@ -535,31 +621,49 @@ const handleSubmit = () => {
               v-if="form.dataEntries.length === 0"
               class="text-xs text-gray-500 dark:text-gray-400 text-center py-2"
             >
-              No custom payload keys added. Click "Add Key" to attach custom data parameters.
+              {{ t('send.noDataEntries') }}
             </div>
 
             <div
               v-for="(entry, index) in form.dataEntries"
               :key="index"
-              class="flex items-center gap-3"
+              class="flex flex-wrap items-center gap-3"
             >
+              <!-- Preset data keys, then "Other" which reveals the text field. -->
+              <USelectMenu
+                v-model="entry.keyPreset"
+                :items="dataKeyPresetItems"
+                value-key="value"
+                label-key="label"
+                :search-input="false"
+                :placeholder="t('send.dataKeySelectPlaceholder')"
+                size="sm"
+                class="w-44 shrink-0 font-mono text-xs"
+                :data-testid="`composer-data-key-preset-${index}`"
+                @update:model-value="onDataKeyPresetChange(index, $event as string)"
+              />
               <UInput
+                v-if="entry.keyPreset === PRESET_CUSTOM"
                 v-model="entry.key"
                 :placeholder="t('send.dataKeyPlaceholder')"
                 size="sm"
-                class="w-1/3 font-mono text-xs"
+                class="w-44 shrink-0 font-mono text-xs"
+                :data-testid="`composer-data-key-${index}`"
+                @update:model-value="entry.keyPreset = PRESET_CUSTOM"
               />
               <UInput
                 v-model="entry.value"
                 :placeholder="t('send.dataValuePlaceholder')"
                 size="sm"
-                class="flex-1 font-mono text-xs"
+                class="min-w-40 flex-1 font-mono text-xs"
+                :data-testid="`composer-data-value-${index}`"
               />
               <UButton
                 color="error"
                 variant="ghost"
                 icon="i-heroicons-trash"
                 size="sm"
+                :data-testid="`composer-data-remove-${index}`"
                 @click="removeDataEntry(index)"
               />
             </div>
