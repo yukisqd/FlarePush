@@ -7,4 +7,24 @@
 @theme {
   --font-sans: "Geist", system-ui, -apple-system, "BlinkMacSystemFont", "Segoe UI", "Roboto", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", "Menlo", "Monaco", "Consolas", monospace;
+  --color-brand-blue: #0000F2;
+  --color-brand-dark-blue: #000091;
+  --color-brand-accent: #4545FF;
+  --color-brand-surface: #F2F2F2;
+  --color-brand-bg-light: #F7F7FF;
+  --color-brand-bg-dark: #0F1011;
+  --color-brand-border-light: #D4D4DB;
+  --color-brand-border-dark: #2A2B2C;
+}
+
+/* Hermes-Agent zero border-radius enforcement */
+*,
+::before,
+::after {
+  border-radius: 0 !important;
+}
+
+/* Subtle single-tier shadow per DESIGN.md */
+.hermes-shadow {
+  box-shadow: 0px 1px 0px 0px rgba(0, 0, 242, 0.15);
 }
