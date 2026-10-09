@@ -282,7 +282,15 @@
     "customData": "Custom Data (Optional)",
     "topicSelectPlaceholder": "Choose a topic",
     "dataKeySelectPlaceholder": "Choose a key",
-    "noDataEntries": "No custom payload keys added. Use \"Add Key\" to attach data parameters."
+    "noDataEntries": "No custom payload keys added. Use \"Add Key\" to attach data parameters.",
+    "imageLibrary": "Library",
+    "imageLibraryHelp": "Reuse an image that is already in the bucket.",
+    "imageExpiry": "Delete image after",
+    "imageExpiryNever": "Never",
+    "imageExpiryOption": "{hours} h",
+    "imageExpiryHelp": "Only for images you upload or pick from the library.",
+    "expiryWarning": "The image was saved, but its expiry could not be set.",
+    "pickerEmpty": "The library is empty."
   },
   "history": {
     "title": "Notification History",
