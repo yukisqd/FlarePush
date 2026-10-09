@@ -14,7 +14,7 @@ export interface ImageCleanupPayload {
 export type ImageCleanupOutcome = {
   deleted: boolean;
   skipped: boolean;
-  reason?: 'missing' | 'pinned';
+  reason?: 'missing' | 'pinned' | 'not-due';
 };
 
 type CleanupRepo = Pick<typeof imageRepository, 'findById' | 'update' | 'delete'>;
@@ -39,6 +39,10 @@ export class ImageCleanupProcessor {
   async process(payload: ImageCleanupPayload): Promise<ImageCleanupOutcome> {
     const row: ImageEntity | null = await this.repo().findById(payload.imageId);
     if (!row) return { deleted: false, skipped: true, reason: 'missing' };
+
+    if (!row.expiresAt || row.expiresAt.getTime() > Date.now()) {
+      return { deleted: false, skipped: true, reason: 'not-due' };
+    }
 
     if (row.pinned) {
       // Clearing the deadline, not just skipping, is load-bearing: if we only

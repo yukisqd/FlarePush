@@ -134,6 +134,28 @@ describe('ImageService', () => {
     expect(repoF.rows[0].expiresAt).toBeNull();
   });
 
+  it('recordUpload removes the DB row if scheduling throws', async () => {
+    const failingQueue = {
+      add: mock(async () => {
+        throw new Error('Redis down');
+      }),
+    } as unknown as Queue;
+
+    const svc = new ImageService(repoF.repo, failingQueue, () => fakeStorage());
+    
+    await expect(
+      svc.recordUpload({
+        key: 'k-fail',
+        url: 'https://x/y',
+        contentType: 'image/png',
+        size: 10,
+        expiresAt: new Date(Date.now() + 60_000),
+      }),
+    ).rejects.toThrow('Redis down');
+
+    expect(repoF.rows).toHaveLength(0);
+  });
+
   it('recordUpload with an expiry queues exactly one delete-image job keyed on the image id', async () => {
     const expiresAt = new Date(Date.now() + 3_600_000);
     const created = await service().recordUpload({
@@ -185,10 +207,10 @@ describe('ImageService', () => {
   });
 
   it('setPinned updates only the flag', async () => {
-    repoF = fakeRepo([row({ expiresAt: new Date('2030-01-01T00:00:00Z') })]);
+    repoF = fakeRepo([row({ expiresAt: new Date('2030-01-01T00:00:00.000Z') })]);
     const updated = await service().setPinned(repoF.rows[0].id, true);
     expect(updated?.pinned).toBe(true);
-    expect(updated?.expiresAt).toBe('2030-01-01T00:00:00.000Z');
+    expect(updated?.expiresAt).toBe(new Date('2030-01-01T00:00:00Z').toISOString());
     expect(q.operations).toHaveLength(0);
   });
 

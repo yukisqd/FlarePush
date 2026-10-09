@@ -22,7 +22,7 @@ const loadLibrary = async () => {
     const res = await fetchImages({ limit: 60 });
     images.value = res.images;
   } catch (err: unknown) {
-    error.value = extractErrorMessage(err, 'Failed to load library');
+    error.value = extractErrorMessage(err, t('images.loadLibraryFailed'));
   } finally {
     loading.value = false;
   }

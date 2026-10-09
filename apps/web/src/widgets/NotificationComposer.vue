@@ -160,15 +160,6 @@ const onLibrarySelect = async (image: ImagePublic) => {
   libraryOpen.value = false;
   if (fieldErrors.value.imageUrl) delete fieldErrors.value.imageUrl;
   clearExpiryWarning();
-  try {
-    const hours = imageExpiresHours.value === 'never' ? null : (imageExpiresHours.value as number);
-    const res = await setExpiry(image.id, hours);
-    if (!res) {
-      expiryWarning.value = t('images.actionFailed');
-    }
-  } catch (err) {
-    expiryWarning.value = t('images.actionFailed');
-  }
 };
 
 const isTopicValid = (value: string): boolean => TopicSchema.safeParse(value).success;

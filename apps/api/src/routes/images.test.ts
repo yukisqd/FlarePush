@@ -74,9 +74,9 @@ describe('GET /api/v1/images', () => {
     const resExpiring = await call('/images?expiring=true', { headers: authHeaders() });
     expect(resExpiring.status).toBe(200);
     const bodyExpiring = await resExpiring.json();
-    expect(bodyExpiring.images.every((i: any) => i.expiresAt !== null)).toBe(true);
-    expect(bodyExpiring.images.some((i: any) => i.id === img1.id)).toBe(true);
-    expect(bodyExpiring.images.some((i: any) => i.id === img2.id)).toBe(false);
+    expect(bodyExpiring.images.every((i: { expiresAt: string | null }) => i.expiresAt !== null)).toBe(true);
+    expect(bodyExpiring.images.some((i: { id: string }) => i.id === img1.id)).toBe(true);
+    expect(bodyExpiring.images.some((i: { id: string }) => i.id === img2.id)).toBe(false);
 
     // expiring=false / absent / other remains unfiltered
     const resUnfiltered = await call('/images?expiring=false', { headers: authHeaders() });

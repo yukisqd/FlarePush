@@ -173,6 +173,7 @@
     "syncResult": "Adopted {imported} of {total} objects",
     "empty": "No images yet. Upload one from the composer, or adopt what is already in the bucket.",
     "loadError": "Could not load images",
+    "loadLibraryFailed": "Failed to load library",
     "expiresNever": "Kept forever",
     "expiresInHours": "Expires in {hours} h",
     "expired": "Deadline passed",

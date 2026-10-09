@@ -85,7 +85,12 @@ export class ImageService {
       sizeBytes: input.size,
       expiresAt: input.expiresAt ?? null,
     });
-    if (created.expiresAt) await this.scheduleCleanup(created.id, created.expiresAt);
+    try {
+      if (created.expiresAt) await this.scheduleCleanup(created.id, created.expiresAt);
+    } catch (err) {
+      await this.repo.delete(created.id);
+      throw err;
+    }
     return created;
   }
 

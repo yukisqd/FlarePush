@@ -132,14 +132,28 @@ describe('ImageCleanupProcessor', () => {
     expect(f.deletedIds).toHaveLength(0);
   });
 
-  it('deletes the row even though the object was already gone (S3 DELETE is idempotent)', async () => {
-    const testRow = row();
-    const rows = [testRow];
-    const f = fakeRepo(rows);
-    const deleter = { deleteObject: mock(async () => {}) } as unknown as StorageDeleter;
+  it('no-ops with reason not-due when the row expiry was cleared (null) or extended to the future', async () => {
+    // 1. Expiry cleared (null)
+    const rowCleared = row({ expiresAt: null });
+    const f1 = fakeRepo([rowCleared]);
+    const s1 = fakeDeleter();
+    const outcome1 = await new ImageCleanupProcessor(() => f1.repo, () => s1.deleter).process({
+      imageId: rowCleared.id,
+    });
+    expect(outcome1).toEqual({ deleted: false, skipped: true, reason: 'not-due' });
+    expect(s1.deleted).toHaveLength(0);
+    expect(f1.deletedIds).toHaveLength(0);
 
-    await new ImageCleanupProcessor(() => f.repo, () => deleter).process({ imageId: testRow.id });
-    expect(f.deletedIds).toEqual([testRow.id]);
+    // 2. Expiry extended to the future
+    const rowExtended = row({ expiresAt: new Date(Date.now() + 3_600_000) });
+    const f2 = fakeRepo([rowExtended]);
+    const s2 = fakeDeleter();
+    const outcome2 = await new ImageCleanupProcessor(() => f2.repo, () => s2.deleter).process({
+      imageId: rowExtended.id,
+    });
+    expect(outcome2).toEqual({ deleted: false, skipped: true, reason: 'not-due' });
+    expect(s2.deleted).toHaveLength(0);
+    expect(f2.deletedIds).toHaveLength(0);
   });
 });
 
