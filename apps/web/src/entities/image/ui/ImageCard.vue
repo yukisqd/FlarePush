@@ -21,7 +21,7 @@ const expiringSoon = computed(() => isExpiringSoon(props.image.expiresAt));
 </script>
 
 <template>
-  <UCard class="rounded-xl border border-gray-200/80 dark:border-gray-800/80 flex flex-col justify-between overflow-hidden">
+  <UCard class="rounded-xl border border-gray-200/80 dark:border-gray-800/80 flex flex-col justify-between overflow-hidden" :data-testid="`image-card-${image.id}`">
     <div>
       <div class="aspect-video w-full bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden relative border border-gray-200/60 dark:border-gray-700/60 mb-3">
         <img
@@ -50,6 +50,7 @@ const expiringSoon = computed(() => isExpiringSoon(props.image.expiresAt));
             variant="subtle"
             size="xs"
             class="font-medium px-2 py-0.5"
+            data-testid="image-card-pinned"
           >
             {{ t('images.pinned') }}
           </UBadge>

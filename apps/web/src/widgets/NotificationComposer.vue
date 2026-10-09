@@ -763,6 +763,7 @@ const handleSubmit = () => {
               :src="form.imageUrl"
               alt="Notification image preview"
               class="w-full h-auto object-cover"
+              data-testid="composer-preview-image"
               @error="previewBroken = true"
             />
           </div>

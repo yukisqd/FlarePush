@@ -1,6 +1,6 @@
 # 005 — Image lifecycle: library, expiry, adoption
 
-Status: **designed, not started.**
+Status: **shipped.**
 Depends on: `002`/`003-phase-2-rich-devices` (image upload), `004-p3-templates-schedule-topics` (queue, job-id discipline).
 Code rules: [`AGENTS.md`](../../AGENTS.md). Product: [`PRODUCT.md`](../../PRODUCT.md) Phase 2 images.
 
