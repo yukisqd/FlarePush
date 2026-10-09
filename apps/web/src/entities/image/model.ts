@@ -1,5 +1,11 @@
 import type { ImagePublic } from '@flare/shared';
 
+export type UiImage = ImagePublic;
+
+export function mapImagePublicToUiImage(image: ImagePublic): UiImage {
+  return image;
+}
+
 /** Absolute ISO deadline for "delete in N hours". Arithmetic only — the API enforces membership. */
 export function expiresInHoursToIso(hours: number, from: Date = new Date()): string {
   return new Date(from.getTime() + hours * 3_600_000).toISOString();

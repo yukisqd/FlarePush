@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import type { ImagePublic } from '@flare/shared';
 import { formatLocaleDateTime } from '../../../shared/lib/ui-locale';
-import { formatImageSize, imageExpiresLabelArgs, isExpiringSoon } from '../model';
+import { formatImageSize, imageExpiresLabelArgs, isExpiringSoon, type UiImage } from '../model';
 
 const props = defineProps<{
-  image: ImagePublic;
+  image: UiImage;
   busy?: boolean;
 }>();
 
 const emit = defineEmits<{
-  (e: 'pin', image: ImagePublic): void;
-  (e: 'setExpiry', image: ImagePublic): void;
-  (e: 'delete', image: ImagePublic): void;
+  (e: 'pin', image: UiImage): void;
+  (e: 'setExpiry', image: UiImage): void;
+  (e: 'delete', image: UiImage): void;
 }>();
 
 const { t, locale } = useI18n();
@@ -31,7 +31,7 @@ const expiringSoon = computed(() => isExpiringSoon(props.image.expiresAt));
           loading="lazy"
           @error="($event.target as HTMLImageElement).style.display = 'none'"
         />
-        <div class="absolute inset-0 flex items-center justify-center text-gray-400 dark:text-gray-500 pointer-events-none [img:not([style*='display: none'])+&]:hidden">
+        <div class="absolute inset-0 flex items-center justify-center text-gray-400 dark:text-gray-500 pointer-events-none border border-dashed border-gray-300 dark:border-gray-700 rounded-lg [img:not([style*='display: none'])+&]:hidden">
           <div class="text-center p-2">
             <UIcon name="i-heroicons-photo" class="w-8 h-8 mx-auto mb-1 opacity-50" />
             <span class="text-[11px]">{{ t('images.loadError') }}</span>

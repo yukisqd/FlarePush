@@ -2,13 +2,13 @@
 import { ref, onMounted, computed } from 'vue';
 import type { ImagePublic } from '@flare/shared';
 import { IMAGE_CLEANUP_PRESET_HOURS } from '@flare/shared';
-import { fetchImages } from '../../src/entities/image';
-import { useImageActions } from '../../src/features/manage-images/useImageActions';
-import { ImageCard } from '../../src/entities/image';
+import { fetchImages, mapImagePublicToUiImage, type UiImage } from '../entities/image';
+import { useImageActions } from '../features/manage-images';
+import { ImageCard } from '../entities/image';
 
 const { t } = useI18n();
 
-const images = ref<ImagePublic[]>([]);
+const images = ref<UiImage[]>([]);
 const total = ref(0);
 const offset = ref(0);
 const limit = 24;
@@ -18,8 +18,9 @@ const syncing = ref(false);
 const syncResult = ref('');
 
 const statusFilter = ref<'all' | 'expiring' | 'pinned'>('all');
+const sortOrder = ref<'newest' | 'oldest' | 'size_desc' | 'size_asc'>('newest');
 
-const expiryTarget = ref<ImagePublic | null>(null);
+const expiryTarget = ref<UiImage | null>(null);
 const expiryModalOpen = computed({
   get: () => expiryTarget.value !== null,
   set: (val: boolean) => {
@@ -31,9 +32,10 @@ const expiryChoice = ref<string>('24');
 const { pendingIds, errorMessage, setExpiry, togglePin, remove, sync } = useImageActions();
 
 const filterParams = computed(() => {
-  const params: { limit: number; offset: number; expiring?: boolean; pinned?: boolean } = {
+  const params: { limit: number; offset: number; expiring?: boolean; pinned?: boolean; sort?: string } = {
     limit,
     offset: offset.value,
+    sort: sortOrder.value,
   };
   if (statusFilter.value === 'expiring') params.expiring = true;
   if (statusFilter.value === 'pinned') params.pinned = true;
@@ -45,7 +47,7 @@ const load = async () => {
     isLoading.value = true;
     loadError.value = '';
     const res = await fetchImages(filterParams.value);
-    images.value = res.images;
+    images.value = res.images.map(mapImagePublicToUiImage);
     total.value = res.total;
   } catch (err: unknown) {
     const errorObj = err as { data?: { error?: { message?: string } }; message?: string };
@@ -75,17 +77,40 @@ const handleFilterChange = () => {
   load();
 };
 
-const handlePin = async (image: ImagePublic) => {
-  const updated = await togglePin(image);
+const handleSortChange = () => {
+  offset.value = 0;
+  load();
+};
+
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / limit)));
+const currentPage = computed(() => Math.floor(offset.value / limit) + 1);
+
+const handlePrevPage = () => {
+  if (offset.value >= limit) {
+    offset.value -= limit;
+    load();
+  }
+};
+
+const handleNextPage = () => {
+  if (offset.value + limit < total.value) {
+    offset.value += limit;
+    load();
+  }
+};
+
+const handlePin = async (image: UiImage) => {
+  const updated = await togglePin(image as unknown as ImagePublic);
   if (updated) {
+    const mapped = mapImagePublicToUiImage(updated);
     const idx = images.value.findIndex((img) => img.id === image.id);
     if (idx !== -1) {
-      images.value[idx] = updated;
+      images.value[idx] = mapped;
     }
   }
 };
 
-const handleOpenExpiry = (image: ImagePublic) => {
+const handleOpenExpiry = (image: UiImage) => {
   expiryTarget.value = image;
   expiryChoice.value = image.expiresAt ? '24' : 'never';
 };
@@ -95,42 +120,63 @@ const handleSaveExpiry = async () => {
   const hours = expiryChoice.value === 'never' ? null : Number(expiryChoice.value);
   const updated = await setExpiry(expiryTarget.value.id, hours);
   if (updated) {
+    const mapped = mapImagePublicToUiImage(updated);
     const idx = images.value.findIndex((img) => img.id === expiryTarget.value?.id);
     if (idx !== -1) {
-      images.value[idx] = updated;
+      images.value[idx] = mapped;
     }
     expiryTarget.value = null;
   }
 };
 
-const handleDelete = async (image: ImagePublic) => {
+const handleDelete = async (image: UiImage) => {
   if (!confirm(t('images.deleteConfirm'))) return;
-  const success = await remove(image);
+  const success = await remove(image as unknown as ImagePublic);
   if (success) {
     images.value = images.value.filter((img) => img.id !== image.id);
     total.value = Math.max(0, total.value - 1);
+    if (images.value.length === 0 && offset.value > 0) {
+      offset.value = Math.max(0, offset.value - limit);
+      load();
+    }
   }
 };
 
 const filterItems = computed(() => [
-  { label: 'All', value: 'all' },
-  { label: 'Expiring Soon', value: 'expiring' },
-  { label: 'Pinned', value: 'pinned' },
+  { label: t('images.filters.all'), value: 'all' },
+  { label: t('images.filters.expiringOnly'), value: 'expiring' },
+  { label: t('images.filters.pinnedOnly'), value: 'pinned' },
+]);
+
+const sortItems = computed(() => [
+  { label: t('images.sortNewest'), value: 'newest' },
+  { label: t('images.sortOldest'), value: 'oldest' },
+  { label: t('images.sortSizeDesc'), value: 'size_desc' },
+  { label: t('images.sortSizeAsc'), value: 'size_asc' },
 ]);
 </script>
 
 <template>
   <div class="space-y-6">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-100 dark:border-gray-800/80">
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 flex-wrap">
         <USelectMenu
           v-model="statusFilter"
           :items="filterItems"
           value-key="value"
           label-key="label"
           size="sm"
-          class="w-40"
+          class="w-44"
           @update:model-value="handleFilterChange"
+        />
+        <USelectMenu
+          v-model="sortOrder"
+          :items="sortItems"
+          value-key="value"
+          label-key="label"
+          size="sm"
+          class="w-44"
+          @update:model-value="handleSortChange"
         />
       </div>
 
@@ -196,16 +242,45 @@ const filterItems = computed(() => [
     </div>
 
     <!-- Images Grid -->
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      <ImageCard
-        v-for="image in images"
-        :key="image.id"
-        :image="image"
-        :busy="pendingIds.has(image.id)"
-        @pin="handlePin"
-        @set-expiry="handleOpenExpiry"
-        @delete="handleDelete"
-      />
+    <div v-else class="space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <ImageCard
+          v-for="image in images"
+          :key="image.id"
+          :image="image"
+          :busy="pendingIds.has(image.id)"
+          @pin="handlePin"
+          @set-expiry="handleOpenExpiry"
+          @delete="handleDelete"
+        />
+      </div>
+
+      <!-- Pagination Controls -->
+      <div v-if="total > limit" class="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-800/80">
+        <div class="text-xs text-gray-500 dark:text-gray-400">
+          {{ t('images.page', { current: currentPage, total: totalPages }) }}
+        </div>
+        <div class="flex items-center gap-2">
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="sm"
+            :disabled="offset === 0"
+            @click="handlePrevPage"
+          >
+            {{ t('images.prev') }}
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="sm"
+            :disabled="offset + limit >= total"
+            @click="handleNextPage"
+          >
+            {{ t('images.next') }}
+          </UButton>
+        </div>
+      </div>
     </div>
 
     <!-- Expiry Modal -->
@@ -218,6 +293,11 @@ const filterItems = computed(() => [
           <p class="text-xs text-gray-500 dark:text-gray-400">
             {{ t('images.expiryHelp') }}
           </p>
+
+          <div v-if="expiryTarget?.pinned && expiryChoice === 'never'" class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2">
+            <UIcon name="i-heroicons-information-circle" class="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{{ t('images.pinnedNote') }}</span>
+          </div>
 
           <div class="space-y-2">
             <label class="text-xs font-medium text-gray-700 dark:text-gray-300">

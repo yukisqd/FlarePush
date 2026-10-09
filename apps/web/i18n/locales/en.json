@@ -186,7 +186,21 @@
     "deleteImage": "Delete image",
     "deleteConfirm": "Delete this image from the bucket? History rows that use it will show a broken image.",
     "size": "Size",
-    "actionFailed": "Action failed"
+    "actionFailed": "Action failed",
+    "filters": {
+      "all": "All",
+      "expiringOnly": "Expiring Soon",
+      "pinnedOnly": "Pinned"
+    },
+    "pinnedNote": "Clearing expiry on a pinned image keeps it pinned forever.",
+    "sort": "Sort",
+    "sortNewest": "Newest",
+    "sortOldest": "Oldest",
+    "sortSizeDesc": "Largest Size",
+    "sortSizeAsc": "Smallest Size",
+    "prev": "Prev",
+    "next": "Next",
+    "page": "Page {current} of {total}"
   },
   "send": {
     "title": "Compose Notification",
