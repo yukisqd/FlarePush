@@ -48,12 +48,12 @@ const deselectAll = () => {
 <template>
   <div class="space-y-4">
     <!-- Header Toolbar with divider -->
-    <div class="flex items-center justify-between pb-3 border-b border-gray-200/80 dark:border-gray-800/80">
+    <div class="flex items-center justify-between pb-3 border-b border-[#D4D4DB] dark:border-[#2A2B2C]">
       <div>
-        <label class="block text-sm font-semibold tracking-tight text-gray-900 dark:text-white">
+        <label class="block text-xs font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
           {{ t('send.targetApplications') }} <span class="text-red-500">*</span>
         </label>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+        <p class="text-[11px] text-[#71717B] dark:text-[#A3A3A3] mt-0.5">
           {{ t('send.targetHint') }}
         </p>
       </div>
@@ -63,16 +63,18 @@ const deselectAll = () => {
           size="xs"
           color="primary"
           variant="ghost"
+          class="uppercase text-[11px] font-bold tracking-wider"
           :disabled="disabled || activeApps.length === 0 || isAllSelected"
           @click="selectAll"
         >
           {{ t('send.selectAll') }}
         </UButton>
-        <span class="text-gray-300 dark:text-gray-700 text-xs">|</span>
+        <span class="text-[#D4D4DB] dark:text-[#2A2B2C] text-xs">|</span>
         <UButton
           size="xs"
           color="neutral"
           variant="ghost"
+          class="uppercase text-[11px] font-bold tracking-wider"
           :disabled="disabled || modelValue.length === 0"
           @click="deselectAll"
         >
@@ -84,23 +86,23 @@ const deselectAll = () => {
     <!-- Empty State -->
     <div
       v-if="apps.length === 0"
-      class="p-6 rounded-xl border border-dashed border-gray-200 dark:border-gray-800 text-center text-xs text-gray-500 bg-gray-50/50 dark:bg-gray-900/30"
+      class="p-6 border border-dashed border-[#D4D4DB] dark:border-[#2A2B2C] text-center text-xs uppercase tracking-wider text-[#71717B] bg-[#EDEDF5]/50 dark:bg-[#161718]/50"
     >
       {{ t('send.noApps') }}
     </div>
 
-    <!-- App Cards Grid with Indented Checkbox Row Layout -->
+    <!-- App Cards Grid with Sharp Selection -->
     <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       <div
         v-for="app in apps"
         :key="app.id"
-        class="group relative flex items-center p-3.5 rounded-xl border transition-all duration-150 select-none cursor-pointer"
+        class="group relative flex items-center p-3 border transition-all duration-150 select-none cursor-pointer"
         :class="[
           !app.isActive
-            ? 'opacity-50 bg-gray-100/70 dark:bg-gray-800/40 border-gray-200 dark:border-gray-800 cursor-not-allowed'
+            ? 'opacity-40 bg-[#EDEDF5] dark:bg-[#161718] border-[#D4D4DB] dark:border-[#2A2B2C] cursor-not-allowed'
             : modelValue.includes(app.id)
-            ? 'border-primary-500 bg-primary-50/80 dark:bg-primary-950/60 ring-1 ring-primary-500 shadow-xs'
-            : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800/60 shadow-xs',
+            ? 'border-[#0000F2] dark:border-[#4545FF] bg-[#0000F2]/10 dark:bg-[#4545FF]/10 ring-1 ring-[#0000F2] dark:ring-[#4545FF]'
+            : 'border-[#D4D4DB] dark:border-[#2A2B2C] hover:border-[#0000F2] dark:hover:border-[#4545FF] bg-white dark:bg-[#161718]',
         ]"
         @click="app.isActive && toggleApp(app.id)"
       >
@@ -116,22 +118,17 @@ const deselectAll = () => {
 
         <div class="flex-1 min-w-0">
           <p
-            class="text-xs font-semibold truncate transition-colors"
+            class="text-xs font-bold uppercase tracking-wider truncate transition-colors"
             :class="[
               modelValue.includes(app.id)
-                ? 'text-primary-950 dark:text-primary-100 font-bold'
-                : 'text-gray-900 dark:text-gray-100 group-hover:text-primary-600 dark:group-hover:text-primary-400'
+                ? 'text-[#0000F2] dark:text-[#4545FF]'
+                : 'text-[#10101C] dark:text-[#F2F2F2]'
             ]"
           >
             {{ app.name }}
           </p>
           <p
-            class="text-[11px] font-mono truncate mt-0.5"
-            :class="[
-              modelValue.includes(app.id)
-                ? 'text-primary-800 dark:text-primary-300'
-                : 'text-gray-500 dark:text-gray-400'
-            ]"
+            class="text-[11px] font-mono truncate mt-0.5 text-[#71717B] dark:text-[#A3A3A3]"
           >
             {{ app.firebaseProjectId }}
           </p>
@@ -142,7 +139,7 @@ const deselectAll = () => {
           color="neutral"
           variant="solid"
           size="xs"
-          class="ml-2 font-medium"
+          class="ml-2 uppercase text-[9px] font-bold tracking-widest px-1.5 py-0.5"
         >
           {{ t('send.inactiveApp') }}
         </UBadge>
@@ -151,7 +148,7 @@ const deselectAll = () => {
 
     <p
       v-if="modelValue.length === 0 && activeApps.length > 0"
-      class="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 font-medium"
+      class="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 font-semibold uppercase tracking-wider text-[11px]"
     >
       <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4" />
       {{ t('send.needOneApp') }}

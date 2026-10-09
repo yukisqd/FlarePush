@@ -758,27 +758,27 @@ const handleSubmit = () => {
           <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('send.livePreview') }}</span>
         </div>
 
-        <div class="border border-gray-200 dark:border-gray-800 rounded-2xl p-5 bg-white dark:bg-gray-900 shadow-sm space-y-3.5">
-          <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+        <div class="border border-[#D4D4DB] dark:border-[#2A2B2C] p-5 bg-white dark:bg-[#161718] hermes-shadow space-y-3.5">
+          <div class="flex items-center justify-between text-xs text-[#71717B] dark:text-[#A3A3A3]">
             <div class="flex items-center gap-2">
-              <div class="flex items-center justify-center shrink-0 p-1 rounded-md bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400">
-                <UIcon name="i-heroicons-bell" class="w-4 h-4" />
+              <div class="flex items-center justify-center shrink-0 w-6 h-6 bg-[#0000F2] text-white">
+                <UIcon name="i-heroicons-bell" class="w-3.5 h-3.5" />
               </div>
-              <span class="font-semibold text-gray-900 dark:text-gray-100">{{ t('common.appName') }}</span>
+              <span class="font-bold uppercase tracking-wider text-xs text-[#10101C] dark:text-[#F2F2F2]">{{ t('common.appName') }}</span>
             </div>
-            <span class="font-mono text-[11px] text-gray-400 dark:text-gray-500">Now</span>
+            <span class="font-mono text-[11px] uppercase tracking-wider text-[#71717B] dark:text-[#A3A3A3]">NOW</span>
           </div>
 
           <div class="space-y-1.5 pt-1">
-            <h5 class="text-sm font-bold tracking-tight text-gray-900 dark:text-gray-100 leading-snug break-words">
+            <h5 class="text-sm font-bold tracking-tight text-[#10101C] dark:text-[#F2F2F2] leading-snug break-words">
               {{ form.title || 'Notification Title' }}
             </h5>
-            <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed break-words whitespace-pre-wrap">
+            <p class="text-xs text-[#71717B] dark:text-[#A3A3A3] leading-relaxed break-words whitespace-pre-wrap">
               {{ form.body || t('send.previewPlaceholder') }}
             </p>
           </div>
 
-          <div v-if="form.imageUrl && !previewBroken" class="mt-3 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 max-h-48 bg-gray-100 dark:bg-gray-800">
+          <div v-if="form.imageUrl && !previewBroken" class="mt-3 overflow-hidden border border-[#D4D4DB] dark:border-[#2A2B2C] max-h-48 bg-[#EDEDF5] dark:bg-[#1F2022]">
             <img
               :src="form.imageUrl"
               alt="Notification image preview"
@@ -789,21 +789,21 @@ const handleSubmit = () => {
           </div>
           <div
             v-else-if="form.imageUrl && previewBroken"
-            class="mt-3 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 p-4 flex items-center gap-2.5 text-xs text-gray-500 dark:text-gray-400"
+            class="mt-3 border border-dashed border-[#D4D4DB] dark:border-[#2A2B2C] bg-[#EDEDF5] dark:bg-[#1F2022] p-4 flex items-center gap-2.5 text-xs text-[#71717B] dark:text-[#A3A3A3]"
           >
             <UIcon name="i-heroicons-photo" class="w-5 h-5 shrink-0" />
             <span>Image failed to load. Check the URL or replace the file.</span>
           </div>
         </div>
 
-        <div class="text-xs text-gray-700 dark:text-gray-300 bg-primary-50/50 dark:bg-primary-950/40 p-4 rounded-xl border border-primary-200/80 dark:border-primary-900/60 space-y-1.5">
-          <div class="flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-100">
-            <UIcon name="i-heroicons-information-circle" class="w-4 h-4 text-primary-600 dark:text-primary-400" />
+        <div class="text-xs text-[#10101C] dark:text-[#F2F2F2] bg-[#EDEDF5] dark:bg-[#161718] p-4 border border-[#D4D4DB] dark:border-[#2A2B2C] space-y-1.5">
+          <div class="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[11px] text-[#0000F2] dark:text-[#4545FF]">
+            <UIcon name="i-heroicons-information-circle" class="w-4 h-4" />
             <span>Fan-out Multicast Architecture:</span>
           </div>
-          <p class="leading-relaxed">
+          <p class="leading-relaxed text-xs text-[#71717B] dark:text-[#A3A3A3]">
             When submitted, a background job is enqueued in BullMQ for each of the
-            <span class="font-bold text-primary-700 dark:text-primary-300 font-mono">{{ form.appIds.length }}</span> selected application(s).
+            <span class="font-bold text-[#0000F2] dark:text-[#4545FF] font-mono">{{ form.appIds.length }}</span> selected application(s).
             Workers automatically batch recipient device tokens into chunks of 500 and multicast via Firebase Cloud Messaging.
           </p>
         </div>
