@@ -43,6 +43,12 @@
     "generic": "An unexpected error occurred.",
     "backHome": "Back to dashboard"
   },
+  "manageImages": {
+    "actions": {
+      "failed": "Action failed",
+      "syncFailed": "Sync failed"
+    }
+  },
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Overview of your push infrastructure",

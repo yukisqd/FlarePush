@@ -1,7 +1,21 @@
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { ImagePublic } from '@flare/shared';
-import { expiresInHoursToIso } from '../../entities/image';
-import { deleteImage, syncImages, updateImage } from '../../entities/image';
+import { deleteImage, expiresInHoursToIso, syncImages, updateImage } from '../../entities/image';
+
+/** Type guard to safely extract message from unknown catch errors. */
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err && typeof err === 'object') {
+    const errorObj = err as { data?: { error?: { message?: string } }; message?: string };
+    if (errorObj.data?.error?.message) {
+      return errorObj.data.error.message;
+    }
+    if (typeof errorObj.message === 'string') {
+      return errorObj.message;
+    }
+  }
+  return fallback;
+}
 
 /**
  * Per-row mutations for the image manager. Each returns the updated row so the
@@ -10,6 +24,7 @@ import { deleteImage, syncImages, updateImage } from '../../entities/image';
  * succeeded.
  */
 export function useImageActions() {
+  const { t } = useI18n();
   const pendingIds = ref<Set<string>>(new Set());
   const errorMessage = ref('');
 
@@ -18,8 +33,8 @@ export function useImageActions() {
     errorMessage.value = '';
     try {
       return await run();
-    } catch (err: any) {
-      errorMessage.value = err?.data?.error?.message || err?.message || 'Action failed';
+    } catch (err: unknown) {
+      errorMessage.value = extractErrorMessage(err, t('manageImages.actions.failed'));
       return null;
     } finally {
       const next = new Set(pendingIds.value);
@@ -46,8 +61,8 @@ export function useImageActions() {
       errorMessage.value = '';
       try {
         return await syncImages();
-      } catch (err: any) {
-        errorMessage.value = err?.data?.error?.message || err?.message || 'Sync failed';
+      } catch (err: unknown) {
+        errorMessage.value = extractErrorMessage(err, t('manageImages.actions.syncFailed'));
         return null;
       }
     },
