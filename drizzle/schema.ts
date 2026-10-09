@@ -122,6 +122,26 @@ export const notificationTemplatesRelations = relations(notificationTemplates, (
   }),
 }));
 
+// Images table
+export const images = pgTable(
+  'images',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    key: text('key').notNull(),
+    url: text('url').notNull(),
+    contentType: varchar('content_type', { length: 50 }).notNull(),
+    // Nullable: adoption learns the key from a bucket listing, which is all the
+    // S3 ListObjects response guarantees.
+    sizeBytes: integer('size_bytes'),
+    // NULL means "kept until an operator deletes it". Never a default policy.
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    pinned: boolean('pinned').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('images_key_unique').on(t.key)]
+);
+
 // Notification targets join table
 export const notificationTargets = pgTable(
   'notification_targets',

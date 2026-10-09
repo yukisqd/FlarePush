@@ -6,6 +6,7 @@ import { assertQueueIsolation, resolveQueueConfig } from '../config/queue-config
 import { deviceRepository, DeviceRepository } from '../repositories/device.repository';
 import { notificationRepository, NotificationRepository } from '../repositories/notification.repository';
 import { firebaseService, FirebaseService } from '../services/firebase.service';
+import { imageCleanupProcessor, type ImageCleanupPayload } from './image-cleanup';
 import {
   buildFcmMulticastPayload,
   buildTopicMessage,
@@ -265,6 +266,18 @@ export class PushWorkerProcessor {
 
 export const pushWorkerProcessor = new PushWorkerProcessor();
 
+/**
+ * One queue, two job names. A separate `image-cleanup` queue would need a
+ * second Redis connection, a second worker boot and a new row in the isolation
+ * contract in config/queue-config.ts — all to move single-object DELETEs that
+ * finish in milliseconds.
+ */
+export function routeJob(job: Job<PushJobPayload | ImageCleanupPayload>): Promise<unknown> {
+  return job.name === 'delete-image'
+    ? imageCleanupProcessor.process(job.data as ImageCleanupPayload)
+    : pushWorkerProcessor.processPushJob(job.data as PushJobPayload);
+}
+
 let workerInstance: Worker | null = null;
 
 export function startPushWorker(): Worker {
@@ -281,10 +294,10 @@ export function startPushWorker(): Worker {
       `[PushWorker] starting env=${config.env} queue=${config.queueName} prefix=${config.prefix}`
     );
 
-    workerInstance = new Worker<PushJobPayload>(
+    workerInstance = new Worker<PushJobPayload | ImageCleanupPayload>(
       config.queueName,
-      async (job: Job<PushJobPayload>) => {
-        return await pushWorkerProcessor.processPushJob(job.data);
+      async (job: Job<PushJobPayload | ImageCleanupPayload>) => {
+        return await routeJob(job);
       },
       {
         connection,

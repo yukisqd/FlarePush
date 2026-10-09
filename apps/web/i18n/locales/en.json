@@ -25,6 +25,7 @@
     "apps": "Apps",
     "sendPush": "Send Push",
     "templates": "Templates",
+    "images": "Images",
     "history": "History",
     "devices": "Devices"
   },
@@ -42,6 +43,12 @@
     "title": "Something went wrong",
     "generic": "An unexpected error occurred.",
     "backHome": "Back to dashboard"
+  },
+  "manageImages": {
+    "actions": {
+      "failed": "Action failed",
+      "syncFailed": "Sync failed"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -158,6 +165,44 @@
     "saveFailed": "Failed to save template",
     "customData": "Custom Data (Optional)"
   },
+  "images": {
+    "title": "Image Library",
+    "subtitle": "Everything in the bucket. Pin one to keep it forever, or give it a deadline.",
+    "sync": "Adopt bucket objects",
+    "syncing": "Adopting…",
+    "syncResult": "Adopted {imported} of {total} objects",
+    "empty": "No images yet. Upload one from the composer, or adopt what is already in the bucket.",
+    "loadError": "Could not load images",
+    "loadLibraryFailed": "Failed to load library",
+    "expiresNever": "Kept forever",
+    "expiresInHours": "Expires in {hours} h",
+    "expired": "Deadline passed",
+    "pinned": "Pinned",
+    "pin": "Keep forever",
+    "unpin": "Unpin",
+    "setExpiry": "Set expiry",
+    "clearExpiry": "Never delete",
+    "expiryTitle": "When should this image be deleted?",
+    "expiryHelp": "Left on Never, the image stays until you delete it yourself.",
+    "deleteImage": "Delete image",
+    "deleteConfirm": "Delete this image from the bucket? History rows that use it will show a broken image.",
+    "size": "Size",
+    "actionFailed": "Action failed",
+    "filters": {
+      "all": "All",
+      "expiringOnly": "Expiring Soon",
+      "pinnedOnly": "Pinned"
+    },
+    "pinnedNote": "Clearing expiry on a pinned image keeps it pinned forever.",
+    "sort": "Sort",
+    "sortNewest": "Newest",
+    "sortOldest": "Oldest",
+    "sortSizeDesc": "Largest Size",
+    "sortSizeAsc": "Smallest Size",
+    "prev": "Prev",
+    "next": "Next",
+    "page": "Page {current} of {total}"
+  },
   "send": {
     "title": "Compose Notification",
     "subtitle": "Compose a notification and choose which applications receive it.",
@@ -238,7 +283,15 @@
     "customData": "Custom Data (Optional)",
     "topicSelectPlaceholder": "Choose a topic",
     "dataKeySelectPlaceholder": "Choose a key",
-    "noDataEntries": "No custom payload keys added. Use \"Add Key\" to attach data parameters."
+    "noDataEntries": "No custom payload keys added. Use \"Add Key\" to attach data parameters.",
+    "imageLibrary": "Library",
+    "imageLibraryHelp": "Reuse an image that is already in the bucket.",
+    "imageExpiry": "Delete image after",
+    "imageExpiryNever": "Never",
+    "imageExpiryOption": "{hours} h",
+    "imageExpiryHelp": "Only for images you upload or pick from the library.",
+    "expiryWarning": "The image was saved, but its expiry could not be set.",
+    "pickerEmpty": "The library is empty."
   },
   "history": {
     "title": "Notification History",

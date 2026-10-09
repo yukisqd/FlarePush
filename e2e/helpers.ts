@@ -313,3 +313,26 @@ export function uniqueTitle(base: string): string {
   }
   return `${base} [${runNonce}]`;
 }
+
+import { db, images } from '../apps/api/src/db';
+
+/**
+ * Inserts an `images` row straight into the e2e database.
+ *
+ * There is no "create image" endpoint — rows come from an upload or from Sync,
+ * and an upload would require a live MinIO. The thumbnail will 404 in the
+ * browser, which is itself the broken-thumbnail state the manager must survive.
+ */
+export async function seedImage(key: string): Promise<string> {
+  const [row] = await db
+    .insert(images)
+    .values({
+      key,
+      url: `https://cdn.example.com/flarepush/${key}`,
+      contentType: 'image/png',
+      sizeBytes: 12,
+      pinned: false,
+    })
+    .returning({ id: images.id });
+  return row.id;
+}

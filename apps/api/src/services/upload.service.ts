@@ -4,6 +4,8 @@ import {
   IMAGE_MAX_BYTES,
   IMAGE_MIME,
 } from '@flare/shared';
+import { imageService, type ImageService } from './image.service';
+import type { ImageEntity } from '../repositories/image.repository';
 
 export interface UploadedFile {
   bytes: Uint8Array;
@@ -13,6 +15,21 @@ export interface UploadedFile {
 
 export interface StorageWriter {
   putObject(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
+  deleteObject(key: string): Promise<void>;
+}
+
+export interface StorageDeleter {
+  deleteObject(key: string): Promise<void>;
+}
+
+export interface StoredObject {
+  key: string;
+  sizeBytes: number | null;
+  contentType: string | null;
+}
+
+export interface StorageLister {
+  listObjects(): Promise<StoredObject[]>;
 }
 
 export interface UploadConfig {
@@ -38,13 +55,6 @@ export class UploadFailedError extends Error {
   }
 }
 
-/**
- * Reads object-storage config from the environment.
- *
- * Exported so the health probe can report `s3: false` for unconfigured
- * storage without duplicating the variable list. Throws UploadFailedError
- * when anything required is missing.
- */
 export function readUploadConfig(): UploadConfig {
   const endpoint = process.env.S3_ENDPOINT;
   const bucket = process.env.S3_BUCKET;
@@ -67,10 +77,17 @@ export function readUploadConfig(): UploadConfig {
   };
 }
 
-class BunS3StorageWriter implements StorageWriter {
+export function buildPublicUrl(config: UploadConfig, key: string): string {
+  const base = (config.publicBaseUrl || config.endpoint).replace(/\/+$/, '');
+  return `${base}/${config.bucket}/${key}`;
+}
+
+export class BunS3Storage implements StorageWriter, StorageDeleter, StorageLister {
   private client: S3Client;
+  private config: UploadConfig;
 
   constructor(config: UploadConfig) {
+    this.config = config;
     this.client = new S3Client({
       endpoint: config.endpoint,
       bucket: config.bucket,
@@ -80,31 +97,58 @@ class BunS3StorageWriter implements StorageWriter {
     });
   }
 
+  publicUrl(key: string): string {
+    return buildPublicUrl(this.config, key);
+  }
+
   async putObject(key: string, bytes: Uint8Array, contentType: string): Promise<void> {
     await this.client.write(key, bytes, { type: contentType });
+  }
+
+  async deleteObject(key: string): Promise<void> {
+    await this.client.delete(key);
+  }
+
+  async listObjects(): Promise<StoredObject[]> {
+    const objects: StoredObject[] = [];
+    let continuationToken: string | undefined;
+    do {
+      const page = await this.client.list(continuationToken ? { continuationToken } : undefined);
+      for (const item of page.contents ?? []) {
+        objects.push({
+          key: item.key,
+          sizeBytes: typeof item.size === 'number' ? item.size : null,
+          contentType: (item as { type?: string }).type ?? null,
+        });
+      }
+      continuationToken = page.isTruncated ? page.nextContinuationToken : undefined;
+    } while (continuationToken);
+    return objects;
   }
 }
 
 export class UploadService {
-  private writer: StorageWriter | undefined;
-  private config: UploadConfig | undefined;
+  constructor(
+    private writer?: StorageWriter,
+    private config?: UploadConfig,
+    // A closure, not a value: image.service.ts imports this module for
+    // BunS3Storage, and reading the singleton here at module-eval time would be
+    // a TDZ error whenever this module is the one being initialised.
+    private images: () => ImageService = () => imageService,
+  ) {}
 
-  constructor(writer?: StorageWriter, config?: UploadConfig) {
-    this.writer = writer;
-    this.config = config;
-  }
-
-  /** Test hook: inject a mock storage writer (no real S3 writes). */
   setStorageWriter(writer: StorageWriter | undefined): void {
     this.writer = writer;
   }
 
-  /** Test hook: inject explicit storage config (avoids env dependence). */
   setConfig(config: UploadConfig | undefined): void {
     this.config = config;
   }
 
-  async uploadImage(file: UploadedFile): Promise<{ url: string }> {
+  async uploadImage(
+    file: UploadedFile,
+    options: { expiresInHours?: number } = {},
+  ): Promise<{ url: string; image: ImageEntity }> {
     if (!(IMAGE_MIME as readonly string[]).includes(file.contentType)) {
       throw new UploadValidationError(
         `Unsupported image type. Allowed types: ${IMAGE_MIME.join(', ')}`
@@ -122,16 +166,34 @@ export class UploadService {
       IMAGE_EXT_BY_MIME[file.contentType as keyof typeof IMAGE_EXT_BY_MIME];
     const key = `notifications/${crypto.randomUUID()}.${ext}`;
 
-    const writer = this.writer ?? new BunS3StorageWriter(config);
+    const writer = this.writer ?? new BunS3Storage(config);
     try {
       await writer.putObject(key, file.bytes, file.contentType);
     } catch (err: unknown) {
-      // Never leak credentials or internals; surface a retryable failure.
       throw new UploadFailedError('Image upload failed, please retry');
     }
 
-    const base = (config.publicBaseUrl || config.endpoint).replace(/\/+$/, '');
-    return { url: `${base}/${config.bucket}/${key}` };
+    const url = buildPublicUrl(config, key);
+    const expiresAt =
+      options.expiresInHours === undefined
+        ? null
+        : new Date(Date.now() + options.expiresInHours * 3_600_000);
+
+    try {
+      const image = await this.images().recordUpload({
+        key,
+        url,
+        contentType: file.contentType,
+        size: file.size,
+        expiresAt,
+      });
+      return { url, image };
+    } catch {
+      // Roll the object back. An orphan in the bucket is invisible until
+      // someone runs Sync; a 500 the operator sees and retries is not.
+      await writer.deleteObject(key).catch(() => {});
+      throw new UploadFailedError('Image upload failed, please retry');
+    }
   }
 }
 

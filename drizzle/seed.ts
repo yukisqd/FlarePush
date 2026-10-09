@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { db, pool, users } from '../apps/api/src/db';
+import { db, pool, users, images } from '../apps/api/src/db';
 
 async function seed() {
   console.log('🌱 Running database seed runner...');
@@ -34,6 +34,24 @@ async function seed() {
   } finally {
     await pool.end();
   }
+}
+
+/**
+ * Inserts an `images` row straight into the database.
+ * Used by e2e tests and seeding.
+ */
+export async function seedImage(key: string): Promise<string> {
+  const [row] = await db
+    .insert(images)
+    .values({
+      key,
+      url: `https://cdn.example.com/flarepush/${key}`,
+      contentType: 'image/png',
+      sizeBytes: 12,
+      pinned: false,
+    })
+    .returning({ id: images.id });
+  return row.id;
 }
 
 seed();

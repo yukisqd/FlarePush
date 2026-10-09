@@ -8,6 +8,7 @@ import {
   FCM_TOPIC_MIN_LENGTH,
   FCM_TOPIC_MAX_LENGTH,
   FCM_TOPIC_PATTERN,
+  IMAGE_CLEANUP_PRESET_HOURS,
 } from '../constants';
 
 export const UserRoleSchema = z.enum(USER_ROLES);
@@ -134,8 +135,58 @@ export const ImageUrlSchema = z
     }
   );
 
+// ---------------------------------------------------------------------------
+// Image library rows (005)
+//
+// One row per object in the bucket. `expiresAt` is the ONLY retention rule:
+// null means the image is kept until an operator deletes it, which is why the
+// panel never destroys anything on its own. `key` is the identity — adoption
+// from a bucket listing only yields keys — while `url` is stored frozen so a
+// later change to S3_PUBLIC_BASE_URL cannot rewrite the URL that old
+// notification rows point at.
+// ---------------------------------------------------------------------------
+
+export const ImageSchema = z.object({
+  id: z.string().uuid(),
+  key: z.string().min(1),
+  url: z.string().url('Must be a valid URL'),
+  contentType: z.string().min(1),
+  sizeBytes: z.number().int().nonnegative().nullable(),
+  expiresAt: z.string().datetime().nullable(),
+  pinned: z.boolean(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type ImagePublic = z.infer<typeof ImageSchema>;
+
+export const ListImagesResponseSchema = z.object({
+  images: z.array(ImageSchema),
+  total: z.number().int().nonnegative(),
+});
+
+/**
+ * `expiresAt: null` CLEARS the deadline and removes the queued delete job.
+ * Unknown fields are rejected so a mis-cased `expiresat` is a loud 422 rather
+ * than a PATCH that quietly does nothing. An empty object is rejected by the
+ * route, not here, because "at least one field" needs both keys inspected.
+ */
+export const UpdateImageBodySchema = z.strictObject({
+  expiresAt: z.string().datetime().nullable().optional(),
+  pinned: z.boolean().optional(),
+});
+export type UpdateImageBody = z.infer<typeof UpdateImageBodySchema>;
+
+/** The optional `expiresInHours` multipart field. Membership is enforced. */
+export const UploadImageExpiryFieldSchema = z
+  .number()
+  .int('Cleanup interval must be a whole number of hours')
+  .refine((hours) => (IMAGE_CLEANUP_PRESET_HOURS as readonly number[]).includes(hours), {
+    message: `Cleanup interval must be one of: ${IMAGE_CLEANUP_PRESET_HOURS.join(', ')} hours`,
+  });
+
 export const UploadImageResponseSchema = z.object({
   url: z.string().url('Must be a valid URL'),
+  image: ImageSchema,
 });
 export type UploadImageResponse = z.infer<typeof UploadImageResponseSchema>;
 

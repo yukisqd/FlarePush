@@ -4,6 +4,8 @@ import {
   PRESET_CUSTOM,
   PRESET_DATA_KEYS,
   PRESET_TOPICS,
+  IMAGE_CLEANUP_DEFAULT_HOURS,
+  IMAGE_CLEANUP_PRESET_HOURS,
 } from './index';
 import { TopicSchema } from '../schemas';
 
@@ -69,5 +71,27 @@ describe('composer presets', () => {
     for (const key of PRESET_DATA_KEYS) {
       expect(FCM_TOPIC_PATTERN.test(key)).toBe(true);
     }
+  });
+});
+
+describe('image cleanup presets', () => {
+  it('offers the presets the composer renders', () => {
+    const hours = [...IMAGE_CLEANUP_PRESET_HOURS];
+    expect(hours).toEqual([1, 6, 24, 72, 168]);
+  });
+
+  it('defaults to 24h and that value is itself a preset', () => {
+    const hours = [...IMAGE_CLEANUP_PRESET_HOURS];
+    expect(IMAGE_CLEANUP_DEFAULT_HOURS).toBe(24);
+    expect(hours).toContain(IMAGE_CLEANUP_DEFAULT_HOURS);
+  });
+
+  it('has no duplicates — a duplicate renders two identical dropdown entries', () => {
+    expect(new Set(IMAGE_CLEANUP_PRESET_HOURS).size).toBe(IMAGE_CLEANUP_PRESET_HOURS.length);
+  });
+
+  it('is ascending, so the dropdown reads in order', () => {
+    const hours = [...IMAGE_CLEANUP_PRESET_HOURS];
+    expect([...hours].sort((a, b) => a - b)).toEqual(hours);
   });
 });
