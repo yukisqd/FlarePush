@@ -25,6 +25,7 @@
     "apps": "Apps",
     "sendPush": "Send Push",
     "templates": "Templates",
+    "images": "Images",
     "history": "History",
     "devices": "Devices"
   },
@@ -163,6 +164,29 @@
     "fixErrors": "Please fix the highlighted fields.",
     "saveFailed": "Failed to save template",
     "customData": "Custom Data (Optional)"
+  },
+  "images": {
+    "title": "Image Library",
+    "subtitle": "Everything in the bucket. Pin one to keep it forever, or give it a deadline.",
+    "sync": "Adopt bucket objects",
+    "syncing": "Adopting…",
+    "syncResult": "Adopted {imported} of {total} objects",
+    "empty": "No images yet. Upload one from the composer, or adopt what is already in the bucket.",
+    "loadError": "Could not load images",
+    "expiresNever": "Kept forever",
+    "expiresInHours": "Expires in {hours} h",
+    "expired": "Deadline passed",
+    "pinned": "Pinned",
+    "pin": "Keep forever",
+    "unpin": "Unpin",
+    "setExpiry": "Set expiry",
+    "clearExpiry": "Never delete",
+    "expiryTitle": "When should this image be deleted?",
+    "expiryHelp": "Left on Never, the image stays until you delete it yourself.",
+    "deleteImage": "Delete image",
+    "deleteConfirm": "Delete this image from the bucket? History rows that use it will show a broken image.",
+    "size": "Size",
+    "actionFailed": "Action failed"
   },
   "send": {
     "title": "Compose Notification",

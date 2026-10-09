@@ -35,6 +35,7 @@ const links = computed(() => [
   { label: t('nav.apps'), icon: 'i-heroicons-squares-2x2', to: '/apps', testid: 'nav-apps' },
   { label: t('nav.sendPush'), icon: 'i-heroicons-paper-airplane', to: '/notifications/send', testid: 'nav-send' },
   { label: t('nav.templates'), icon: 'i-heroicons-document-duplicate', to: '/templates', testid: 'nav-templates' },
+  { label: t('nav.images'), icon: 'i-heroicons-photo', to: '/images', testid: 'nav-images' },
   { label: t('nav.history'), icon: 'i-heroicons-clock', to: '/notifications', testid: 'nav-history' },
   { label: t('nav.devices'), icon: 'i-heroicons-device-phone-mobile', to: '/devices', testid: 'nav-devices' },
 ]);
