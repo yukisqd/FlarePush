@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { ImagePublic } from '@flare/shared';
-import { fetchImages } from '../../entities/image/api';
+import { fetchImages } from '../../entities/image';
+
+const { t } = useI18n();
 
 const emit = defineEmits<{
   select: [image: ImagePublic];
@@ -18,8 +21,8 @@ const loadLibrary = async () => {
   try {
     const res = await fetchImages({ limit: 60 });
     images.value = res.images;
-  } catch (err: any) {
-    error.value = err?.data?.error?.message || err?.message || 'Failed to load library';
+  } catch (err: unknown) {
+    error.value = extractErrorMessage(err, 'Failed to load library');
   } finally {
     loading.value = false;
   }
@@ -29,12 +32,26 @@ onMounted(() => {
   loadLibrary();
 });
 
+/** Type guard to safely extract message from unknown catch errors. */
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err && typeof err === 'object') {
+    const errorObj = err as { data?: { error?: { message?: string } }; message?: string };
+    if (errorObj.data?.error?.message) {
+      return errorObj.data.error.message;
+    }
+    if (typeof errorObj.message === 'string') {
+      return errorObj.message;
+    }
+  }
+  return fallback;
+}
+
 const formatExpiry = (img: ImagePublic) => {
-  if (img.pinned) return 'Pinned';
-  if (!img.expiresAt) return 'Never';
+  if (img.pinned) return t('images.pinned');
+  if (!img.expiresAt) return t('images.expiresNever');
   const diffHours = Math.round((new Date(img.expiresAt).getTime() - Date.now()) / 3600000);
-  if (diffHours <= 0) return 'Expired';
-  return `Expires in ${diffHours} h`;
+  if (diffHours <= 0) return t('images.expired');
+  return t('images.expiresInHours', { hours: diffHours });
 };
 
 const selectImage = (img: ImagePublic) => {
@@ -68,22 +85,23 @@ const selectImage = (img: ImagePublic) => {
           {{ $t('send.pickerEmpty') }}
         </div>
 
-        <div v-else class="grid grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-1">
-          <div
+        <div v-else class="grid grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-1" role="list">
+          <button
             v-for="img in images"
             :key="img.id"
-            class="group relative border rounded-lg overflow-hidden cursor-pointer hover:border-primary-500 bg-gray-50 dark:bg-gray-800"
+            type="button"
+            class="group relative border rounded-lg overflow-hidden cursor-pointer hover:border-primary-500 bg-gray-50 dark:bg-gray-800 text-left w-full focus:outline-none focus:ring-2 focus:ring-primary-500"
             data-testid="image-picker-tile"
             @click="selectImage(img)"
           >
             <div class="aspect-video w-full bg-gray-100 dark:bg-gray-900 flex items-center justify-center overflow-hidden">
-              <img :src="img.url" class="object-cover w-full h-full group-hover:scale-105 transition-transform" />
+              <img :src="img.url" :alt="img.key" class="object-cover w-full h-full group-hover:scale-105 transition-transform" />
             </div>
             <div class="p-2 text-xs truncate bg-white dark:bg-gray-800">
               <div class="font-medium truncate">{{ img.key }}</div>
               <div class="text-gray-400 dark:text-gray-500 text-[10px]">{{ formatExpiry(img) }}</div>
             </div>
-          </div>
+          </button>
         </div>
       </div>
     </template>

@@ -2,6 +2,19 @@ import { ref } from 'vue';
 import { IMAGE_MAX_BYTES, IMAGE_MIME } from '@flare/shared';
 import { uploadImage } from './api';
 
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err && typeof err === 'object') {
+    const errorObj = err as { data?: { error?: { message?: string } }; message?: string };
+    if (errorObj.data?.error?.message) {
+      return errorObj.data.error.message;
+    }
+    if (typeof errorObj.message === 'string') {
+      return errorObj.message;
+    }
+  }
+  return fallback;
+}
+
 export function useImageUpload() {
   const isUploading = ref(false);
   const uploadError = ref('');
@@ -36,9 +49,8 @@ export function useImageUpload() {
     try {
       const res = await uploadImage(file, options);
       return res.url;
-    } catch (err: any) {
-      uploadError.value =
-        err?.data?.error?.message || err?.message || 'Image upload failed';
+    } catch (err: unknown) {
+      uploadError.value = extractErrorMessage(err, 'Image upload failed');
       return null;
     } finally {
       isUploading.value = false;

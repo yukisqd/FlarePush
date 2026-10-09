@@ -10,6 +10,7 @@ import {
   PRESET_DATA_KEYS,
   PRESET_TOPICS,
   TopicSchema,
+  type ImageCleanupPresetHour,
 } from '@flare/shared';
 import { templateToComposerFields } from '../entities/template';
 import { useImageUpload, ImageLibraryPicker } from '../features/upload-image';
@@ -54,7 +55,7 @@ const previewBroken = ref(false);
 const selectedFile = ref<File | null>(null);
 const selectedTemplateId = ref<string | undefined>(undefined);
 
-const imageExpiresHours = ref<number | 'never' | string>(IMAGE_CLEANUP_DEFAULT_HOURS);
+const imageExpiresHours = ref<ImageCleanupPresetHour | 'never'>(IMAGE_CLEANUP_DEFAULT_HOURS);
 const pickedImage = ref<ImagePublic | null>(null);
 const libraryOpen = ref(false);
 
@@ -161,9 +162,12 @@ const onLibrarySelect = async (image: ImagePublic) => {
   clearExpiryWarning();
   try {
     const hours = imageExpiresHours.value === 'never' ? null : (imageExpiresHours.value as number);
-    await setExpiry(image.id, hours);
+    const res = await setExpiry(image.id, hours);
+    if (!res) {
+      expiryWarning.value = t('images.actionFailed');
+    }
   } catch (err) {
-    // If setting expiry fails, expose the warning but leave image usable
+    expiryWarning.value = t('images.actionFailed');
   }
 };
 
@@ -555,7 +559,7 @@ const handleSubmit = () => {
                     :disabled="loading"
                     @click="libraryOpen = true"
                   >
-                    {{ pickedImage ? pickedImage.filename : t('send.chooseImage') }}
+                    {{ pickedImage ? pickedImage.key : t('send.chooseImage') }}
                   </UButton>
                   <ImageLibraryPicker v-model:open="libraryOpen" @select="onLibrarySelect" />
                 </div>
