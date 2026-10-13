@@ -101,9 +101,9 @@ watch(
         <div class="flex items-center gap-2">
           <UBadge
             :color="statusBadge(notification.status).color"
-            variant="subtle"
+            variant="solid"
             size="xs"
-            class="flex items-center gap-1 font-medium"
+            class="flex items-center gap-1 uppercase text-[10px] font-bold tracking-widest px-2 py-0.5"
           >
             <UIcon :name="statusBadge(notification.status).icon" class="w-3 h-3" />
             <span>{{ statusBadge(notification.status).label }}</span>
@@ -111,11 +111,11 @@ watch(
         </div>
 
         <!-- Message Summary -->
-        <div class="p-4 bg-gray-50/80 dark:bg-gray-800/50 rounded-xl border border-gray-200/80 dark:border-gray-800 space-y-1.5">
-          <h4 class="text-xs font-bold text-gray-900 dark:text-white tracking-tight">
+        <div class="p-4 bg-[#EDEDF5] dark:bg-[#161718] border border-[#D4D4DB] dark:border-[#2A2B2C] space-y-1.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
             {{ notification.title }}
           </h4>
-          <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+          <p class="text-xs text-[#71717B] dark:text-[#A3A3A3] leading-relaxed">
             {{ notification.body }}
           </p>
           <div v-if="notification.imageUrl" class="pt-2 space-y-2">
@@ -123,16 +123,16 @@ watch(
               v-if="!imageBroken"
               :src="notification.imageUrl"
               :alt="t('history.imageAlt')"
-              class="w-full max-h-44 rounded-lg object-cover border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800"
+              class="w-full max-h-44 object-cover border border-[#D4D4DB] dark:border-[#2A2B2C] bg-[#EDEDF5] dark:bg-[#1F2022]"
               loading="lazy"
               @error="imageBroken = true"
             />
-            <div class="flex items-center gap-1 text-[11px] text-gray-500">
-              <span class="font-medium">{{ t('history.imageLabel') }}</span>
+            <div class="flex items-center gap-1 text-[11px] text-[#71717B] dark:text-[#A3A3A3]">
+              <span class="font-bold uppercase tracking-wider text-[10px]">{{ t('history.imageLabel') }}</span>
               <a
                 :href="notification.imageUrl"
                 target="_blank"
-                class="text-primary-600 hover:text-primary-700 underline truncate inline-block max-w-sm font-mono"
+                class="text-[#0000F2] dark:text-[#4545FF] hover:underline truncate inline-block max-w-sm font-mono"
               >
                 {{ notification.imageUrl }}
               </a>

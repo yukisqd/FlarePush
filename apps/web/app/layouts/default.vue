@@ -66,16 +66,18 @@ const handleLogout = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50/60 text-gray-900 dark:text-gray-950 dark:text-gray-100 flex flex-col font-sans">
-    <header class="border-b border-gray-200/80 bg-white/90 dark:border-gray-800/80 dark:bg-gray-950/90 backdrop-blur-md sticky top-0 z-50 transition-colors">
+  <div class="min-h-screen bg-[#F7F7FF] text-[#10101C] dark:bg-[#0F1011] dark:text-[#F2F2F2] flex flex-col font-sans transition-colors">
+    <header class="border-b border-[#D4D4DB] bg-white/95 dark:border-[#2A2B2C] dark:bg-[#161718]/95 backdrop-blur-md sticky top-0 z-50 transition-colors hermes-shadow">
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 sm:px-8">
         <div class="flex items-center space-x-8">
-          <NuxtLink to="/" class="flex items-center space-x-2.5 text-xl font-bold tracking-tight text-primary-600 dark:text-primary-400 transition-opacity hover:opacity-90">
-            <span class="text-2xl">🔥</span>
-            <span class="font-extrabold tracking-tight">{{ t('common.appName') }}</span>
+          <NuxtLink to="/" class="flex items-center space-x-2.5 text-xl font-bold tracking-tight text-[#0000F2] dark:text-[#4545FF] transition-opacity hover:opacity-90">
+            <span class="inline-flex items-center justify-center w-8 h-8 bg-[#0000F2] text-white text-base font-bold">🔥</span>
+            <span class="font-extrabold uppercase tracking-wider text-base sm:text-lg text-[#10101C] dark:text-[#F2F2F2]">
+              {{ t('common.appName') }}
+            </span>
           </NuxtLink>
 
-          <UNavigationMenu :items="links" class="hidden md:flex font-medium" />
+          <UNavigationMenu :items="links" class="hidden md:flex uppercase text-xs tracking-wider font-semibold" />
         </div>
 
         <div class="flex items-center space-x-3">
@@ -91,7 +93,7 @@ const handleLogout = async () => {
             size="sm"
             color="neutral"
             variant="ghost"
-            class="w-28"
+            class="w-28 uppercase text-xs font-semibold"
           />
 
           <ClientOnly>
@@ -110,7 +112,7 @@ const handleLogout = async () => {
 
           <span
             v-if="user"
-            class="text-xs font-mono text-gray-600 dark:text-gray-300 hidden sm:inline-block px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-800"
+            class="text-xs font-mono text-[#71717B] dark:text-[#A3A3A3] hidden sm:inline-block px-2.5 py-1 bg-[#EDEDF5] dark:bg-[#1F2022] border border-[#D4D4DB] dark:border-[#2A2B2C]"
           >
             {{ user.email }}
           </span>
@@ -121,6 +123,7 @@ const handleLogout = async () => {
             icon="i-heroicons-arrow-right-on-rectangle"
             size="sm"
             data-testid="logout-button"
+            class="uppercase text-xs font-semibold tracking-wider"
             @click="handleLogout"
           >
             {{ t('common.logout') }}

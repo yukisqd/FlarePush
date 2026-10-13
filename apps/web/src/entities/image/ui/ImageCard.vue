@@ -21,9 +21,9 @@ const expiringSoon = computed(() => isExpiringSoon(props.image.expiresAt));
 </script>
 
 <template>
-  <UCard class="rounded-xl border border-gray-200/80 dark:border-gray-800/80 flex flex-col justify-between overflow-hidden" :data-testid="`image-card-${image.id}`">
+  <UCard class="hermes-shadow border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718] flex flex-col justify-between overflow-hidden" :data-testid="`image-card-${image.id}`">
     <div>
-      <div class="aspect-video w-full bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden relative border border-gray-200/60 dark:border-gray-700/60 mb-3">
+      <div class="aspect-video w-full bg-[#EDEDF5] dark:bg-[#1F2022] overflow-hidden relative border border-[#D4D4DB] dark:border-[#2A2B2C] mb-3">
         <img
           :src="image.url"
           :alt="image.key"
@@ -31,63 +31,63 @@ const expiringSoon = computed(() => isExpiringSoon(props.image.expiresAt));
           loading="lazy"
           @error="($event.target as HTMLImageElement).style.display = 'none'"
         />
-        <div class="absolute inset-0 flex items-center justify-center text-gray-400 dark:text-gray-500 pointer-events-none border border-dashed border-gray-300 dark:border-gray-700 rounded-lg [img:not([style*='display: none'])+&]:hidden">
+        <div class="absolute inset-0 flex items-center justify-center text-[#71717B] dark:text-[#A3A3A3] pointer-events-none border border-dashed border-[#D4D4DB] dark:border-[#2A2B2C] [img:not([style*='display: none'])+&]:hidden">
           <div class="text-center p-2">
             <UIcon name="i-heroicons-photo" class="w-8 h-8 mx-auto mb-1 opacity-50" />
-            <span class="text-[11px]">{{ t('images.loadError') }}</span>
+            <span class="text-[11px] uppercase tracking-wider">{{ t('images.loadError') }}</span>
           </div>
         </div>
       </div>
 
-      <div class="space-y-1.5">
+      <div class="space-y-1.5 p-1">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-mono text-gray-500 dark:text-gray-400 truncate" :title="image.key">
+          <span class="text-xs font-mono text-[#10101C] dark:text-[#F2F2F2] truncate font-semibold" :title="image.key">
             {{ image.key }}
           </span>
           <UBadge
             v-if="image.pinned"
             color="primary"
-            variant="subtle"
+            variant="solid"
             size="xs"
-            class="font-medium px-2 py-0.5"
+            class="uppercase text-[9px] font-bold tracking-widest px-1.5 py-0.5"
             data-testid="image-card-pinned"
           >
             {{ t('images.pinned') }}
           </UBadge>
         </div>
 
-        <div class="text-xs text-gray-700 dark:text-gray-300 flex items-center gap-1.5 flex-wrap">
+        <div class="text-xs text-[#71717B] dark:text-[#A3A3A3] flex items-center gap-1.5 flex-wrap">
           <span
             v-if="!image.expiresAt"
-            class="inline-flex items-center gap-1 text-gray-500 dark:text-gray-400"
+            class="inline-flex items-center gap-1 text-[#0000F2] dark:text-[#4545FF] text-[11px] font-medium"
           >
-            <UIcon name="i-heroicons-shield-check" class="w-3.5 h-3.5 text-primary-500" />
+            <UIcon name="i-heroicons-shield-check" class="w-3.5 h-3.5" />
             {{ t('images.expiresNever') }}
           </span>
           <span
             v-else-if="expiringSoon && new Date(image.expiresAt).getTime() <= Date.now()"
-            class="inline-flex items-center gap-1 text-red-600 dark:text-red-400 font-medium"
+            class="inline-flex items-center gap-1 text-red-600 dark:text-red-400 font-medium text-[11px]"
           >
             <UIcon name="i-heroicons-exclamation-triangle" class="w-3.5 h-3.5" />
             {{ t('images.expired') }}
           </span>
           <span
             v-else
-            class="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium"
+            class="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium text-[11px]"
           >
             <UIcon name="i-heroicons-clock" class="w-3.5 h-3.5" />
             {{ t('images.expiresInHours', typeof expiresArgs === 'object' ? expiresArgs : { hours: 0 }) }} · {{ formatLocaleDateTime(image.expiresAt, locale) }}
           </span>
         </div>
 
-        <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 pt-1">
-          <span>{{ t('images.size') }}</span>
-          <span class="font-mono">{{ formatImageSize(image.sizeBytes) }}</span>
+        <div class="flex items-center justify-between text-xs text-[#71717B] dark:text-[#A3A3A3] pt-1">
+          <span class="uppercase tracking-wider text-[10px] font-medium">{{ t('images.size') }}</span>
+          <span class="font-mono text-[#10101C] dark:text-[#F2F2F2]">{{ formatImageSize(image.sizeBytes) }}</span>
         </div>
       </div>
     </div>
 
-    <div class="flex items-center justify-end gap-1 pt-3 mt-3 border-t border-gray-100 dark:border-gray-800">
+    <div class="flex items-center justify-end gap-1 pt-3 mt-3 border-t border-[#D4D4DB] dark:border-[#2A2B2C]">
       <UButton
         color="neutral"
         variant="ghost"

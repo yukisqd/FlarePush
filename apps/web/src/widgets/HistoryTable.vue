@@ -129,13 +129,13 @@ const formatUtcDate = (dateStr: string) => {
             v-if="row.original.imageUrl"
             :src="row.original.imageUrl || ''"
             alt=""
-            class="w-11 h-11 rounded-lg object-cover border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800"
+            class="w-11 h-11 object-cover border border-[#D4D4DB] dark:border-[#2A2B2C] bg-[#EDEDF5] dark:bg-[#1F2022]"
             loading="lazy"
             @error="($event.target as HTMLImageElement).style.display = 'none'"
           />
           <div
             v-else
-            class="w-11 h-11 rounded-lg border border-dashed border-gray-200 dark:border-gray-700 flex items-center justify-center text-gray-300 dark:text-gray-600"
+            class="w-11 h-11 border border-dashed border-[#D4D4DB] dark:border-[#2A2B2C] flex items-center justify-center text-[#71717B] dark:text-[#A3A3A3]"
           >
             <UIcon name="i-heroicons-photo" class="w-5 h-5" />
           </div>
@@ -145,10 +145,10 @@ const formatUtcDate = (dateStr: string) => {
       <!-- Title & Body -->
       <template #title-cell="{ row }">
         <div class="space-y-1 pr-6 max-w-sm py-1">
-          <div class="font-semibold text-sm text-gray-900 dark:text-white leading-snug truncate">
+          <div class="font-bold text-xs uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2] leading-snug truncate">
             {{ row.original.title }}
           </div>
-          <div class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-2">
+          <div class="text-xs text-[#71717B] dark:text-[#A3A3A3] leading-relaxed line-clamp-2">
             {{ row.original.body }}
           </div>
         </div>
@@ -159,9 +159,9 @@ const formatUtcDate = (dateStr: string) => {
         <div class="py-1">
           <UBadge
             :color="getStatusBadge(row.original.status).color"
-            variant="subtle"
+            variant="solid"
             size="sm"
-            class="flex items-center gap-1.5 w-fit font-medium px-2.5 py-1"
+            class="flex items-center gap-1.5 w-fit uppercase text-[10px] font-bold tracking-widest px-2 py-0.5"
             data-testid="history-status-badge"
             :data-status="row.original.status"
           >
