@@ -19,9 +19,9 @@ const emit = defineEmits<{
   <UCard class="hermes-shadow border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718] p-4">
     <div class="flex items-start justify-between gap-4">
       <div class="min-w-0">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2] truncate">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2] truncate">
           {{ template.name }}
-        </h3>
+        </h2>
         <p class="text-xs font-semibold text-[#0000F2] dark:text-[#4545FF] mt-1 truncate">
           {{ template.title }}
         </p>
@@ -33,14 +33,14 @@ const emit = defineEmits<{
             v-if="template.imageUrl"
             class="inline-flex items-center gap-1 text-[10px] uppercase font-semibold tracking-wider text-[#0000F2] dark:text-[#4545FF] bg-[#EDEDF5] dark:bg-[#1F2022] px-1.5 py-0.5 border border-[#D4D4DB] dark:border-[#2A2B2C]"
           >
-            <UIcon name="i-heroicons-photo" class="w-3.5 h-3.5" />
+            <UIcon name="i-heroicons-photo" class="w-3.5 h-3.5" aria-hidden="true" />
             {{ t('templates.imageAttached') }}
           </span>
           <span
             v-if="template.data && Object.keys(template.data).length > 0"
             class="inline-flex items-center gap-1 text-[10px] uppercase font-mono font-semibold tracking-wider text-[#71717B] dark:text-[#A3A3A3] bg-[#EDEDF5] dark:bg-[#1F2022] px-1.5 py-0.5 border border-[#D4D4DB] dark:border-[#2A2B2C]"
           >
-            <UIcon name="i-heroicons-code-bracket" class="w-3.5 h-3.5" />
+            <UIcon name="i-heroicons-code-bracket" class="w-3.5 h-3.5" aria-hidden="true" />
             {{ t('templates.dataKeys', { count: Object.keys(template.data).length }) }}
           </span>
         </div>
@@ -53,6 +53,7 @@ const emit = defineEmits<{
           size="xs"
           icon="i-heroicons-paper-airplane"
           :title="t('templates.loadIntoComposer')"
+          :aria-label="t('templates.loadIntoComposer')"
           :disabled="loading"
           @click="emit('use', template)"
         />
@@ -62,6 +63,7 @@ const emit = defineEmits<{
           size="xs"
           icon="i-heroicons-pencil-square"
           :title="t('templates.editTemplate')"
+          :aria-label="t('templates.editTemplate')"
           :disabled="loading"
           @click="emit('edit', template)"
         />
@@ -71,6 +73,7 @@ const emit = defineEmits<{
           size="xs"
           icon="i-heroicons-trash"
           :title="t('templates.deleteTemplate')"
+          :aria-label="t('templates.deleteAria', { name: template.name })"
           :disabled="loading"
           @click="emit('delete', template)"
         />

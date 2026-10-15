@@ -139,6 +139,8 @@ const handleSubmit = async () => {
       <form @submit.prevent="handleSubmit" class="space-y-5">
         <div
           v-if="errorMessage"
+          role="alert"
+          aria-live="polite"
           class="p-4 text-sm text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-400 rounded-xl border border-red-200 dark:border-red-900 font-medium"
         >
           {{ errorMessage }}
@@ -165,6 +167,7 @@ const handleSubmit = async () => {
               <input
                 type="file"
                 accept=".json,application/json"
+                :aria-label="t('apps.serviceAccountLabel')"
                 class="block w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 dark:file:bg-primary-950 dark:file:text-primary-300 cursor-pointer transition-colors"
                 @change="handleFileUpload"
               />
@@ -173,7 +176,7 @@ const handleSubmit = async () => {
             <UTextarea
               v-model="form.serviceAccountJson"
               :rows="6"
-              placeholder='{ "type": "service_account", "project_id": "...", "private_key": "...", "client_email": "..." }'
+              placeholder='{ "type": "service_account", "project_id": "…", "private_key": "…", "client_email": "…" }'
               class="font-mono text-xs"
               :disabled="isSubmitting"
               required
@@ -215,14 +218,14 @@ const handleSubmit = async () => {
           :disabled="isSubmitting"
           @click="handleClose"
         >
-          Cancel
+          {{ t('common.cancel') }}
         </UButton>
         <UButton
           color="primary"
           :loading="isSubmitting"
           @click="handleSubmit"
         >
-          {{ isEdit ? 'Save Changes' : 'Register Project' }}
+          {{ isEdit ? t('common.saveChanges') : t('apps.registerProject') }}
         </UButton>
       </div>
     </template>

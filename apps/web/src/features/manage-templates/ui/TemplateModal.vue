@@ -143,6 +143,8 @@ const handleSubmit = async () => {
       <form class="space-y-5" @submit.prevent="handleSubmit">
         <div
           v-if="errorMessage"
+          role="alert"
+          aria-live="polite"
           class="p-4 text-sm text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-400 rounded-xl border border-red-200 dark:border-red-900 font-medium"
         >
           {{ errorMessage }}
@@ -235,6 +237,7 @@ const handleSubmit = async () => {
                 variant="ghost"
                 icon="i-heroicons-trash"
                 size="sm"
+                :aria-label="t('send.removeDataEntryAria')"
                 @click="removeDataEntry(index)"
               />
             </div>

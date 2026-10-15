@@ -23,17 +23,17 @@ const formattedDate = computed(() =>
 
 <template>
   <UCard
-    class="hermes-shadow hover:border-[#0000F2] dark:hover:border-[#4545FF] transition-all duration-150 border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718]"
+    class="hermes-shadow hover:border-[#0000F2] dark:hover:border-[#4545FF] transition-colors duration-150 border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718]"
   >
     <template #header>
       <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#D4D4DB] dark:border-[#2A2B2C]">
         <div class="flex items-center gap-2.5">
           <div class="flex items-center justify-center shrink-0 w-7 h-7 bg-[#0000F2] text-white">
-            <UIcon name="i-heroicons-squares-2x2" class="w-4 h-4" />
+            <UIcon name="i-heroicons-squares-2x2" class="w-4 h-4" aria-hidden="true" />
           </div>
-          <h3 class="text-sm font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
             {{ app.name }}
-          </h3>
+          </h2>
         </div>
         <UBadge
           :color="app.isActive ? 'primary' : 'neutral'"
@@ -58,7 +58,7 @@ const formattedDate = computed(() =>
 
       <div class="flex items-center justify-between text-xs text-[#71717B] dark:text-[#A3A3A3] pt-3 border-t border-[#D4D4DB] dark:border-[#2A2B2C]">
         <span class="uppercase tracking-wider text-[11px] font-medium">{{ t('app.card.registered') }}</span>
-        <span class="font-mono text-[#10101C] dark:text-[#F2F2F2]">{{ formattedDate }}</span>
+        <span class="font-mono tabular-nums text-[#10101C] dark:text-[#F2F2F2]">{{ formattedDate }}</span>
       </div>
     </div>
 
@@ -72,7 +72,7 @@ const formattedDate = computed(() =>
           class="uppercase text-[11px] font-bold tracking-wider"
           @click="emit('toggle-status', app)"
         >
-          {{ app.isActive ? 'Deactivate' : 'Activate' }}
+          {{ app.isActive ? t('apps.deactivate') : t('apps.activate') }}
         </UButton>
 
         <div class="flex items-center gap-1.5">
@@ -84,7 +84,7 @@ const formattedDate = computed(() =>
             class="uppercase text-[11px] font-bold tracking-wider"
             @click="emit('edit', app)"
           >
-            Edit
+            {{ t('common.edit') }}
           </UButton>
           <UButton
             size="xs"
