@@ -298,6 +298,7 @@
     "sendFailed": "Failed to send notification",
     "devicePreview": "Device Notification Preview",
     "customData": "Custom Data (Optional)",
+    "customDataHint": "Arbitrary key-value strings delivered silently in the FCM data packet.",
     "topicSelectPlaceholder": "Choose a topic",
     "dataKeySelectPlaceholder": "Choose a key",
     "noDataEntries": "No custom payload keys added. Use \"Add Key\" to attach data parameters.",

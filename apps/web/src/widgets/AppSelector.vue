@@ -69,7 +69,7 @@ const deselectAll = () => {
         >
           {{ t('send.selectAll') }}
         </UButton>
-        <span class="text-[#D4D4DB] dark:text-[#2A2B2C] text-xs">|</span>
+        <span class="text-[#D4D4DB] dark:text-[#2A2B2C] text-xs" aria-hidden="true">|</span>
         <UButton
           size="xs"
           color="neutral"
@@ -93,25 +93,25 @@ const deselectAll = () => {
 
     <!-- App Cards Grid with Sharp Selection -->
     <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-      <div
+      <label
         v-for="app in apps"
         :key="app.id"
-        class="group relative flex items-center p-3 border transition-all duration-150 select-none cursor-pointer"
+        class="group relative flex items-center p-3 border transition-colors duration-150 select-none"
         :class="[
-          !app.isActive
+          !app.isActive || disabled
             ? 'opacity-40 bg-[#EDEDF5] dark:bg-[#161718] border-[#D4D4DB] dark:border-[#2A2B2C] cursor-not-allowed'
             : modelValue.includes(app.id)
-            ? 'border-[#0000F2] dark:border-[#4545FF] bg-[#0000F2]/10 dark:bg-[#4545FF]/10 ring-1 ring-[#0000F2] dark:ring-[#4545FF]'
-            : 'border-[#D4D4DB] dark:border-[#2A2B2C] hover:border-[#0000F2] dark:hover:border-[#4545FF] bg-white dark:bg-[#161718]',
+            ? 'border-[#0000F2] dark:border-[#4545FF] bg-[#0000F2]/10 dark:bg-[#4545FF]/10 ring-1 ring-[#0000F2] dark:ring-[#4545FF] cursor-pointer'
+            : 'border-[#D4D4DB] dark:border-[#2A2B2C] hover:border-[#0000F2] dark:hover:border-[#4545FF] bg-white dark:bg-[#161718] cursor-pointer',
         ]"
-        @click="app.isActive && toggleApp(app.id)"
       >
-        <div class="flex items-center h-5 mr-3" @click.stop>
+        <div class="flex items-center h-5 mr-3">
           <UCheckbox
             :model-value="modelValue.includes(app.id)"
             :disabled="!app.isActive || disabled"
             :data-testid="`app-selector-${app.id}`"
             :data-app-name="app.name"
+            :aria-label="app.name"
             @update:model-value="app.isActive && toggleApp(app.id)"
           />
         </div>
@@ -143,14 +143,16 @@ const deselectAll = () => {
         >
           {{ t('send.inactiveApp') }}
         </UBadge>
-      </div>
+      </label>
     </div>
 
     <p
       v-if="modelValue.length === 0 && activeApps.length > 0"
+      role="status"
+      aria-live="polite"
       class="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 font-semibold uppercase tracking-wider text-[11px]"
     >
-      <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4" />
+      <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4" aria-hidden="true" />
       {{ t('send.needOneApp') }}
     </p>
   </div>

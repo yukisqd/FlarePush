@@ -378,6 +378,8 @@ const handleSubmit = () => {
       <form @submit.prevent="handleSubmit" class="space-y-6">
         <div
           v-if="formError"
+          role="alert"
+          aria-live="polite"
           class="p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm font-medium"
         >
           {{ formError }}
@@ -482,9 +484,9 @@ const handleSubmit = () => {
           class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80"
         >
           <template #header>
-            <h3 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
+            <h2 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
               {{ t('send.messageContent') }}
-            </h3>
+            </h2>
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
               {{ t('send.messageContentHint') }}
             </p>
@@ -605,10 +607,11 @@ const handleSubmit = () => {
 
                 <!-- Expiry selector rendered when imageMode !== 'url' -->
                 <div v-if="imageMode !== 'url'" class="pt-2 space-y-1.5">
-                  <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                  <label for="composer-image-expiry" class="block text-xs font-medium text-gray-700 dark:text-gray-300">
                     {{ t('send.imageExpiry') }}
                   </label>
                   <USelect
+                    id="composer-image-expiry"
                     v-model="imageExpiresHours"
                     :items="cleanupOptions"
                     value-key="value"
@@ -635,9 +638,10 @@ const handleSubmit = () => {
                     variant="ghost"
                     icon="i-heroicons-x-mark"
                     :disabled="loading"
+                    :aria-label="t('send.removeImage')"
                     @click="clearImage"
                   >
-                    Remove
+                    {{ t('send.removeImage') }}
                   </UButton>
                 </div>
               </div>
@@ -667,11 +671,11 @@ const handleSubmit = () => {
           <template #header>
             <div class="flex items-center justify-between">
               <div>
-                <h4 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
+                <h2 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
                   {{ t('send.customData') }}
-                </h4>
+                </h2>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  Arbitrary key-value strings delivered silently in the FCM data packet.
+                  {{ t('send.customDataHint') }}
                 </p>
               </div>
               <UButton
@@ -681,7 +685,7 @@ const handleSubmit = () => {
                 icon="i-heroicons-plus"
                 @click="addDataEntry"
               >
-                Add Key
+                {{ t('common.addKey') }}
               </UButton>
             </div>
           </template>
@@ -732,6 +736,7 @@ const handleSubmit = () => {
                 variant="ghost"
                 icon="i-heroicons-trash"
                 size="sm"
+                :aria-label="t('send.removeDataEntryAria')"
                 :data-testid="`composer-data-remove-${index}`"
                 @click="removeDataEntry(index)"
               />
@@ -751,7 +756,7 @@ const handleSubmit = () => {
             :loading="loading"
             :disabled="!isValid"
           >
-            {{ form.sendAt ? 'Schedule Notification' : 'Dispatch Notification' }}
+            {{ form.sendAt ? t('send.scheduleNotification') : t('send.dispatchNotification') }}
           </UButton>
         </div>
       </form>
@@ -761,9 +766,9 @@ const handleSubmit = () => {
     <div class="md:col-span-5">
       <div class="sticky top-24 space-y-5">
         <div class="flex items-center justify-between pb-1">
-          <h4 class="text-sm font-semibold tracking-tight text-gray-800 dark:text-gray-200">
+          <h2 class="text-sm font-semibold tracking-tight text-gray-800 dark:text-gray-200">
             {{ t('send.devicePreview') }}
-          </h4>
+          </h2>
           <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('send.livePreview') }}</span>
         </div>
 
@@ -771,7 +776,7 @@ const handleSubmit = () => {
           <div class="flex items-center justify-between text-xs text-[#71717B] dark:text-[#A3A3A3]">
             <div class="flex items-center gap-2">
               <div class="flex items-center justify-center shrink-0 w-6 h-6 bg-[#0000F2] text-white">
-                <UIcon name="i-heroicons-bell" class="w-3.5 h-3.5" />
+                <UIcon name="i-heroicons-bell" class="w-3.5 h-3.5" aria-hidden="true" />
               </div>
               <span class="font-bold uppercase tracking-wider text-xs text-[#10101C] dark:text-[#F2F2F2]">{{ t('common.appName') }}</span>
             </div>
@@ -779,9 +784,9 @@ const handleSubmit = () => {
           </div>
 
           <div class="space-y-1.5 pt-1">
-            <h5 class="text-sm font-bold tracking-tight text-[#10101C] dark:text-[#F2F2F2] leading-snug break-words">
-              {{ form.title || 'Notification Title' }}
-            </h5>
+            <h3 class="text-sm font-bold tracking-tight text-[#10101C] dark:text-[#F2F2F2] leading-snug break-words">
+              {{ form.title || t('send.notificationTitle') }}
+            </h3>
             <p class="text-xs text-[#71717B] dark:text-[#A3A3A3] leading-relaxed break-words whitespace-pre-wrap">
               {{ form.body || t('send.previewPlaceholder') }}
             </p>
@@ -790,8 +795,10 @@ const handleSubmit = () => {
           <div v-if="form.imageUrl && !previewBroken" class="mt-3 overflow-hidden border border-[#D4D4DB] dark:border-[#2A2B2C] max-h-48 bg-[#EDEDF5] dark:bg-[#1F2022]">
             <img
               :src="form.imageUrl"
-              alt="Notification image preview"
-              class="w-full h-auto object-cover"
+              :alt="t('history.imageAlt')"
+              width="400"
+              height="200"
+              class="w-full h-auto max-h-48 object-cover"
               data-testid="composer-preview-image"
               @error="previewBroken = true"
             />
@@ -800,20 +807,18 @@ const handleSubmit = () => {
             v-else-if="form.imageUrl && previewBroken"
             class="mt-3 border border-dashed border-[#D4D4DB] dark:border-[#2A2B2C] bg-[#EDEDF5] dark:bg-[#1F2022] p-4 flex items-center gap-2.5 text-xs text-[#71717B] dark:text-[#A3A3A3]"
           >
-            <UIcon name="i-heroicons-photo" class="w-5 h-5 shrink-0" />
-            <span>Image failed to load. Check the URL or replace the file.</span>
+            <UIcon name="i-heroicons-photo" class="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span>{{ t('send.imageFailedLoad') }}</span>
           </div>
         </div>
 
         <div class="text-xs text-[#10101C] dark:text-[#F2F2F2] bg-[#EDEDF5] dark:bg-[#161718] p-4 border border-[#D4D4DB] dark:border-[#2A2B2C] space-y-1.5">
           <div class="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[11px] text-[#0000F2] dark:text-[#4545FF]">
-            <UIcon name="i-heroicons-information-circle" class="w-4 h-4" />
-            <span>Fan-out Multicast Architecture:</span>
+            <UIcon name="i-heroicons-information-circle" class="w-4 h-4" aria-hidden="true" />
+            <span>{{ t('send.fanoutTitle') }}</span>
           </div>
           <p class="leading-relaxed text-xs text-[#71717B] dark:text-[#A3A3A3]">
-            When submitted, a background job is enqueued in BullMQ for each of the
-            <span class="font-bold text-[#0000F2] dark:text-[#4545FF] font-mono">{{ form.appIds.length }}</span> selected application(s).
-            Workers automatically batch recipient device tokens into chunks of 500 and multicast via Firebase Cloud Messaging.
+            {{ t('send.fanoutDescription', { count: form.appIds.length }) }}
           </p>
         </div>
       </div>

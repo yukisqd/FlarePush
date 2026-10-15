@@ -105,16 +105,16 @@ watch(
             size="xs"
             class="flex items-center gap-1 uppercase text-[10px] font-bold tracking-widest px-2 py-0.5"
           >
-            <UIcon :name="statusBadge(notification.status).icon" class="w-3 h-3" />
+            <UIcon :name="statusBadge(notification.status).icon" class="w-3 h-3" aria-hidden="true" />
             <span>{{ statusBadge(notification.status).label }}</span>
           </UBadge>
         </div>
 
         <!-- Message Summary -->
         <div class="p-4 bg-[#EDEDF5] dark:bg-[#161718] border border-[#D4D4DB] dark:border-[#2A2B2C] space-y-1.5">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
             {{ notification.title }}
-          </h4>
+          </h3>
           <p class="text-xs text-[#71717B] dark:text-[#A3A3A3] leading-relaxed">
             {{ notification.body }}
           </p>
@@ -123,6 +123,8 @@ watch(
               v-if="!imageBroken"
               :src="notification.imageUrl"
               :alt="t('history.imageAlt')"
+              width="400"
+              height="176"
               class="w-full max-h-44 object-cover border border-[#D4D4DB] dark:border-[#2A2B2C] bg-[#EDEDF5] dark:bg-[#1F2022]"
               loading="lazy"
               @error="imageBroken = true"
@@ -132,6 +134,7 @@ watch(
               <a
                 :href="notification.imageUrl"
                 target="_blank"
+                rel="noopener noreferrer"
                 class="text-[#0000F2] dark:text-[#4545FF] hover:underline truncate inline-block max-w-sm font-mono"
               >
                 {{ notification.imageUrl }}
@@ -142,9 +145,9 @@ watch(
 
         <!-- Delivery Targets (P3-C: all devices vs topic) -->
         <div v-if="notification.targets?.length">
-          <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
+          <h3 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
             {{ t('history.deliveryTargets') }}
-          </h4>
+          </h3>
           <div class="flex flex-wrap gap-2">
             <UBadge
               v-for="target in notification.targets"
@@ -172,9 +175,9 @@ watch(
 
         <!-- Per-App Delivery Results -->
         <div>
-          <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
+          <h3 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
             {{ t('history.deliveryResults') }}
-          </h4>
+          </h3>
 
           <div
             v-if="notification.deliveries.length === 0"
@@ -206,15 +209,15 @@ watch(
                   </span>
                 </div>
 
-                <div class="flex items-center gap-3 text-xs font-mono">
+                <div class="flex items-center gap-3 text-xs font-mono tabular-nums">
                   <span class="text-green-600 dark:text-green-400 font-semibold">
-                    ✓ {{ t('history.sent', { count: delivery.successCount }) }}
+                    <span aria-hidden="true">✓ </span>{{ t('history.sent', { count: delivery.successCount }) }}
                   </span>
                   <span
                     v-if="delivery.failureCount > 0"
                     class="text-red-500 font-semibold"
                   >
-                    ✗ {{ t('history.failedCount', { count: delivery.failureCount }) }}
+                    <span aria-hidden="true">✗ </span>{{ t('history.failedCount', { count: delivery.failureCount }) }}
                   </span>
                 </div>
               </div>
@@ -251,7 +254,7 @@ watch(
           class="px-4 font-medium"
           @click="emit('update:modelValue', false)"
         >
-          Close
+          {{ t('common.close') }}
         </UButton>
       </div>
     </template>

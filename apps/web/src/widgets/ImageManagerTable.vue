@@ -122,16 +122,35 @@ const handleSaveExpiry = async () => {
   }
 };
 
-const handleDelete = async (image: UiImage) => {
-  if (!confirm(t('images.deleteConfirm'))) return;
-  const success = await remove(image as unknown as ImagePublic);
-  if (success) {
-    images.value = images.value.filter((img) => img.id !== image.id);
-    total.value = Math.max(0, total.value - 1);
-    if (images.value.length === 0 && offset.value > 0) {
-      offset.value = Math.max(0, offset.value - limit);
-      load();
+const deleteTarget = ref<UiImage | null>(null);
+const deleteModalOpen = computed({
+  get: () => deleteTarget.value !== null,
+  set: (val: boolean) => {
+    if (!val) deleteTarget.value = null;
+  },
+});
+const isDeleting = ref(false);
+
+const handleDelete = (image: UiImage) => {
+  deleteTarget.value = image;
+};
+
+const confirmDelete = async () => {
+  if (!deleteTarget.value) return;
+  isDeleting.value = true;
+  try {
+    const success = await remove(deleteTarget.value as unknown as ImagePublic);
+    if (success) {
+      images.value = images.value.filter((img) => img.id !== deleteTarget.value?.id);
+      total.value = Math.max(0, total.value - 1);
+      if (images.value.length === 0 && offset.value > 0) {
+        offset.value = Math.max(0, offset.value - limit);
+        load();
+      }
     }
+  } finally {
+    isDeleting.value = false;
+    deleteTarget.value = null;
   }
 };
 
@@ -158,7 +177,7 @@ const filterItems = computed(() => [
       </div>
 
       <div class="flex items-center gap-3">
-        <span v-if="syncResult" class="text-xs text-green-600 dark:text-green-400 font-medium">
+        <span v-if="syncResult" role="status" aria-live="polite" class="text-xs text-green-600 dark:text-green-400 font-medium">
           {{ syncResult }}
         </span>
         <UButton
@@ -178,6 +197,8 @@ const filterItems = computed(() => [
     <!-- Error Alerts -->
     <div
       v-if="errorMessage || loadError"
+      role="alert"
+      aria-live="polite"
       class="p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm"
     >
       {{ errorMessage || loadError }}
@@ -198,11 +219,11 @@ const filterItems = computed(() => [
       class="text-center py-20 px-6 border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-2xl bg-gray-50/50 dark:bg-gray-900/30"
     >
       <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-primary-50 dark:bg-primary-950/50 text-primary-500 flex items-center justify-center">
-        <UIcon name="i-heroicons-photo" class="w-8 h-8" />
+        <UIcon name="i-heroicons-photo" class="w-8 h-8" aria-hidden="true" />
       </div>
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
         {{ t('images.empty') }}
-      </h3>
+      </h2>
       <div class="mt-6">
         <UButton
           icon="i-heroicons-arrow-path"
@@ -234,7 +255,7 @@ const filterItems = computed(() => [
 
       <!-- Pagination Controls -->
       <div v-if="total > limit" class="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-800/80">
-        <div class="text-xs text-gray-500 dark:text-gray-400">
+        <div class="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-400">
           {{ t('images.page', { current: currentPage, total: totalPages }) }}
         </div>
         <div class="flex items-center gap-2">
@@ -264,23 +285,24 @@ const filterItems = computed(() => [
     <UModal v-model:open="expiryModalOpen">
       <template #content>
         <div class="p-6 space-y-4">
-          <h3 class="text-base font-semibold text-gray-900 dark:text-white">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-white">
             {{ t('images.expiryTitle') }}
-          </h3>
+          </h2>
           <p class="text-xs text-gray-500 dark:text-gray-400">
             {{ t('images.expiryHelp') }}
           </p>
 
           <div v-if="expiryTarget?.pinned && expiryChoice === 'never'" class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2">
-            <UIcon name="i-heroicons-information-circle" class="w-4 h-4 shrink-0 mt-0.5" />
+            <UIcon name="i-heroicons-information-circle" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{{ t('images.pinnedNote') }}</span>
           </div>
 
           <div class="space-y-2">
-            <label class="text-xs font-medium text-gray-700 dark:text-gray-300">
+            <label for="image-expiry-select" class="text-xs font-medium text-gray-700 dark:text-gray-300">
               {{ t('images.setExpiry') }}
             </label>
             <USelect
+              id="image-expiry-select"
               v-model="expiryChoice"
               :items="[
                 { label: t('images.clearExpiry'), value: 'never' },
@@ -298,6 +320,28 @@ const filterItems = computed(() => [
             </UButton>
             <UButton color="primary" size="sm" data-testid="image-expiry-save" @click="handleSaveExpiry">
               {{ t('common.save') }}
+            </UButton>
+          </div>
+        </div>
+      </template>
+    </UModal>
+
+    <!-- Delete Confirmation Modal -->
+    <UModal v-model:open="deleteModalOpen">
+      <template #content>
+        <div class="p-6 space-y-4">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-white">
+            {{ t('images.deleteConfirm') }}
+          </h2>
+          <p v-if="deleteTarget" class="text-xs text-gray-500 dark:text-gray-400 font-mono break-all">
+            {{ deleteTarget.key || deleteTarget.id }}
+          </p>
+          <div class="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+            <UButton color="neutral" variant="ghost" size="sm" @click="deleteTarget = null">
+              {{ t('common.cancel') }}
+            </UButton>
+            <UButton color="error" size="sm" :loading="isDeleting" data-testid="image-confirm-delete" @click="confirmDelete">
+              {{ t('common.delete') }}
             </UButton>
           </div>
         </div>

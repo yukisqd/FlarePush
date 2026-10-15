@@ -80,7 +80,7 @@ const formatDate = (dateStr: string) =>
       </template>
 
       <template #lastSeen-cell="{ row }">
-        <span class="text-xs font-mono text-gray-500 dark:text-gray-400 whitespace-nowrap block py-1">
+        <span class="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-400 whitespace-nowrap block py-1">
           {{ formatDate(row.original.lastSeen) }}
         </span>
       </template>
@@ -93,17 +93,18 @@ const formatDate = (dateStr: string) =>
             variant="ghost"
             icon="i-heroicons-trash"
             class="hover:bg-red-50 dark:hover:bg-red-950/40"
+            :aria-label="t('devices.deleteAria', { token: row.original.maskedToken })"
             @click="emit('delete', row.original)"
           >
-            Delete
+            {{ t('common.delete') }}
           </UButton>
         </div>
       </template>
 
       <template #empty>
         <div class="flex flex-col items-center justify-center gap-2 py-10 text-sm text-gray-500 dark:text-gray-400">
-          <UIcon name="i-heroicons-device-phone-mobile" class="w-6 h-6" />
-          <span>No devices registered for this application.</span>
+          <UIcon name="i-heroicons-device-phone-mobile" class="w-6 h-6" aria-hidden="true" />
+          <span>{{ t('devices.emptyDevices') }}</span>
         </div>
       </template>
     </UTable>
