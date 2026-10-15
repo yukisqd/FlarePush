@@ -9,6 +9,7 @@ definePageMeta({
 });
 
 const { t } = useI18n();
+const toast = useToast();
 
 const apps = ref<AppResponse[]>([]);
 const isLoading = ref(true);
@@ -16,6 +17,10 @@ const actionLoadingId = ref<string | null>(null);
 const isModalOpen = ref(false);
 const appToEdit = ref<AppResponse | null>(null);
 const errorMessage = ref('');
+
+// Delete confirmation modal state
+const isDeleteModalOpen = ref(false);
+const appToDelete = ref<AppResponse | null>(null);
 
 const loadApps = async () => {
   try {
@@ -45,25 +50,41 @@ const handleToggleStatus = async (app: AppResponse) => {
     await updateApp(app.id, { isActive: !app.isActive });
     await loadApps();
   } catch (err: any) {
-    alert(err?.data?.error?.message || err?.message || t('apps.statusChanged'));
+    toast.add({
+      title: err?.data?.error?.message || err?.message || t('apps.statusChanged'),
+      color: 'error',
+    });
   } finally {
     actionLoadingId.value = null;
   }
 };
 
-const handleDelete = async (app: AppResponse) => {
-  if (!confirm(t('apps.confirmDelete', { name: app.name }))) {
-    return;
-  }
+const handleDelete = (app: AppResponse) => {
+  appToDelete.value = app;
+  isDeleteModalOpen.value = true;
+};
+
+const confirmDelete = async () => {
+  if (!appToDelete.value) return;
+  const app = appToDelete.value;
+  isDeleteModalOpen.value = false;
 
   try {
     actionLoadingId.value = app.id;
     await deleteApp(app.id);
     await loadApps();
+    toast.add({
+      title: t('apps.deleted'),
+      color: 'success',
+    });
   } catch (err: any) {
-    alert(err?.data?.error?.message || err?.message || t('apps.deleted'));
+    toast.add({
+      title: err?.data?.error?.message || err?.message || t('apps.deleted'),
+      color: 'error',
+    });
   } finally {
     actionLoadingId.value = null;
+    appToDelete.value = null;
   }
 };
 
@@ -76,7 +97,7 @@ onMounted(() => {
   <div class="space-y-8">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <div>
-        <h1 class="text-xl font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
+        <h1 class="text-xl font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2] [text-wrap:balance]">
           {{ t('apps.title') }}
         </h1>
         <p class="text-xs text-[#71717B] dark:text-[#A3A3A3] mt-1">
@@ -98,6 +119,8 @@ onMounted(() => {
     <!-- Error Alert -->
     <div
       v-if="errorMessage"
+      role="alert"
+      aria-live="polite"
       class="p-4 bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900"
     >
       {{ errorMessage }}
@@ -118,11 +141,11 @@ onMounted(() => {
       class="text-center py-16 px-6 border-2 border-dashed border-[#D4D4DB] dark:border-[#2A2B2C] bg-[#EDEDF5]/50 dark:bg-[#161718]/50"
     >
       <div class="w-12 h-12 mx-auto mb-4 bg-[#0000F2] text-white flex items-center justify-center">
-        <UIcon name="i-heroicons-squares-plus" class="w-6 h-6" />
+        <UIcon name="i-heroicons-squares-plus" class="w-6 h-6" aria-hidden="true" />
       </div>
-      <h3 class="text-sm font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
         {{ t('apps.empty') }}
-      </h3>
+      </h2>
       <p class="text-xs text-[#71717B] dark:text-[#A3A3A3] max-w-sm mx-auto mt-1.5 mb-6">
         {{ t('apps.emptyHint') }}
       </p>
@@ -157,5 +180,24 @@ onMounted(() => {
       :app-to-edit="appToEdit"
       @saved="loadApps"
     />
+
+    <!-- Delete Confirmation Modal -->
+    <UModal v-model:open="isDeleteModalOpen" :title="t('common.delete')">
+      <template #body>
+        <p class="text-sm text-gray-600 dark:text-gray-300">
+          {{ appToDelete ? t('apps.confirmDelete', { name: appToDelete.name }) : '' }}
+        </p>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <UButton color="neutral" variant="ghost" size="sm" @click="isDeleteModalOpen = false">
+            {{ t('common.cancel') }}
+          </UButton>
+          <UButton color="error" size="sm" data-testid="app-delete-confirm-btn" @click="confirmDelete">
+            {{ t('common.delete') }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>

@@ -9,6 +9,7 @@ definePageMeta({
 });
 
 const { t } = useI18n();
+const toast = useToast();
 
 const totalApps = ref(0);
 const activeAppsCount = ref(0);
@@ -44,7 +45,10 @@ const handleViewDetail = async (item: any) => {
     selectedNotification.value = res.notification;
     isDetailOpen.value = true;
   } catch (err: any) {
-    alert(err?.data?.error?.message || err?.message || t('history.detailError'));
+    toast.add({
+      title: err?.data?.error?.message || err?.message || t('history.detailError'),
+      color: 'error',
+    });
   }
 };
 
@@ -58,7 +62,7 @@ onMounted(() => {
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+        <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white [text-wrap:balance]">
           {{ t('dashboard.title') }}
         </h1>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -89,16 +93,16 @@ onMounted(() => {
 
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-      <UCard class="hermes-shadow hover:border-[#0000F2] dark:hover:border-[#4545FF] transition-all border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718] p-5">
+      <UCard class="hermes-shadow hover:border-[#0000F2] dark:hover:border-[#4545FF] transition-colors border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718] p-5">
         <div class="flex items-center gap-4">
           <div class="flex items-center justify-center shrink-0 w-11 h-11 bg-[#0000F2] text-white">
-            <UIcon name="i-heroicons-squares-2x2" class="w-5 h-5" />
+            <UIcon name="i-heroicons-squares-2x2" class="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717B] dark:text-[#A3A3A3]">{{ t('dashboard.totalApps') }}</p>
-            <h3 class="text-2xl font-bold tracking-tight text-[#10101C] dark:text-[#F2F2F2] mt-0.5 font-mono">
+            <p class="text-2xl font-bold tracking-tight text-[#10101C] dark:text-[#F2F2F2] mt-0.5 font-mono tabular-nums">
               {{ totalApps }}
-            </h3>
+            </p>
             <p class="text-[10px] font-bold uppercase tracking-widest text-[#0000F2] dark:text-[#4545FF] mt-0.5">
               {{ activeAppsCount }} {{ t('apps.active').toUpperCase() }}
             </p>
@@ -106,31 +110,31 @@ onMounted(() => {
         </div>
       </UCard>
 
-      <UCard class="hermes-shadow hover:border-[#0000F2] dark:hover:border-[#4545FF] transition-all border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718] p-5">
+      <UCard class="hermes-shadow hover:border-[#0000F2] dark:hover:border-[#4545FF] transition-colors border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718] p-5">
         <div class="flex items-center gap-4">
           <div class="flex items-center justify-center shrink-0 w-11 h-11 bg-[#0000F2] text-white">
-            <UIcon name="i-heroicons-paper-airplane" class="w-5 h-5" />
+            <UIcon name="i-heroicons-paper-airplane" class="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717B] dark:text-[#A3A3A3]">{{ t('dashboard.totalDevices') }}</p>
-            <h3 class="text-2xl font-bold tracking-tight text-[#10101C] dark:text-[#F2F2F2] mt-0.5 font-mono">
+            <p class="text-2xl font-bold tracking-tight text-[#10101C] dark:text-[#F2F2F2] mt-0.5 font-mono tabular-nums">
               {{ totalNotifications }}
-            </h3>
+            </p>
             <p class="text-[10px] font-bold uppercase tracking-wider text-[#71717B] dark:text-[#A3A3A3] mt-0.5">{{ t('dashboard.quickSend') }}</p>
           </div>
         </div>
       </UCard>
 
-      <UCard class="hermes-shadow hover:border-[#0000F2] dark:hover:border-[#4545FF] transition-all border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718] p-5">
+      <UCard class="hermes-shadow hover:border-[#0000F2] dark:hover:border-[#4545FF] transition-colors border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718] p-5">
         <div class="flex items-center gap-4">
           <div class="flex items-center justify-center shrink-0 w-11 h-11 bg-[#0000F2] text-white">
-            <UIcon name="i-heroicons-device-phone-mobile" class="w-5 h-5" />
+            <UIcon name="i-heroicons-device-phone-mobile" class="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717B] dark:text-[#A3A3A3]">{{ t('devices.title') }}</p>
-            <h3 class="text-xl font-bold uppercase tracking-tight text-[#10101C] dark:text-[#F2F2F2] mt-0.5">
+            <p class="text-xl font-bold uppercase tracking-tight text-[#10101C] dark:text-[#F2F2F2] mt-0.5">
               {{ t('devices.platform') }}
-            </h3>
+            </p>
             <NuxtLink to="/devices" class="text-[10px] uppercase font-bold tracking-wider text-[#0000F2] hover:text-[#000091] dark:text-[#4545FF] hover:underline mt-0.5 block">
               {{ t('devices.title') }} &rarr;
             </NuxtLink>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import type { AppResponse, CreateNotificationInput, TemplatePublic } from '@flare/shared';
 import { fetchApps } from '../../../src/entities/app';
 import { sendNotification } from '../../../src/entities/notification';
@@ -10,6 +10,7 @@ definePageMeta({
   middleware: ['auth'],
 });
 
+const route = useRoute();
 const { t } = useI18n();
 
 const apps = ref<AppResponse[]>([]);
@@ -19,6 +20,8 @@ const isSubmitting = ref(false);
 const errorMessage = ref('');
 const successNotificationId = ref<string | null>(null);
 const successSendAt = ref<string | null>(null);
+
+const initialTemplateId = computed(() => (route.query.templateId as string) || undefined);
 
 const loadApps = async () => {
   try {
@@ -61,7 +64,7 @@ onMounted(() => {
 <template>
   <div class="space-y-8 max-w-7xl mx-auto">
     <div class="pb-2 border-b border-gray-100 dark:border-gray-800/80">
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white [text-wrap:balance]">
         {{ t('send.composeTitle') }}
       </h1>
       <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -72,10 +75,12 @@ onMounted(() => {
     <!-- Success Feedback Banner -->
     <div
       v-if="successNotificationId"
+      role="status"
+      aria-live="polite"
       class="p-5 rounded-xl bg-emerald-50 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-100 border border-emerald-200 dark:border-emerald-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs"
     >
       <div class="flex items-center gap-3.5">
-        <UIcon name="i-heroicons-check-circle" class="w-6 h-6 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+        <UIcon name="i-heroicons-check-circle" class="w-6 h-6 text-emerald-600 dark:text-emerald-400 flex-shrink-0" aria-hidden="true" />
         <div>
           <p
             data-testid="dispatch-success"
@@ -117,6 +122,8 @@ onMounted(() => {
     <!-- Error Alert -->
     <div
       v-if="errorMessage"
+      role="alert"
+      aria-live="polite"
       class="p-4 rounded-xl bg-red-50 text-red-900 dark:bg-red-950/60 dark:text-red-100 border border-red-200 dark:border-red-800 text-sm font-medium"
     >
       {{ errorMessage }}
@@ -132,6 +139,7 @@ onMounted(() => {
       v-else
       :apps="apps"
       :templates="templates"
+      :initial-template-id="initialTemplateId"
       :loading="isSubmitting"
       @submit="handleSend"
     />

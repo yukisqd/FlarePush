@@ -31,10 +31,13 @@ async function onSubmit() {
     >
       <template #header>
         <div class="text-center p-8 pb-4">
-          <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-500 mb-3 text-2xl">
+          <div
+            class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-500 mb-3 text-2xl"
+            aria-hidden="true"
+          >
             🔥
           </div>
-          <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+          <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white [text-wrap:balance]">
             {{ t('login.title') }}
           </h1>
           <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
@@ -52,6 +55,7 @@ async function onSubmit() {
             icon="i-heroicons-exclamation-triangle"
             :title="error"
             class="mb-4 rounded-xl"
+            aria-live="polite"
           />
 
           <UFormField :label="t('login.email')" name="email" required>
@@ -59,10 +63,11 @@ async function onSubmit() {
               v-model="state.email"
               data-testid="login-email"
               type="email"
-              placeholder="admin@flarepush.internal"
+              placeholder="admin@flarepush.internal…"
               icon="i-heroicons-envelope"
               size="md"
               autocomplete="email"
+              :spellcheck="false"
             />
           </UFormField>
 
@@ -71,7 +76,7 @@ async function onSubmit() {
               v-model="state.password"
               data-testid="login-password"
               type="password"
-              placeholder="••••••••"
+              placeholder="••••••••…"
               icon="i-heroicons-lock-closed"
               size="md"
               autocomplete="current-password"

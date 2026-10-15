@@ -26,6 +26,7 @@ const { t } = useI18n();
 const props = defineProps<{
   apps: AppResponse[];
   templates?: TemplatePublic[];
+  initialTemplateId?: string;
   loading?: boolean;
 }>();
 
@@ -54,7 +55,15 @@ const fieldErrors = ref<Record<string, string>>({});
 const imageMode = ref<'upload' | 'url' | 'library'>('upload');
 const previewBroken = ref(false);
 const selectedFile = ref<File | null>(null);
-const selectedTemplateId = ref<string | undefined>(undefined);
+const selectedTemplateId = ref<string | undefined>(props.initialTemplateId);
+
+watch(
+  () => props.initialTemplateId,
+  (newId) => {
+    if (newId) selectedTemplateId.value = newId;
+  },
+  { immediate: true }
+);
 
 // A library image can carry a deadline outside the preset list, so the hour
 // value is not narrowed to `ImageCleanupPresetHour`.
