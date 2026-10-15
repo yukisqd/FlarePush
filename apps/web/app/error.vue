@@ -8,7 +8,7 @@ const { t } = useI18n();
 
 <template>
   <div class="flex min-h-screen flex-col items-center justify-center p-4 text-center">
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white [text-wrap:balance]">
       {{ t('error.title') }}
     </h1>
     <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
