@@ -18,7 +18,12 @@
     "none": "None",
     "yes": "Yes",
     "no": "No",
-    "other": "Other"
+    "other": "Other",
+    "skipToContent": "Skip to content",
+    "addKey": "Add Key",
+    "details": "Details",
+    "remove": "Remove",
+    "saveChanges": "Save Changes"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -87,12 +92,17 @@
     "detectedProject": "Detected Project ID:",
     "projectIdPrefix": "Project ID:",
     "credentialsNote": "(Credentials are securely encrypted at rest and cannot be viewed in browser.)",
-    "saveFailed": "Failed to save application"
+    "saveFailed": "Failed to save application",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "registerProject": "Register Project"
   },
   "devices": {
     "title": "Device Tokens",
     "subtitle": "Registered device tokens per application. Raw tokens are masked for security.",
     "register": "Register Device",
+    "emptyDevices": "No devices registered for this application.",
+    "deleteAria": "Delete device {token}",
     "selectedApplication": "Selected Application",
     "platformFilter": "Platform Filter",
     "allPlatforms": "All Platforms",
@@ -163,11 +173,18 @@
     "saveChanges": "Save Changes",
     "fixErrors": "Please fix the highlighted fields.",
     "saveFailed": "Failed to save template",
-    "customData": "Custom Data (Optional)"
+    "customData": "Custom Data (Optional)",
+    "deleteAria": "Delete template {name}",
+    "editAria": "Edit template {name}",
+    "loadAria": "Load template {name} into composer"
   },
   "images": {
     "title": "Image Library",
     "subtitle": "Everything in the bucket. Pin one to keep it forever, or give it a deadline.",
+    "pinAria": "Pin image {key}",
+    "unpinAria": "Unpin image {key}",
+    "deleteAria": "Delete image {key}",
+    "setExpiryAria": "Set expiry for image {key}",
     "sync": "Adopt bucket objects",
     "syncing": "Adopting…",
     "syncResult": "Adopted {imported} of {total} objects",
@@ -291,11 +308,19 @@
     "imageExpiryOption": "{hours} h",
     "imageExpiryHelp": "Only for images you upload or pick from the library.",
     "expiryWarning": "The image was saved, but its expiry could not be set.",
-    "pickerEmpty": "The library is empty."
+    "pickerEmpty": "The library is empty.",
+    "scheduleNotification": "Schedule Notification",
+    "dispatchNotification": "Dispatch Notification",
+    "removeDataEntryAria": "Remove data field",
+    "fanoutTitle": "Fan-out Multicast Architecture:",
+    "fanoutDescription": "When submitted, a background job is enqueued in BullMQ for each of the {count} selected application(s). Workers automatically batch recipient device tokens into chunks of 500 and multicast via Firebase Cloud Messaging.",
+    "imageFailedLoad": "Image failed to load. Check the URL or replace the file."
   },
   "history": {
     "title": "Notification History",
     "subtitle": "Every send, its targets and delivery outcome.",
+    "appCount": "{count} app(s)",
+    "emptyNotifications": "No notifications dispatched yet.",
     "notification": "Notification",
     "targets": "Targets",
     "stats": "Delivery",
