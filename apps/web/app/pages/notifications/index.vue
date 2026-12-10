@@ -13,6 +13,7 @@ definePageMeta({
 });
 
 const { t } = useI18n();
+const toast = useToast();
 
 const notifications = ref<any[]>([]);
 const total = ref(0);
@@ -22,6 +23,10 @@ const errorMessage = ref('');
 
 const isDetailOpen = ref(false);
 const selectedNotification = ref<NotificationDetail | null>(null);
+
+// Cancel modal state
+const isCancelModalOpen = ref(false);
+const itemToCancel = ref<any | null>(null);
 
 const loadHistory = async () => {
   try {
@@ -44,22 +49,39 @@ const handleViewDetail = async (item: any) => {
     selectedNotification.value = res.notification;
     isDetailOpen.value = true;
   } catch (err: any) {
-    alert(err?.data?.error?.message || err?.message || t('history.detailError'));
+    toast.add({
+      title: err?.data?.error?.message || err?.message || t('history.detailError'),
+      color: 'error',
+    });
   }
 };
 
-const handleCancel = async (item: any) => {
-  if (!confirm(t('history.cancelConfirm', { title: item.title }))) {
-    return;
-  }
+const handleCancel = (item: any) => {
+  itemToCancel.value = item;
+  isCancelModalOpen.value = true;
+};
+
+const confirmCancel = async () => {
+  if (!itemToCancel.value) return;
+  const item = itemToCancel.value;
+  isCancelModalOpen.value = false;
+
   try {
     cancellingId.value = item.id;
     await cancelScheduledNotification(item.id);
+    toast.add({
+      title: t('history.cancelled'),
+      color: 'success',
+    });
     await loadHistory();
   } catch (err: any) {
-    alert(err?.data?.error?.message || err?.message || t('history.cancelFailed'));
+    toast.add({
+      title: err?.data?.error?.message || err?.message || t('history.cancelFailed'),
+      color: 'error',
+    });
   } finally {
     cancellingId.value = null;
+    itemToCancel.value = null;
   }
 };
 
@@ -70,12 +92,12 @@ onMounted(() => {
 
 <template>
   <div class="space-y-8 max-w-7xl mx-auto">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-default">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+        <h1 class="text-2xl font-semibold tracking-tight text-highlighted [text-wrap:balance]">
           {{ t('history.title') }}
         </h1>
-        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        <p class="text-sm text-muted mt-1">
           {{ t('history.subtitle') }}
         </p>
       </div>
@@ -105,7 +127,9 @@ onMounted(() => {
     <!-- Error Alert -->
     <div
       v-if="errorMessage"
-      class="p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm"
+      role="alert"
+      aria-live="polite"
+      class="p-4 rounded-xl bg-error/10 text-error border border-error/25 text-sm"
     >
       {{ errorMessage }}
     </div>
@@ -124,5 +148,24 @@ onMounted(() => {
       v-model="isDetailOpen"
       :notification="selectedNotification"
     />
+
+    <!-- Cancel Confirmation Modal -->
+    <UModal v-model:open="isCancelModalOpen" :title="t('common.cancel')">
+      <template #body>
+        <p class="text-sm text-toned">
+          {{ itemToCancel ? t('history.cancelConfirm', { title: itemToCancel.title }) : '' }}
+        </p>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <UButton color="neutral" variant="ghost" size="sm" @click="isCancelModalOpen = false">
+            {{ t('common.close') }}
+          </UButton>
+          <UButton color="error" size="sm" @click="confirmCancel">
+            {{ t('common.cancel') }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>

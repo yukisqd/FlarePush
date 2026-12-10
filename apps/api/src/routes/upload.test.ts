@@ -14,6 +14,7 @@ describe('Upload Routes (Integration, S3 mocked)', () => {
     putObject: mock(async (key: string, bytes: Uint8Array, contentType: string) => {
       putCalls.push({ key, size: bytes.byteLength, contentType });
     }),
+    deleteObject: mock(async (_key: string) => {}),
   };
 
   beforeAll(async () => {
@@ -68,6 +69,25 @@ describe('Upload Routes (Integration, S3 mocked)', () => {
     });
   }
 
+  function multipartRequestWithExpiry(file: File | null, expiryValue: unknown, withAuth: boolean) {
+    const form = new FormData();
+    if (file) form.append('file', file);
+    if (expiryValue !== undefined) {
+      if (expiryValue instanceof File) {
+        form.append('expiresInHours', expiryValue);
+      } else {
+        form.append('expiresInHours', String(expiryValue));
+      }
+    }
+    const headers: Record<string, string> = {};
+    if (withAuth) headers.Authorization = `Bearer ${authToken}`;
+    return new Request('http://localhost/api/v1/upload/image', {
+      method: 'POST',
+      headers,
+      body: form,
+    });
+  }
+
   it('POST /api/v1/upload/image - rejects unauthenticated requests with 401', async () => {
     const png = new File([new Uint8Array([137, 80, 78, 71])], 'a.png', {
       type: 'image/png',
@@ -106,10 +126,38 @@ describe('Upload Routes (Integration, S3 mocked)', () => {
     expect(() => new URL(json.url)).not.toThrow();
     expect(json.url).toContain('notifications/');
     expect(json.url.endsWith('.png')).toBe(true);
-    expect(Object.keys(json)).toEqual(['url']);
+    expect(Object.keys(json)).toEqual(['url', 'image']);
+    expect(json.image).toBeDefined();
+    expect(json.image.id).toBeDefined();
     expect(putCalls.length).toBe(1);
     expect(putCalls[0].contentType).toBe('image/png');
     // No credentials leaked in response
     expect(JSON.stringify(json)).not.toContain('minioadmin');
+  });
+
+  it('POST /api/v1/upload/image - treats empty string expiry as omitted (200)', async () => {
+    const bytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const png = new File([bytes], 'tiny.png', { type: 'image/png' });
+    const res = await app.handle(multipartRequestWithExpiry(png, '   ', true));
+    expect(res.status).toBe(200);
+  });
+
+  it('POST /api/v1/upload/image - rejects non-whitelisted expiry with 422', async () => {
+    const bytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const png = new File([bytes], 'tiny.png', { type: 'image/png' });
+    const res = await app.handle(multipartRequestWithExpiry(png, '999', true));
+    expect(res.status).toBe(422);
+    const json = await res.json();
+    expect(json.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('POST /api/v1/upload/image - rejects non-string expiry (e.g. File) with 422', async () => {
+    const bytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const png = new File([bytes], 'tiny.png', { type: 'image/png' });
+    const badExpiryFile = new File([bytes], 'bad.txt', { type: 'text/plain' });
+    const res = await app.handle(multipartRequestWithExpiry(png, badExpiryFile, true));
+    expect(res.status).toBe(422);
+    const json = await res.json();
+    expect(json.error.code).toBe('VALIDATION_ERROR');
   });
 });

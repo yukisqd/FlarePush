@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useAuth } from '../../src/features/auth/useAuth';
 import { useLocalePreference } from '../../src/shared/lib/locale-preference';
+import { BrandMark } from '../../src/shared/ui';
 
 const { user, logout, fetchProfile } = useAuth();
 const colorMode = useColorMode();
@@ -9,6 +10,9 @@ const colorMode = useColorMode();
 // locale-preference.ts for why the module's own cookie detection is off.
 const { t } = useI18n();
 const { locale, locales, select: selectLocale } = useLocalePreference();
+
+const isMobileMenuOpen = ref(false);
+const isLogoutModalOpen = ref(false);
 
 const isDark = computed({
   get() {
@@ -30,14 +34,26 @@ onMounted(() => {
 // explicitly in the computed.
 // `testid` keeps the Playwright suite locale-independent: labels change with
 // the locale, the testid does not.
-const links = computed(() => [
-  { label: t('nav.dashboard'), icon: 'i-heroicons-home', to: '/', testid: 'nav-dashboard' },
-  { label: t('nav.apps'), icon: 'i-heroicons-squares-2x2', to: '/apps', testid: 'nav-apps' },
-  { label: t('nav.sendPush'), icon: 'i-heroicons-paper-airplane', to: '/notifications/send', testid: 'nav-send' },
-  { label: t('nav.templates'), icon: 'i-heroicons-document-duplicate', to: '/templates', testid: 'nav-templates' },
-  { label: t('nav.history'), icon: 'i-heroicons-clock', to: '/notifications', testid: 'nav-history' },
-  { label: t('nav.devices'), icon: 'i-heroicons-device-phone-mobile', to: '/devices', testid: 'nav-devices' },
+// Two groups: the messaging loop first, then the resources it draws on.
+const linkGroups = computed(() => [
+  [
+    { label: t('nav.dashboard'), icon: 'i-heroicons-home', to: '/', exact: true, testid: 'nav-dashboard' },
+    { label: t('nav.sendPush'), icon: 'i-heroicons-paper-airplane', to: '/notifications/send', testid: 'nav-send' },
+    { label: t('nav.history'), icon: 'i-heroicons-clock', to: '/notifications', exact: true, testid: 'nav-history' },
+  ],
+  [
+    { label: t('nav.apps'), icon: 'i-heroicons-squares-2x2', to: '/apps', testid: 'nav-apps' },
+    { label: t('nav.devices'), icon: 'i-heroicons-device-phone-mobile', to: '/devices', testid: 'nav-devices' },
+    { label: t('nav.templates'), icon: 'i-heroicons-document-duplicate', to: '/templates', testid: 'nav-templates' },
+    { label: t('nav.images'), icon: 'i-heroicons-photo', to: '/images', testid: 'nav-images' },
+  ],
 ]);
+
+// Close the mobile drawer whenever the route changes.
+const route = useRoute();
+watch(() => route.fullPath, () => {
+  isMobileMenuOpen.value = false;
+});
 
 // Flag-free: the globe plus the endonym is readable in any locale.
 const languageItems = computed(() =>
@@ -57,27 +73,50 @@ const activeLanguage = computed({
   },
 });
 
-const handleLogout = async () => {
-  if (window.confirm(t('logout.confirm'))) {
-    await logout();
-  }
+const handleLogoutClick = () => {
+  isLogoutModalOpen.value = true;
+};
+
+const confirmLogout = async () => {
+  isLogoutModalOpen.value = false;
+  await logout();
 };
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50/60 text-gray-900 dark:text-gray-950 dark:text-gray-100 flex flex-col font-sans">
-    <header class="border-b border-gray-200/80 bg-white/90 dark:border-gray-800/80 dark:bg-gray-950/90 backdrop-blur-md sticky top-0 z-50 transition-colors">
-      <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 sm:px-8">
-        <div class="flex items-center space-x-8">
-          <NuxtLink to="/" class="flex items-center space-x-2.5 text-xl font-bold tracking-tight text-primary-600 dark:text-primary-400 transition-opacity hover:opacity-90">
-            <span class="text-2xl">🔥</span>
-            <span class="font-extrabold tracking-tight">{{ t('common.appName') }}</span>
-          </NuxtLink>
+  <div class="min-h-screen bg-default text-default">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-md focus:px-4 focus:py-2 focus:bg-primary focus:text-inverted font-medium"
+    >
+      {{ t('common.skipToContent') }}
+    </a>
 
-          <UNavigationMenu :items="links" class="hidden md:flex font-medium" />
-        </div>
+    <!-- One header landmark: top bar on mobile, fixed sidebar from lg up -->
+    <header
+      class="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-default bg-default/85 px-4 backdrop-blur lg:fixed lg:inset-y-0 lg:left-0 lg:h-auto lg:w-60 lg:flex-col lg:items-stretch lg:gap-0 lg:border-b-0 lg:border-r lg:bg-muted lg:px-3 lg:py-4 lg:backdrop-blur-none"
+    >
+      <NuxtLink
+        to="/"
+        class="flex items-center gap-2.5 rounded-md px-2 py-1 text-sm font-semibold tracking-tight text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
+      >
+        <BrandMark :size="26" />
+        <span>{{ t('common.appName') }}</span>
+      </NuxtLink>
 
-        <div class="flex items-center space-x-3">
+      <nav :aria-label="t('common.appName')" class="hidden lg:mt-6 lg:block lg:flex-1 lg:overflow-y-auto">
+        <UNavigationMenu
+          :items="linkGroups"
+          orientation="vertical"
+          highlight
+          class="w-full"
+          :ui="{ separator: 'my-3 bg-(--ui-border)', link: 'text-sm py-2' }"
+        />
+      </nav>
+
+      <!-- Account / preferences -->
+      <div class="ml-auto hidden items-center gap-1 lg:ml-0 lg:flex lg:flex-col lg:items-stretch lg:gap-2 lg:border-t lg:border-default lg:pt-3">
+        <div class="flex items-center gap-1">
           <USelectMenu
             v-model="activeLanguage"
             :items="languageItems"
@@ -86,13 +125,12 @@ const handleLogout = async () => {
             :search-input="false"
             :aria-label="t('common.language')"
             data-testid="language-switcher"
-            icon="i-heroicons-globe-alt"
+            icon="i-heroicons-language"
             size="sm"
             color="neutral"
             variant="ghost"
-            class="w-28"
+            class="flex-1"
           />
-
           <ClientOnly>
             <UButton
               :icon="isDark ? 'i-heroicons-moon' : 'i-heroicons-sun'"
@@ -103,33 +141,124 @@ const handleLogout = async () => {
               @click="isDark = !isDark"
             />
             <template #fallback>
-              <div class="w-8 h-8" />
+              <div class="size-8" />
             </template>
           </ClientOnly>
+        </div>
 
+        <div class="flex items-center gap-2 rounded-md px-2 py-1.5">
+          <UAvatar
+            v-if="user"
+            :alt="user.email"
+            size="xs"
+            class="bg-accented text-toned"
+          />
           <span
             v-if="user"
-            class="text-xs font-mono text-gray-600 dark:text-gray-300 hidden sm:inline-block px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-800"
+            class="min-w-0 flex-1 truncate font-mono text-xs text-muted"
+            :title="user.email"
           >
             {{ user.email }}
           </span>
-
           <UButton
             color="neutral"
             variant="ghost"
-            icon="i-heroicons-arrow-right-on-rectangle"
-            size="sm"
+            size="xs"
+            icon="i-heroicons-arrow-right-start-on-rectangle"
             data-testid="logout-button"
-            @click="handleLogout"
+            class="ml-auto shrink-0"
+            @click="handleLogoutClick"
           >
             {{ t('common.logout') }}
           </UButton>
         </div>
       </div>
+
+      <UButton
+        icon="i-heroicons-bars-3"
+        color="neutral"
+        variant="ghost"
+        size="md"
+        class="ml-auto lg:hidden"
+        :aria-label="t('common.view')"
+        :aria-expanded="isMobileMenuOpen"
+        @click="isMobileMenuOpen = true"
+      />
     </header>
 
-    <main class="flex-1 mx-auto w-full max-w-7xl px-6 py-8 sm:px-8 sm:py-10">
-      <slot />
-    </main>
+    <!-- Mobile drawer -->
+    <USlideover v-model:open="isMobileMenuOpen" side="left" :title="t('common.appName')" class="max-w-72">
+      <template #body>
+        <div class="flex h-full flex-col gap-4">
+          <UNavigationMenu
+            :items="linkGroups"
+            orientation="vertical"
+            class="w-full"
+            :ui="{ separator: 'my-3 bg-(--ui-border)', link: 'text-sm py-2.5' }"
+          />
+          <div class="mt-auto space-y-3 border-t border-default pt-4">
+            <div class="flex items-center gap-1">
+              <USelectMenu
+                v-model="activeLanguage"
+                :items="languageItems"
+                value-key="value"
+                label-key="label"
+                :search-input="false"
+                :aria-label="t('common.language')"
+                icon="i-heroicons-language"
+                size="sm"
+                color="neutral"
+                variant="ghost"
+                class="flex-1"
+              />
+              <UButton
+                :icon="isDark ? 'i-heroicons-moon' : 'i-heroicons-sun'"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                :aria-label="t('common.toggleTheme')"
+                @click="isDark = !isDark"
+              />
+            </div>
+            <p v-if="user" class="truncate px-2 font-mono text-xs text-muted" :title="user.email">{{ user.email }}</p>
+            <UButton
+              block
+              color="neutral"
+              variant="soft"
+              size="sm"
+              icon="i-heroicons-arrow-right-start-on-rectangle"
+              @click="isMobileMenuOpen = false; handleLogoutClick()"
+            >
+              {{ t('common.logout') }}
+            </UButton>
+          </div>
+        </div>
+      </template>
+    </USlideover>
+
+    <!-- Logout confirmation -->
+    <UModal v-model:open="isLogoutModalOpen" :title="t('common.logout')">
+      <template #body>
+        <p class="text-sm text-toned">
+          {{ t('logout.confirm') }}
+        </p>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton color="neutral" variant="ghost" size="sm" @click="isLogoutModalOpen = false">
+            {{ t('common.cancel') }}
+          </UButton>
+          <UButton color="error" size="sm" data-testid="logout-confirm-btn" @click="confirmLogout">
+            {{ t('common.logout') }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
+
+    <div class="lg:pl-60">
+      <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-6xl px-4 py-6 outline-none sm:px-6 lg:px-10 lg:py-10">
+        <slot />
+      </main>
+    </div>
   </div>
 </template>

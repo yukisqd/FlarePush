@@ -44,3 +44,12 @@ bun.lockb
 # Local database backups (pg_dump). Credentials in a dump stay encrypted
 # without ENCRYPTION_KEY — never commit a dump or that key together.
 /backups/
+
+# Local agent / tooling state (not part of the project)
+.agents/
+.opencode/
+.specify/
+graphify-out/
+skills-lock.json
+task-*-report.md
+design-system/

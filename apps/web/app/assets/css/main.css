@@ -4,7 +4,73 @@
 /* FSD slices live outside app/ — register them for Tailwind scanning */
 @source "../../../src";
 
+/*
+ * FlarePush design system — "quiet console".
+ * Minimal, dark-first, one accent. Components use Nuxt UI semantic tokens
+ * (bg-default, bg-elevated, text-muted, text-highlighted, border-default,
+ * text-primary …) — never raw hex. Change the look here, not in components.
+ * Full spec: DESIGN.md at the repo root.
+ */
 @theme {
-  --font-sans: "Geist", system-ui, -apple-system, "BlinkMacSystemFont", "Segoe UI", "Roboto", sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", "Menlo", "Monaco", "Consolas", monospace;
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
+}
+
+:root {
+  --ui-radius: 0.375rem;
+  /* 600 keeps white-on-primary above 4.5:1 in light mode */
+  --ui-primary: var(--ui-color-primary-600);
+  --ui-bg: var(--ui-color-neutral-50);
+  --ui-bg-muted: var(--ui-color-neutral-100);
+  --ui-bg-elevated: #ffffff;
+  --ui-bg-accented: var(--ui-color-neutral-200);
+  --ui-border: var(--ui-color-neutral-200);
+  --ui-border-muted: var(--ui-color-neutral-100);
+}
+
+.dark {
+  --ui-primary: var(--ui-color-primary-400);
+  --ui-bg: #09090b;
+  --ui-bg-muted: #111113;
+  --ui-bg-elevated: #131316;
+  --ui-bg-accented: #1c1c20;
+  --ui-border: #232328;
+  --ui-border-muted: #1a1a1e;
+  --ui-border-accented: #2e2e35;
+}
+
+html {
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Numbers in tables/stats never jitter */
+.font-mono,
+td,
+time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Surface primitive: a flat panel with a hairline border. */
+.surface {
+  background: var(--ui-bg-elevated);
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius) * 2);
+}
+
+/* Faint dot grid used behind the login screen */
+.bg-grid {
+  background-image: radial-gradient(color-mix(in oklab, var(--ui-text-muted) 22%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

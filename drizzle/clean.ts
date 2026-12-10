@@ -8,6 +8,7 @@ import {
   deliveries,
   notificationTargets,
   notificationTemplates,
+  images,
   users,
 } from '../apps/api/src/db';
 
@@ -68,6 +69,9 @@ async function cleanEverything() {
   const removedTemplates = await db
     .delete(notificationTemplates)
     .returning({ id: notificationTemplates.id });
+  // Rows only. Bucket objects are never deleted by clean: a later
+  // POST /api/v1/images/sync re-adopts them with no expiry and unpinned.
+  const removedImages = await db.delete(images).returning({ id: images.id });
   const removedUsers = await db
     .delete(users)
     .where(ne(users.email, ADMIN_EMAIL))
@@ -80,6 +84,7 @@ async function cleanEverything() {
   console.log(`   targets       ${removedTargets.length}`);
   console.log(`   deliveries    ${removedDeliveries.length}`);
   console.log(`   templates     ${removedTemplates.length}`);
+  console.log(`   images        ${removedImages.length}`);
   console.log(`   users         ${removedUsers.length}`);
   console.log(`ℹ️ Seeded admin (${ADMIN_EMAIL}) preserved — you can still log in.`);
 }

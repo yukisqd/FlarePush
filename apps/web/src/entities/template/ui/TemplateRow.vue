@@ -16,31 +16,31 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <UCard class="rounded-xl border border-gray-200/80 dark:border-gray-800/80">
+  <UCard class="bg-elevated p-4">
     <div class="flex items-start justify-between gap-4">
       <div class="min-w-0">
-        <h3 class="text-sm font-semibold tracking-tight text-gray-900 dark:text-white truncate">
+        <h2 class="text-xs font-semibold text-highlighted truncate">
           {{ template.name }}
-        </h3>
-        <p class="text-xs font-medium text-gray-700 dark:text-gray-300 mt-1 truncate">
+        </h2>
+        <p class="text-xs font-semibold text-primary mt-1 truncate">
           {{ template.title }}
         </p>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2 break-words">
+        <p class="text-xs text-muted mt-1 line-clamp-2 break-words">
           {{ template.body }}
         </p>
-        <div class="flex items-center gap-2 mt-2">
+        <div class="flex items-center gap-2 mt-2.5">
           <span
             v-if="template.imageUrl"
-            class="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400"
+            class="inline-flex items-center gap-1 text-xs font-semibold text-primary bg-muted px-1.5 py-0.5 border border-default"
           >
-            <UIcon name="i-heroicons-photo" class="w-3.5 h-3.5" />
+            <UIcon name="i-heroicons-photo" class="w-3.5 h-3.5" aria-hidden="true" />
             {{ t('templates.imageAttached') }}
           </span>
           <span
             v-if="template.data && Object.keys(template.data).length > 0"
-            class="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400 font-mono"
+            class="inline-flex items-center gap-1 text-xs font-mono font-semibold text-muted bg-muted px-1.5 py-0.5 border border-default"
           >
-            <UIcon name="i-heroicons-code-bracket" class="w-3.5 h-3.5" />
+            <UIcon name="i-heroicons-code-bracket" class="w-3.5 h-3.5" aria-hidden="true" />
             {{ t('templates.dataKeys', { count: Object.keys(template.data).length }) }}
           </span>
         </div>
@@ -48,11 +48,12 @@ const emit = defineEmits<{
 
       <div class="flex shrink-0 items-center gap-1">
         <UButton
-          color="neutral"
+          color="primary"
           variant="ghost"
           size="xs"
           icon="i-heroicons-paper-airplane"
           :title="t('templates.loadIntoComposer')"
+          :aria-label="t('templates.loadIntoComposer')"
           :disabled="loading"
           @click="emit('use', template)"
         />
@@ -62,6 +63,7 @@ const emit = defineEmits<{
           size="xs"
           icon="i-heroicons-pencil-square"
           :title="t('templates.editTemplate')"
+          :aria-label="t('templates.editTemplate')"
           :disabled="loading"
           @click="emit('edit', template)"
         />
@@ -71,6 +73,7 @@ const emit = defineEmits<{
           size="xs"
           icon="i-heroicons-trash"
           :title="t('templates.deleteTemplate')"
+          :aria-label="t('templates.deleteAria', { name: template.name })"
           :disabled="loading"
           @click="emit('delete', template)"
         />

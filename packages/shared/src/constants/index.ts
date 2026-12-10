@@ -84,3 +84,21 @@ export const IMAGE_EXT_BY_MIME: Record<ImageMime, string> = {
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
 };
+
+// ---------------------------------------------------------------------------
+// Image expiry presets (005)
+//
+// The composer's "Delete image after…" dropdown and the upload API's
+// `expiresInHours` field read this one list, so the UI can never offer a value
+// the API rejects. Membership is enforced, not a suggestion: an hour count
+// outside this list is a 422.
+//
+// IMAGE_CLEANUP_DEFAULT_HOURS is a UI DEFAULT ONLY. Nothing is deleted until an
+// operator arms a deadline on a specific image, so the panel never destroys
+// anything on its own.
+// ---------------------------------------------------------------------------
+
+export const IMAGE_CLEANUP_PRESET_HOURS = [1, 6, 24, 72, 168] as const;
+export type ImageCleanupPresetHour = (typeof IMAGE_CLEANUP_PRESET_HOURS)[number];
+
+export const IMAGE_CLEANUP_DEFAULT_HOURS: ImageCleanupPresetHour = 24;

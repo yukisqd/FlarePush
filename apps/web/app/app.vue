@@ -21,7 +21,7 @@ useHead(computed(() => ({ htmlAttrs: { lang: locale.value } })));
 
 <template>
   <UApp :locale="uiLocale">
-    <div class="font-sans antialiased text-gray-900 dark:text-gray-100 selection:bg-primary-500/20 selection:text-primary-700 dark:selection:text-primary-300">
+    <div class="font-sans antialiased text-highlighted selection:bg-primary/25">
       <NuxtLayout>
         <NuxtPage />
       </NuxtLayout>

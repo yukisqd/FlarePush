@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
-import type { AppResponse, CreateNotificationInput, TemplatePublic } from '@flare/shared';
+import type { AppResponse, CreateNotificationInput, ImagePublic, TemplatePublic } from '@flare/shared';
 import {
   CreateNotificationRequestSchema,
+  IMAGE_CLEANUP_DEFAULT_HOURS,
+  IMAGE_CLEANUP_PRESET_HOURS,
   IMAGE_MIME,
   PRESET_CUSTOM,
   PRESET_DATA_KEYS,
   PRESET_TOPICS,
   TopicSchema,
+  type ImageCleanupPresetHour,
 } from '@flare/shared';
 import { templateToComposerFields } from '../entities/template';
-import { useImageUpload } from '../features/upload-image';
+import { remainingExpiryHours } from '../entities/image';
+import { useImageUpload, ImageLibraryPicker } from '../features/upload-image';
+import { useImageActions } from '../features/manage-images';
 import AppSelector from './AppSelector.vue';
 
 /** How one selected app is addressed. Never both. */
@@ -21,6 +26,7 @@ const { t } = useI18n();
 const props = defineProps<{
   apps: AppResponse[];
   templates?: TemplatePublic[];
+  initialTemplateId?: string;
   loading?: boolean;
 }>();
 
@@ -41,34 +47,56 @@ const form = reactive({
 const targetModes = reactive<Record<string, TargetMode>>({});
 // Topic name per app, only meaningful while that app's mode is 'topic'.
 const targetTopics = reactive<Record<string, string>>({});
-// Which topic dropdown option is selected per app: a PRESET_TOPICS member, or
-// PRESET_CUSTOM to reveal the free-text field. Kept separate from
-// targetTopics so the dropdown cannot disagree with the value it produced, and
-// so typing in the text field does not silently re-select a matching preset.
 const topicPresets = reactive<Record<string, string>>({});
-// Field-level topic errors, keyed by appId.
 const topicErrors = reactive<Record<string, string>>({});
 
 const formError = ref('');
 const fieldErrors = ref<Record<string, string>>({});
-const imageMode = ref<'upload' | 'url'>('upload');
+const imageMode = ref<'upload' | 'url' | 'library'>('upload');
 const previewBroken = ref(false);
 const selectedFile = ref<File | null>(null);
-const selectedTemplateId = ref<string | undefined>(undefined);
+const selectedTemplateId = ref<string | undefined>(props.initialTemplateId);
 
-const { isUploading, uploadError, uploadFile, clearUploadError } = useImageUpload();
+watch(
+  () => props.initialTemplateId,
+  (newId) => {
+    if (newId) selectedTemplateId.value = newId;
+  },
+  { immediate: true }
+);
+
+// A library image can carry a deadline outside the preset list, so the hour
+// value is not narrowed to `ImageCleanupPresetHour`.
+const imageExpiresHours = ref<ImageCleanupPresetHour | 'never' | number>(IMAGE_CLEANUP_DEFAULT_HOURS);
+const pickedImage = ref<ImagePublic | null>(null);
+const libraryOpen = ref(false);
+
+const { isUploading, uploadError, expiryWarning, uploadFile, clearUploadError, clearExpiryWarning } = useImageUpload();
+const { setExpiry } = useImageActions();
 const acceptMime = IMAGE_MIME.join(',');
+
+/** Hours left on a picked library image, or null if it never expires. */
+const pickedRemainingHours = computed(() => remainingExpiryHours(pickedImage.value?.expiresAt ?? null));
+
+// A library image can carry a deadline set outside this control, so its exact
+// remaining hours go in the list or USelect would render a value it has no
+// item for.
+const cleanupOptions = computed(() => [
+  { value: 'never', label: t('send.imageExpiryNever') },
+  ...[...new Set([...IMAGE_CLEANUP_PRESET_HOURS, pickedRemainingHours.value ?? 0])]
+    .filter((h) => h > 0)
+    .sort((a, b) => a - b)
+    .map((h) => ({ value: h, label: t('send.imageExpiryOption', { hours: h }) })),
+]);
+
+/** The value seeded from the picked image, so selecting does not PATCH it back. */
+const seededExpiry = ref<ImageCleanupPresetHour | 'never' | number>('never');
 
 // Helper to add data entry
 const addDataEntry = () => {
   form.dataEntries.push({ key: '', value: '', keyPreset: PRESET_CUSTOM });
 };
 
-/**
- * Selecting a data-key preset writes the key. Selecting "Other" reveals the text
- * field and leaves any existing key alone, so switching back and forth is
- * non-destructive.
- */
 const onDataKeyPresetChange = (index: number, value: string) => {
   const entry = form.dataEntries[index];
   if (!entry) return;
@@ -78,7 +106,6 @@ const onDataKeyPresetChange = (index: number, value: string) => {
   }
 };
 
-// Helper to remove data entry
 const removeDataEntry = (index: number) => {
   form.dataEntries.splice(index, 1);
 };
@@ -86,17 +113,19 @@ const removeDataEntry = (index: number) => {
 const clearImage = () => {
   form.imageUrl = '';
   selectedFile.value = null;
+  pickedImage.value = null;
+  libraryOpen.value = false;
   previewBroken.value = false;
   clearUploadError();
+  clearExpiryWarning();
 };
 
 const onUrlInput = () => {
   previewBroken.value = false;
+  pickedImage.value = null;
   if (fieldErrors.value.imageUrl) delete fieldErrors.value.imageUrl;
 };
 
-// Load a saved template into the composer. Fields remain editable after load;
-// Send still dispatches via POST /api/v1/notifications as usual.
 watch(selectedTemplateId, (id) => {
   if (!id) return;
   const template = (props.templates || []).find((t) => t.id === id);
@@ -107,21 +136,17 @@ watch(selectedTemplateId, (id) => {
   form.imageUrl = fields.imageUrl;
   form.dataEntries =
     fields.dataEntries.length > 0
-      ? // A loaded key is operator data, not necessarily a preset, so the
-        // dropdown opens on "Other" with the value visible.
-        fields.dataEntries.map((e) => ({ ...e, keyPreset: PRESET_CUSTOM }))
+      ? fields.dataEntries.map((e) => ({ ...e, keyPreset: PRESET_CUSTOM }))
       : [{ key: '', value: '', keyPreset: PRESET_CUSTOM }];
   if (fields.imageUrl) {
     imageMode.value = 'url';
   }
+  pickedImage.value = null;
   previewBroken.value = false;
   fieldErrors.value = {};
   formError.value = '';
 });
 
-// A <input type="datetime-local"> yields a zoneless "YYYY-MM-DDTHH:mm" (sometimes
-// with ":ss"). The composer labels the field UTC, so anchor it to Z explicitly
-// rather than letting the engine read it as browser-local time.
 const parseUtcLocalInput = (value: string): Date | null => {
   const trimmed = value.trim();
   if (!trimmed) return null;
@@ -134,18 +159,47 @@ const parseUtcLocalInput = (value: string): Date | null => {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
+const pickedExpiry = (): number | undefined =>
+  imageExpiresHours.value === 'never' ? undefined : imageExpiresHours.value;
+
 watch(selectedFile, async (file) => {
   if (!file) return;
   previewBroken.value = false;
-  const url = await uploadFile(file);
+  pickedImage.value = null;
+  const url = await uploadFile(file, { expiresInHours: pickedExpiry() });
   if (url) {
     form.imageUrl = url;
     if (fieldErrors.value.imageUrl) delete fieldErrors.value.imageUrl;
   }
 });
 
-// Shared TopicSchema is the single source of truth for the charset; the
-// composer only needs a boolean to gate the Send button.
+const onLibrarySelect = async (image: ImagePublic) => {
+  form.imageUrl = image.url;
+  pickedImage.value = image;
+  // Selecting reuses the row as-is: its existing deadline wins over this
+  // control's default. Only an explicit change below re-arms it.
+  seededExpiry.value = image.expiresAt
+    ? (pickedRemainingHours.value ?? 'never')
+    : 'never';
+  imageExpiresHours.value = seededExpiry.value;
+  previewBroken.value = false;
+  libraryOpen.value = false;
+  if (fieldErrors.value.imageUrl) delete fieldErrors.value.imageUrl;
+  clearExpiryWarning();
+};
+
+watch(imageExpiresHours, async (hours) => {
+  const image = pickedImage.value;
+  if (!image || hours === seededExpiry.value) return;
+  const next = hours === 'never' ? null : hours;
+  if (next === null && !image.expiresAt) return;
+  const updated = await setExpiry(image.id, next);
+  if (!updated) return;
+  pickedImage.value = updated;
+  seededExpiry.value = hours;
+  form.imageUrl = updated.url;
+});
+
 const isTopicValid = (value: string): boolean => TopicSchema.safeParse(value).success;
 
 const isValid = computed(() => {
@@ -153,7 +207,6 @@ const isValid = computed(() => {
     form.title.trim().length > 0 &&
     form.body.trim().length > 0 &&
     form.appIds.length > 0 &&
-    // Send stays disabled until EVERY selected app has a usable delivery mode.
     form.appIds.every((appId) => {
       if (targetModes[appId] !== 'topic') return true;
       return isTopicValid(targetTopics[appId] || '');
@@ -178,31 +231,18 @@ const modeItems = [
   { label: t('send.modeTopic'), value: 'topic' },
 ];
 
-/**
- * Dropdown options for the topic field: the presets, then "Other".
- *
- * "Other" is always last so the free-text path is the deliberate fallback
- * rather than something an operator picks by accident.
- */
 const topicPresetItems = computed(() => [
   ...PRESET_TOPICS.map((topic) => ({ label: topic, value: topic })),
   { label: t('common.other'), value: PRESET_CUSTOM },
 ]);
 
-/** Dropdown options for a data payload key: the presets, then "Other". */
 const dataKeyPresetItems = computed(() => [
   ...PRESET_DATA_KEYS.map((key) => ({ label: key, value: key })),
   { label: t('common.other'), value: PRESET_CUSTOM },
 ]);
 
-/** The dropdown's current value for one app, defaulting to "Other". */
 const topicPresetFor = (appId: string) => topicPresets[appId] ?? PRESET_CUSTOM;
 
-/**
- * Selecting a preset writes the topic directly. Selecting "Other" only reveals
- * the text field and leaves the existing value alone, so switching back and
- * forth does not destroy what was typed.
- */
 const onTopicPresetChange = (appId: string, value: string) => {
   topicPresets[appId] = value;
   if (value !== PRESET_CUSTOM) {
@@ -211,7 +251,6 @@ const onTopicPresetChange = (appId: string, value: string) => {
   delete topicErrors[appId];
 };
 
-/** Copy one topic name onto every selected app that is in topic mode. */
 const applyTopicToAll = (value: string, preset: string) => {
   for (const appId of form.appIds) {
     if (targetModes[appId] === 'topic') {
@@ -222,8 +261,6 @@ const applyTopicToAll = (value: string, preset: string) => {
   }
 };
 
-// Source topic for the "apply to all" helper: the first app already in topic
-// mode. Exposed as a computed so the template never needs a non-null assertion.
 const firstTopicValue = computed(() => {
   const source = form.appIds.find((id) => targetModes[id] === 'topic');
   return source ? targetTopics[source] || '' : '';
@@ -238,7 +275,6 @@ const applyTopicToAllSelected = () =>
   applyTopicToAll(firstTopicValue.value, firstTopicPreset.value);
 
 const onTopicInput = (appId: string) => {
-  // Typing means the operator is past the presets; keep the dropdown honest.
   topicPresets[appId] = PRESET_CUSTOM;
   delete topicErrors[appId];
 };
@@ -267,7 +303,6 @@ const handleSubmit = () => {
     return;
   }
 
-  // Convert data entries to key-value record
   const dataRecord: Record<string, string> = {};
   for (const entry of form.dataEntries) {
     const k = entry.key.trim();
@@ -282,7 +317,6 @@ const handleSubmit = () => {
     return;
   }
 
-  // P3-C: one delivery target per selected app. topic omitted => all tokens.
   const targets = form.appIds.map((appId) =>
     targetModes[appId] === 'topic'
       ? { appId, topic: TopicSchema.parse(targetTopics[appId]).trim() }
@@ -297,8 +331,6 @@ const handleSubmit = () => {
     targets,
   };
 
-  // Optional scheduled send: interpret the datetime-local value as UTC.
-  // Empty means send immediately (sendAt omitted, existing path).
   if (form.sendAt.trim()) {
     const sendAtDate = parseUtcLocalInput(form.sendAt);
     if (!sendAtDate) {
@@ -314,7 +346,6 @@ const handleSubmit = () => {
     payload.sendAt = sendAtDate.toISOString();
   }
 
-  // Validate against the shared zod schema (single source of truth).
   const parsed = CreateNotificationRequestSchema.safeParse(payload);
   if (!parsed.success) {
     const flat = parsed.error.flatten();
@@ -341,37 +372,37 @@ const handleSubmit = () => {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
     <!-- Left column: Composition Form -->
-    <div class="md:col-span-7 space-y-6">
+    <div class="lg:col-span-8 space-y-6">
       <form @submit.prevent="handleSubmit" class="space-y-6">
         <div
           v-if="formError"
-          class="p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm font-medium"
+          role="alert"
+          aria-live="polite"
+          class="p-4 rounded-xl bg-error/10 text-error border border-error/25 text-sm font-medium"
         >
           {{ formError }}
         </div>
 
         <!-- Target App Selector -->
-        <UCard class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80">
+        <UCard>
           <AppSelector
             v-model="form.appIds"
             :apps="apps"
             :disabled="loading"
           />
 
-          <!-- P3-C: per-app delivery mode. A target is EITHER all stored tokens
-               of that app OR one FCM topic on that app, never both. -->
           <div
             v-if="form.appIds.length > 0"
-            class="mt-5 pt-5 border-t border-gray-200/80 dark:border-gray-800/80 space-y-4"
+            class="mt-5 pt-5 border-t border-default space-y-4"
           >
             <div class="flex items-start justify-between gap-4">
               <div>
-                <label class="block text-sm font-semibold tracking-tight text-gray-900 dark:text-white">
+                <label class="block text-sm font-semibold tracking-tight text-highlighted">
                   {{ t('send.deliveryMode') }}
                 </label>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                <p class="text-xs text-muted mt-0.5">
                   {{ t('send.deliveryModeHint') }}
                 </p>
               </div>
@@ -391,10 +422,10 @@ const handleSubmit = () => {
             <div
               v-for="appId in form.appIds"
               :key="appId"
-              class="rounded-xl border border-gray-200/80 dark:border-gray-800/80 bg-gray-50/60 dark:bg-gray-900/40 p-3.5 space-y-3"
+              class="rounded-xl border border-default bg-muted p-3.5 space-y-3"
             >
               <div class="flex items-center justify-between gap-3">
-                <p class="text-xs font-semibold text-gray-900 dark:text-100 truncate">
+                <p class="text-xs font-semibold text-highlighted dark:text-100 truncate">
                   {{ appName(appId) }}
                 </p>
                 <URadioGroup
@@ -415,11 +446,10 @@ const handleSubmit = () => {
               <UFormField
                 v-if="targetModes[appId] === 'topic'"
                 :name="`topic-${appId}`"
-                :error="topicErrors[appId]"
+                :error="topicErrors[appId] || undefined"
                 :help="t('send.topicLabel')"
               >
                 <div class="space-y-2">
-                  <!-- Preset topics, then "Other" which reveals the text field. -->
                   <USelectMenu
                     :model-value="topicPresetFor(appId)"
                     :items="topicPresetItems"
@@ -451,18 +481,18 @@ const handleSubmit = () => {
 
         <!-- Message Details Card -->
         <UCard
-          class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80"
+          
         >
           <template #header>
-            <h3 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
+            <h2 class="text-sm font-semibold text-highlighted">
               {{ t('send.messageContent') }}
-            </h3>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            </h2>
+            <p class="text-xs text-muted mt-0.5">
               {{ t('send.messageContentHint') }}
             </p>
           </template>
 
-          <div class="space-y-6 p-6 sm:p-7">
+          <div class="space-y-6">
             <UFormField
               v-if="templates && templates.length > 0"
               :label="t('send.loadTemplate')"
@@ -479,7 +509,7 @@ const handleSubmit = () => {
                 :disabled="loading"
               />
             </UFormField>
-            <UFormField :label="t('send.notificationTitle')" name="title" required :help="t('send.titleHint')" :error="fieldErrors.title">
+            <UFormField :label="t('send.notificationTitle')" name="title" required :help="t('send.titleHint')" :error="fieldErrors.title || undefined">
               <UInput
                 v-model="form.title"
                 data-testid="composer-title"
@@ -491,7 +521,7 @@ const handleSubmit = () => {
               />
             </UFormField>
 
-            <UFormField :label="t('send.messageBody')" name="body" required :help="t('send.bodyHint')" :error="fieldErrors.body">
+            <UFormField :label="t('send.messageBody')" name="body" required :help="t('send.bodyHint')" :error="fieldErrors.body || undefined">
               <UTextarea
                 v-model="form.body"
                 data-testid="composer-body"
@@ -508,10 +538,10 @@ const handleSubmit = () => {
               :label="t('send.image')"
               name="imageUrl"
               :help="t('send.imageHelp')"
-              :error="fieldErrors.imageUrl || uploadError"
+              :error="fieldErrors.imageUrl || uploadError || expiryWarning || undefined"
             >
               <div class="space-y-3">
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
                   <UButton
                     size="xs"
                     :color="imageMode === 'upload' ? 'primary' : 'neutral'"
@@ -520,6 +550,16 @@ const handleSubmit = () => {
                     @click="imageMode = 'upload'"
                   >
                     {{ t('send.imageUpload') }}
+                  </UButton>
+                  <UButton
+                    size="xs"
+                    :color="imageMode === 'library' ? 'primary' : 'neutral'"
+                    :variant="imageMode === 'library' ? 'solid' : 'ghost'"
+                    :disabled="loading"
+                    data-testid="composer-image-mode-library"
+                    @click="imageMode = 'library'"
+                  >
+                    {{ t('send.imageLibrary') }}
                   </UButton>
                   <UButton
                     size="xs"
@@ -541,8 +581,22 @@ const handleSubmit = () => {
                   :disabled="loading || isUploading"
                 />
 
+                <div v-else-if="imageMode === 'library'">
+                  <UButton
+                    size="md"
+                    color="neutral"
+                    variant="outline"
+                    icon="i-heroicons-photo"
+                    :disabled="loading"
+                    @click="libraryOpen = true"
+                  >
+                    {{ pickedImage ? pickedImage.key : t('send.chooseImage') }}
+                  </UButton>
+                  <ImageLibraryPicker v-model:open="libraryOpen" @select="onLibrarySelect" />
+                </div>
+
                 <UInput
-                  v-else
+                  v-else-if="imageMode === 'url'"
                   v-model="form.imageUrl"
                   :placeholder="t('send.imageUrlPlaceholder')"
                   type="url"
@@ -551,11 +605,31 @@ const handleSubmit = () => {
                   @input="onUrlInput"
                 />
 
+                <!-- Expiry selector rendered when imageMode !== 'url' -->
+                <div v-if="imageMode !== 'url'" class="pt-2 space-y-1.5">
+                  <label for="composer-image-expiry" class="block text-xs font-medium text-toned">
+                    {{ t('send.imageExpiry') }}
+                  </label>
+                  <USelect
+                    id="composer-image-expiry"
+                    v-model="imageExpiresHours"
+                    :items="cleanupOptions"
+                    value-key="value"
+                    label-key="label"
+                    size="sm"
+                    data-testid="composer-image-expiry"
+                    :disabled="loading"
+                  />
+                  <p class="text-xs text-muted">
+                    {{ t('send.imageExpiryHelp') }}
+                  </p>
+                </div>
+
                 <div
                   v-if="form.imageUrl"
-                  class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700"
+                  class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-muted border border-default"
                 >
-                  <span class="text-[11px] font-mono text-gray-600 dark:text-gray-300 truncate">
+                  <span class="text-xs font-mono text-toned truncate">
                     {{ form.imageUrl }}
                   </span>
                   <UButton
@@ -564,9 +638,10 @@ const handleSubmit = () => {
                     variant="ghost"
                     icon="i-heroicons-x-mark"
                     :disabled="loading"
+                    :aria-label="t('send.removeImage')"
                     @click="clearImage"
                   >
-                    Remove
+                    {{ t('send.removeImage') }}
                   </UButton>
                 </div>
               </div>
@@ -576,7 +651,7 @@ const handleSubmit = () => {
               :label="t('send.sendAt')"
               name="sendAt"
               :help="t('send.sendAtHint')"
-              :error="fieldErrors.sendAt"
+              :error="fieldErrors.sendAt || undefined"
             >
               <UInput
                 v-model="form.sendAt"
@@ -591,16 +666,16 @@ const handleSubmit = () => {
 
         <!-- Custom Data Key-Value Pairs Card with Indented Sub-panel -->
         <UCard
-          class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80"
+          
         >
           <template #header>
             <div class="flex items-center justify-between">
               <div>
-                <h4 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
+                <h2 class="text-sm font-semibold text-highlighted">
                   {{ t('send.customData') }}
-                </h4>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  Arbitrary key-value strings delivered silently in the FCM data packet.
+                </h2>
+                <p class="text-xs text-muted mt-0.5">
+                  {{ t('send.customDataHint') }}
                 </p>
               </div>
               <UButton
@@ -610,16 +685,15 @@ const handleSubmit = () => {
                 icon="i-heroicons-plus"
                 @click="addDataEntry"
               >
-                Add Key
+                {{ t('common.addKey') }}
               </UButton>
             </div>
           </template>
 
-          <!-- Hierarchical Indented Sub-panel -->
-          <div class="p-5 rounded-xl border-l-4 border-primary-500 bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800 ml-1 space-y-3.5">
+          <div class="space-y-3">
             <div
               v-if="form.dataEntries.length === 0"
-              class="text-xs text-gray-500 dark:text-gray-400 text-center py-2"
+              class="text-xs text-muted text-center py-2"
             >
               {{ t('send.noDataEntries') }}
             </div>
@@ -629,7 +703,6 @@ const handleSubmit = () => {
               :key="index"
               class="flex flex-wrap items-center gap-3"
             >
-              <!-- Preset data keys, then "Other" which reveals the text field. -->
               <USelectMenu
                 v-model="entry.keyPreset"
                 :items="dataKeyPresetItems"
@@ -663,6 +736,7 @@ const handleSubmit = () => {
                 variant="ghost"
                 icon="i-heroicons-trash"
                 size="sm"
+                :aria-label="t('send.removeDataEntryAria')"
                 :data-testid="`composer-data-remove-${index}`"
                 @click="removeDataEntry(index)"
               />
@@ -674,78 +748,77 @@ const handleSubmit = () => {
           <UButton
             type="submit"
             color="primary"
-            size="xl"
+            size="lg"
             icon="i-heroicons-paper-airplane"
-            class="px-8 shadow-sm font-semibold"
+            class="px-5"
             data-testid="composer-submit"
             :data-mode="form.sendAt ? 'schedule' : 'immediate'"
             :loading="loading"
             :disabled="!isValid"
           >
-            {{ form.sendAt ? 'Schedule Notification' : 'Dispatch Notification' }}
+            {{ form.sendAt ? t('send.scheduleNotification') : t('send.dispatchNotification') }}
           </UButton>
         </div>
       </form>
     </div>
 
     <!-- Right column: Live Notification Preview -->
-    <div class="md:col-span-5">
-      <div class="sticky top-24 space-y-5">
+    <div class="lg:col-span-4 lg:self-stretch">
+      <div class="sticky top-6 space-y-4">
         <div class="flex items-center justify-between pb-1">
-          <h4 class="text-sm font-semibold tracking-tight text-gray-800 dark:text-gray-200">
+          <h2 class="text-sm font-semibold tracking-tight text-toned">
             {{ t('send.devicePreview') }}
-          </h4>
-          <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('send.livePreview') }}</span>
+          </h2>
+          <span class="text-xs text-muted">{{ t('send.livePreview') }}</span>
         </div>
 
-        <!-- Simulated Phone Notification Card with generous inner padding -->
-        <div class="border border-gray-200 dark:border-gray-800 rounded-2xl p-5 bg-white dark:bg-gray-900 shadow-sm space-y-3.5">
-          <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+        <div class="surface p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-muted">
             <div class="flex items-center gap-2">
-              <div class="flex items-center justify-center shrink-0 p-1 rounded-md bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400">
-                <UIcon name="i-heroicons-bell" class="w-4 h-4" />
+              <div class="flex items-center justify-center shrink-0 size-6 rounded-md bg-primary text-inverted">
+                <UIcon name="i-heroicons-bell" class="w-3.5 h-3.5" aria-hidden="true" />
               </div>
-              <span class="font-semibold text-gray-900 dark:text-gray-100">{{ t('common.appName') }}</span>
+              <span class="font-semibold text-xs text-highlighted">{{ t('common.appName') }}</span>
             </div>
-            <span class="font-mono text-[11px] text-gray-400 dark:text-gray-500">Now</span>
+            <span class="font-mono text-xs text-muted">now</span>
           </div>
 
           <div class="space-y-1.5 pt-1">
-            <h5 class="text-sm font-bold tracking-tight text-gray-900 dark:text-gray-100 leading-snug break-words">
-              {{ form.title || 'Notification Title' }}
-            </h5>
-            <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed break-words whitespace-pre-wrap">
+            <h3 class="text-sm font-semibold tracking-tight text-highlighted leading-snug break-words">
+              {{ form.title || t('send.notificationTitle') }}
+            </h3>
+            <p class="text-xs text-muted leading-relaxed break-words whitespace-pre-wrap">
               {{ form.body || t('send.previewPlaceholder') }}
             </p>
           </div>
 
-          <div v-if="form.imageUrl && !previewBroken" class="mt-3 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 max-h-48 bg-gray-100 dark:bg-gray-800">
+          <div v-if="form.imageUrl && !previewBroken" class="mt-3 overflow-hidden rounded-md max-h-48 bg-muted">
             <img
               :src="form.imageUrl"
-              alt="Notification image preview"
-              class="w-full h-auto object-cover"
+              :alt="t('history.imageAlt')"
+              width="400"
+              height="200"
+              class="w-full h-auto max-h-48 object-cover"
+              data-testid="composer-preview-image"
               @error="previewBroken = true"
             />
           </div>
           <div
             v-else-if="form.imageUrl && previewBroken"
-            class="mt-3 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 p-4 flex items-center gap-2.5 text-xs text-gray-500 dark:text-gray-400"
+            class="mt-3 rounded-md border border-dashed border-default p-4 flex items-center gap-2.5 text-xs text-muted"
           >
-            <UIcon name="i-heroicons-photo" class="w-5 h-5 shrink-0" />
-            <span>Image failed to load. Check the URL or replace the file.</span>
+            <UIcon name="i-heroicons-photo" class="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span>{{ t('send.imageFailedLoad') }}</span>
           </div>
         </div>
 
-        <!-- Fan-out callout panel with indented callout styling -->
-        <div class="text-xs text-gray-700 dark:text-gray-300 bg-primary-50/50 dark:bg-primary-950/40 p-4 rounded-xl border border-primary-200/80 dark:border-primary-900/60 space-y-1.5">
-          <div class="flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-100">
-            <UIcon name="i-heroicons-information-circle" class="w-4 h-4 text-primary-600 dark:text-primary-400" />
-            <span>Fan-out Multicast Architecture:</span>
+        <div class="rounded-lg border border-dashed border-default p-4 space-y-1.5">
+          <div class="flex items-center gap-1.5 font-medium text-xs text-toned">
+            <UIcon name="i-heroicons-information-circle" class="w-4 h-4" aria-hidden="true" />
+            <span>{{ t('send.fanoutTitle') }}</span>
           </div>
-          <p class="leading-relaxed">
-            When submitted, a background job is enqueued in BullMQ for each of the
-            <span class="font-bold text-primary-700 dark:text-primary-300 font-mono">{{ form.appIds.length }}</span> selected application(s).
-            Workers automatically batch recipient device tokens into chunks of 500 and multicast via Firebase Cloud Messaging.
+          <p class="leading-relaxed text-xs text-muted">
+            {{ t('send.fanoutDescription', { count: form.appIds.length }) }}
           </p>
         </div>
       </div>

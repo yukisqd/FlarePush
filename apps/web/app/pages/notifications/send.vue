@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import type { AppResponse, CreateNotificationInput, TemplatePublic } from '@flare/shared';
 import { fetchApps } from '../../../src/entities/app';
 import { sendNotification } from '../../../src/entities/notification';
@@ -10,6 +10,7 @@ definePageMeta({
   middleware: ['auth'],
 });
 
+const route = useRoute();
 const { t } = useI18n();
 
 const apps = ref<AppResponse[]>([]);
@@ -19,6 +20,8 @@ const isSubmitting = ref(false);
 const errorMessage = ref('');
 const successNotificationId = ref<string | null>(null);
 const successSendAt = ref<string | null>(null);
+
+const initialTemplateId = computed(() => (route.query.templateId as string) || undefined);
 
 const loadApps = async () => {
   try {
@@ -60,11 +63,11 @@ onMounted(() => {
 
 <template>
   <div class="space-y-8 max-w-7xl mx-auto">
-    <div class="pb-2 border-b border-gray-100 dark:border-gray-800/80">
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+    <div class="pb-2 border-b border-default">
+      <h1 class="text-2xl font-semibold tracking-tight text-highlighted [text-wrap:balance]">
         {{ t('send.composeTitle') }}
       </h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+      <p class="text-sm text-muted mt-1">
         {{ t('send.composeSubtitle') }}
       </p>
     </div>
@@ -72,18 +75,20 @@ onMounted(() => {
     <!-- Success Feedback Banner -->
     <div
       v-if="successNotificationId"
-      class="p-5 rounded-xl bg-emerald-50 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-100 border border-emerald-200 dark:border-emerald-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs"
+      role="status"
+      aria-live="polite"
+      class="p-5 rounded-xl bg-success/10 text-success border border-success/25 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
     >
       <div class="flex items-center gap-3.5">
-        <UIcon name="i-heroicons-check-circle" class="w-6 h-6 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+        <UIcon name="i-heroicons-check-circle" class="w-6 h-6 text-success flex-shrink-0" aria-hidden="true" />
         <div>
           <p
             data-testid="dispatch-success"
-            class="text-sm font-semibold tracking-tight text-emerald-950 dark:text-emerald-100"
+            class="text-sm font-semibold tracking-tight text-success"
           >
             {{ successSendAt ? t('send.successScheduled') : t('send.successQueued') }}
           </p>
-          <p class="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5">
+          <p class="text-xs text-success mt-0.5">
             <template v-if="successSendAt">
               {{ t('send.successScheduledHint', { id: successNotificationId, sendAt: successSendAt }) }}
             </template>
@@ -98,7 +103,7 @@ onMounted(() => {
           to="/notifications"
           size="sm"
           color="success"
-          variant="solid"
+          variant="subtle"
           class="font-medium"
         >
           {{ t('send.viewHistory') }}
@@ -117,13 +122,15 @@ onMounted(() => {
     <!-- Error Alert -->
     <div
       v-if="errorMessage"
-      class="p-4 rounded-xl bg-red-50 text-red-900 dark:bg-red-950/60 dark:text-red-100 border border-red-200 dark:border-red-800 text-sm font-medium"
+      role="alert"
+      aria-live="polite"
+      class="p-4 rounded-xl bg-error/10 text-error border border-error/25 text-sm font-medium"
     >
       {{ errorMessage }}
     </div>
 
     <!-- Loading Apps State -->
-    <div v-if="isLoadingApps" class="p-12 text-center text-sm text-gray-500 animate-pulse">
+    <div v-if="isLoadingApps" class="p-12 text-center text-sm text-muted animate-pulse">
       {{ t('send.loadingApps') }}
     </div>
 
@@ -132,6 +139,7 @@ onMounted(() => {
       v-else
       :apps="apps"
       :templates="templates"
+      :initial-template-id="initialTemplateId"
       :loading="isSubmitting"
       @submit="handleSend"
     />

@@ -139,7 +139,9 @@ const handleSubmit = async () => {
       <form @submit.prevent="handleSubmit" class="space-y-5">
         <div
           v-if="errorMessage"
-          class="p-4 text-sm text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-400 rounded-xl border border-red-200 dark:border-red-900 font-medium"
+          role="alert"
+          aria-live="polite"
+          class="p-4 text-sm bg-error/10 text-error rounded-lg border border-error/25 font-medium"
         >
           {{ errorMessage }}
         </div>
@@ -165,7 +167,8 @@ const handleSubmit = async () => {
               <input
                 type="file"
                 accept=".json,application/json"
-                class="block w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 dark:file:bg-primary-950 dark:file:text-primary-300 cursor-pointer transition-colors"
+                :aria-label="t('apps.serviceAccountLabel')"
+                class="block w-full text-xs text-muted file:mr-4 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/15 cursor-pointer transition-colors"
                 @change="handleFileUpload"
               />
             </div>
@@ -173,7 +176,7 @@ const handleSubmit = async () => {
             <UTextarea
               v-model="form.serviceAccountJson"
               :rows="6"
-              placeholder='{ "type": "service_account", "project_id": "...", "private_key": "...", "client_email": "..." }'
+              placeholder='{ "type": "service_account", "project_id": "…", "private_key": "…", "client_email": "…" }'
               class="font-mono text-xs"
               :disabled="isSubmitting"
               required
@@ -182,24 +185,24 @@ const handleSubmit = async () => {
 
           <div
             v-if="detectedProjectId"
-            class="text-xs text-gray-600 dark:text-gray-300 bg-gray-50/80 dark:bg-gray-800/50 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 flex items-center gap-2"
+            class="text-xs text-toned bg-muted p-3.5 rounded-xl border border-default flex items-center gap-2"
           >
             <span>{{ t('apps.detectedProject') }}</span>
-            <span class="font-mono font-bold text-primary-600 dark:text-primary-400">
+            <span class="font-mono font-semibold text-primary">
               {{ detectedProjectId }}
             </span>
           </div>
         </template>
 
         <template v-else>
-          <div class="text-xs text-gray-500 dark:text-gray-400 space-y-1.5 p-3.5 rounded-xl bg-gray-50/60 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800">
+          <div class="text-xs text-muted space-y-1.5 p-3.5 rounded-xl bg-muted border border-default">
             <p>
               {{ t('apps.projectIdPrefix') }}
-              <span class="font-mono font-semibold text-gray-800 dark:text-gray-200">
+              <span class="font-mono font-semibold text-toned">
                 {{ appToEdit?.firebaseProjectId }}
               </span>
             </p>
-            <p class="text-gray-400">
+            <p class="text-dimmed">
               {{ t('apps.credentialsNote') }}
             </p>
           </div>
@@ -215,14 +218,14 @@ const handleSubmit = async () => {
           :disabled="isSubmitting"
           @click="handleClose"
         >
-          Cancel
+          {{ t('common.cancel') }}
         </UButton>
         <UButton
           color="primary"
           :loading="isSubmitting"
           @click="handleSubmit"
         >
-          {{ isEdit ? 'Save Changes' : 'Register Project' }}
+          {{ isEdit ? t('common.saveChanges') : t('apps.registerProject') }}
         </UButton>
       </div>
     </template>

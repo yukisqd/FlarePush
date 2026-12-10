@@ -18,13 +18,19 @@
     "none": "None",
     "yes": "Yes",
     "no": "No",
-    "other": "Other"
+    "other": "Other",
+    "skipToContent": "Skip to content",
+    "addKey": "Add Key",
+    "details": "Details",
+    "remove": "Remove",
+    "saveChanges": "Save Changes"
   },
   "nav": {
     "dashboard": "Dashboard",
     "apps": "Apps",
     "sendPush": "Send Push",
     "templates": "Templates",
+    "images": "Images",
     "history": "History",
     "devices": "Devices"
   },
@@ -43,6 +49,12 @@
     "generic": "An unexpected error occurred.",
     "backHome": "Back to dashboard"
   },
+  "manageImages": {
+    "actions": {
+      "failed": "Action failed",
+      "syncFailed": "Sync failed"
+    }
+  },
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Overview of your push infrastructure",
@@ -52,7 +64,8 @@
     "viewAllHistory": "View all history",
     "noSends": "No notifications sent yet",
     "noSendsHint": "Send your first notification to see it here.",
-    "quickSend": "Send a notification"
+    "quickSend": "Send a notification",
+    "totalSends": "Notifications sent"
   },
   "apps": {
     "title": "Firebase Applications",
@@ -80,12 +93,17 @@
     "detectedProject": "Detected Project ID:",
     "projectIdPrefix": "Project ID:",
     "credentialsNote": "(Credentials are securely encrypted at rest and cannot be viewed in browser.)",
-    "saveFailed": "Failed to save application"
+    "saveFailed": "Failed to save application",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "registerProject": "Register Project"
   },
   "devices": {
     "title": "Device Tokens",
     "subtitle": "Registered device tokens per application. Raw tokens are masked for security.",
     "register": "Register Device",
+    "emptyDevices": "No devices registered for this application.",
+    "deleteAria": "Delete device {token}",
     "selectedApplication": "Selected Application",
     "platformFilter": "Platform Filter",
     "allPlatforms": "All Platforms",
@@ -156,7 +174,52 @@
     "saveChanges": "Save Changes",
     "fixErrors": "Please fix the highlighted fields.",
     "saveFailed": "Failed to save template",
-    "customData": "Custom Data (Optional)"
+    "customData": "Custom Data (Optional)",
+    "deleteAria": "Delete template {name}",
+    "editAria": "Edit template {name}",
+    "loadAria": "Load template {name} into composer"
+  },
+  "images": {
+    "title": "Image Library",
+    "subtitle": "Everything in the bucket. Pin one to keep it forever, or give it a deadline.",
+    "pinAria": "Pin image {key}",
+    "unpinAria": "Unpin image {key}",
+    "deleteAria": "Delete image {key}",
+    "setExpiryAria": "Set expiry for image {key}",
+    "sync": "Adopt bucket objects",
+    "syncing": "Adopting…",
+    "syncResult": "Adopted {imported} of {total} objects",
+    "empty": "No images yet. Upload one from the composer, or adopt what is already in the bucket.",
+    "loadError": "Could not load images",
+    "loadLibraryFailed": "Failed to load library",
+    "expiresNever": "Kept forever",
+    "expiresInHours": "Expires in {hours} h",
+    "expired": "Deadline passed",
+    "pinned": "Pinned",
+    "pin": "Keep forever",
+    "unpin": "Unpin",
+    "setExpiry": "Set expiry",
+    "clearExpiry": "Never delete",
+    "expiryTitle": "When should this image be deleted?",
+    "expiryHelp": "Left on Never, the image stays until you delete it yourself.",
+    "deleteImage": "Delete image",
+    "deleteConfirm": "Delete this image from the bucket? History rows that use it will show a broken image.",
+    "size": "Size",
+    "actionFailed": "Action failed",
+    "filters": {
+      "all": "All",
+      "expiringOnly": "Expiring Soon",
+      "pinnedOnly": "Pinned"
+    },
+    "pinnedNote": "Clearing expiry on a pinned image keeps it pinned forever.",
+    "sort": "Sort",
+    "sortNewest": "Newest",
+    "sortOldest": "Oldest",
+    "sortSizeDesc": "Largest Size",
+    "sortSizeAsc": "Smallest Size",
+    "prev": "Prev",
+    "next": "Next",
+    "page": "Page {current} of {total}"
   },
   "send": {
     "title": "Compose Notification",
@@ -217,7 +280,7 @@
     "titleHint": "Keep under 50 characters for best display on mobile screens.",
     "bodyHint": "The main body text displayed when the push alert is received.",
     "titlePlaceholder": "e.g. Flash Sale Alert! ⚡",
-    "bodyPlaceholder": "Write your push notification message...",
+    "bodyPlaceholder": "Write your push notification message…",
     "imageHelp": "Upload PNG/JPG/WEBP (max 1MB) or paste a public HTTPS image URL.",
     "chooseImage": "Choose image",
     "imageUrlPlaceholder": "https://example.com/images/banner.jpg",
@@ -232,17 +295,34 @@
     "viewHistory": "View History",
     "refresh": "Refresh",
     "sendNotification": "Send Notification",
-    "loadingApps": "Loading registered applications...",
+    "loadingApps": "Loading registered applications…",
     "sendFailed": "Failed to send notification",
     "devicePreview": "Device Notification Preview",
     "customData": "Custom Data (Optional)",
+    "customDataHint": "Arbitrary key-value strings delivered silently in the FCM data packet.",
     "topicSelectPlaceholder": "Choose a topic",
     "dataKeySelectPlaceholder": "Choose a key",
-    "noDataEntries": "No custom payload keys added. Use \"Add Key\" to attach data parameters."
+    "noDataEntries": "No custom payload keys added. Use \"Add Key\" to attach data parameters.",
+    "imageLibrary": "Library",
+    "imageLibraryHelp": "Reuse an image that is already in the bucket.",
+    "imageExpiry": "Delete image after",
+    "imageExpiryNever": "Never",
+    "imageExpiryOption": "{hours} h",
+    "imageExpiryHelp": "Only for images you upload or pick from the library.",
+    "expiryWarning": "The image was saved, but its expiry could not be set.",
+    "pickerEmpty": "The library is empty.",
+    "scheduleNotification": "Schedule Notification",
+    "dispatchNotification": "Dispatch Notification",
+    "removeDataEntryAria": "Remove data field",
+    "fanoutTitle": "Fan-out Multicast Architecture:",
+    "fanoutDescription": "When submitted, a background job is enqueued in BullMQ for each of the {count} selected application(s). Workers automatically batch recipient device tokens into chunks of 500 and multicast via Firebase Cloud Messaging.",
+    "imageFailedLoad": "Image failed to load. Check the URL or replace the file."
   },
   "history": {
     "title": "Notification History",
     "subtitle": "Every send, its targets and delivery outcome.",
+    "appCount": "{count} app(s)",
+    "emptyNotifications": "No notifications dispatched yet.",
     "notification": "Notification",
     "targets": "Targets",
     "stats": "Delivery",

@@ -23,66 +23,65 @@ const formattedDate = computed(() =>
 
 <template>
   <UCard
-    class="shadow-xs hover:shadow-md transition-all duration-200 border border-gray-200/80 dark:border-gray-800/80 rounded-xl"
+    class="transition-shadow duration-150 hover:ring-accented"
+    :ui="{ header: 'px-4 py-3 sm:px-4', body: 'px-4 py-4 sm:px-4 sm:py-4', footer: 'px-2 py-2 sm:px-2' }"
   >
     <template #header>
-      <div class="flex items-center justify-between px-6 py-4">
-        <div class="flex items-center gap-2.5">
-          <div class="flex items-center justify-center shrink-0 p-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-500">
-            <UIcon name="i-heroicons-fire" class="w-5 h-5" />
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <div class="flex items-center justify-center shrink-0 size-7 rounded-md bg-primary/10 text-primary">
+            <UIcon name="i-heroicons-squares-2x2" class="w-4 h-4" aria-hidden="true" />
           </div>
-          <h3 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
+          <h2 class="truncate text-sm font-semibold text-highlighted">
             {{ app.name }}
-          </h3>
+          </h2>
         </div>
-        <UBadge
-          :color="app.isActive ? 'success' : 'neutral'"
-          variant="subtle"
-          size="sm"
-          class="font-medium"
-        >
+        <span class="flex shrink-0 items-center gap-1.5 text-xs" :class="app.isActive ? 'text-success' : 'text-muted'">
+          <span class="size-1.5 rounded-full" :class="app.isActive ? 'bg-success' : 'bg-(--ui-text-dimmed)'" aria-hidden="true" />
           {{ app.isActive ? t('app.card.active') : t('app.card.inactive') }}
-        </UBadge>
+        </span>
       </div>
     </template>
 
-    <div class="space-y-4 p-6">
+    <div class="space-y-3">
       <div>
-        <label class="text-xs font-medium text-gray-500 dark:text-gray-400 block mb-1.5">
+        <p class="text-xs text-muted mb-1">
           {{ t('app.card.projectId') }}
-        </label>
-        <div class="px-2.5 py-1.5 rounded-md bg-gray-50 dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 text-xs font-mono text-gray-800 dark:text-gray-200 truncate select-all">
+        </p>
+        <div class="rounded-md bg-muted px-2.5 py-1.5 text-xs font-mono text-toned truncate select-all">
           {{ app.firebaseProjectId }}
         </div>
       </div>
 
-      <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 pt-3 border-t border-gray-100 dark:border-gray-800/80">
+      <div class="flex items-center justify-between text-xs text-muted">
         <span>{{ t('app.card.registered') }}</span>
-        <span class="font-mono text-gray-600 dark:text-gray-300">{{ formattedDate }}</span>
+        <span class="font-mono tabular-nums text-toned">{{ formattedDate }}</span>
       </div>
     </div>
 
     <template #footer>
-      <div class="flex items-center justify-between gap-2 px-6 py-4">
+      <div class="flex items-center justify-between gap-2">
         <UButton
           size="xs"
-          :color="app.isActive ? 'error' : 'success'"
-          variant="soft"
+          :color="app.isActive ? 'neutral' : 'primary'"
+          :variant="app.isActive ? 'ghost' : 'soft'"
           :loading="loading"
+          class="text-xs"
           @click="emit('toggle-status', app)"
         >
-          {{ app.isActive ? 'Deactivate' : 'Activate' }}
+          {{ app.isActive ? t('apps.deactivate') : t('apps.activate') }}
         </UButton>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1">
           <UButton
             size="xs"
             color="neutral"
             variant="ghost"
             icon="i-heroicons-pencil-square"
+            class="text-xs"
             @click="emit('edit', app)"
           >
-            Edit
+            {{ t('common.edit') }}
           </UButton>
           <UButton
             size="xs"

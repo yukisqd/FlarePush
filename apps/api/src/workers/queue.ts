@@ -37,6 +37,15 @@ export function buildPushJobId(
 }
 
 /**
+ * `image_<id>`. The `_` separator is the same rule as `buildPushJobId` and for
+ * the same reason: BullMQ only tolerates `:` inside a custom job id that has
+ * exactly three segments, so a colon would silently break `job.remove()`.
+ */
+export function buildImageCleanupJobId(imageId: string): string {
+  return `image_${imageId}`;
+}
+
+/**
  * Redis connection string for this process's queue.
  *
  * Environment-aware: tests resolve REDIS_URL_TEST (or db 1) and dev/prod use

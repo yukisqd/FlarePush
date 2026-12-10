@@ -143,12 +143,14 @@ const handleSubmit = async () => {
       <form class="space-y-5" @submit.prevent="handleSubmit">
         <div
           v-if="errorMessage"
-          class="p-4 text-sm text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-400 rounded-xl border border-red-200 dark:border-red-900 font-medium"
+          role="alert"
+          aria-live="polite"
+          class="p-4 text-sm bg-error/10 text-error rounded-lg border border-error/25 font-medium"
         >
           {{ errorMessage }}
         </div>
 
-        <UFormField :label="t('templates.name')" name="name" required :error="fieldErrors.name">
+        <UFormField :label="t('templates.name')" name="name" required :error="fieldErrors.name || undefined">
           <UInput
             v-model="form.name"
             :placeholder="t('templates.namePlaceholder')"
@@ -159,7 +161,7 @@ const handleSubmit = async () => {
           />
         </UFormField>
 
-        <UFormField :label="t('templates.title_')" name="title" required :error="fieldErrors.title">
+        <UFormField :label="t('templates.title_')" name="title" required :error="fieldErrors.title || undefined">
           <UInput
             v-model="form.title"
             :placeholder="t('templates.titlePlaceholder')"
@@ -170,7 +172,7 @@ const handleSubmit = async () => {
           />
         </UFormField>
 
-        <UFormField :label="t('templates.body')" name="body" required :error="fieldErrors.body">
+        <UFormField :label="t('templates.body')" name="body" required :error="fieldErrors.body || undefined">
           <UTextarea
             v-model="form.body"
             :rows="4"
@@ -186,7 +188,7 @@ const handleSubmit = async () => {
           :label="t('templates.imageUrl')"
           name="imageUrl"
           :help="t('templates.imageHelp')"
-          :error="fieldErrors.imageUrl"
+          :error="fieldErrors.imageUrl || undefined"
         >
           <UInput
             v-model="form.imageUrl"
@@ -199,7 +201,7 @@ const handleSubmit = async () => {
 
         <div>
           <div class="flex items-center justify-between mb-2">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">
+            <span class="text-sm font-medium text-toned">
               {{ t('templates.customData') }}
             </span>
             <UButton
@@ -235,6 +237,7 @@ const handleSubmit = async () => {
                 variant="ghost"
                 icon="i-heroicons-trash"
                 size="sm"
+                :aria-label="t('send.removeDataEntryAria')"
                 @click="removeDataEntry(index)"
               />
             </div>
