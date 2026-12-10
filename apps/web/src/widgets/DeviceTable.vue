@@ -52,7 +52,7 @@ const formatDate = (dateStr: string) =>
 </script>
 
 <template>
-  <div class="border border-gray-200/80 dark:border-gray-800/80 rounded-2xl overflow-hidden bg-white dark:bg-gray-900 shadow-xs">
+  <div class="border border-default rounded-xl overflow-hidden bg-elevated">
     <UTable
       :data="devices"
       :columns="columns"
@@ -60,7 +60,7 @@ const formatDate = (dateStr: string) =>
     >
       <template #maskedToken-cell="{ row }">
         <div class="py-1">
-          <code class="px-2.5 py-1.5 rounded-md bg-gray-50 dark:bg-gray-800 text-xs font-mono text-gray-800 dark:text-gray-200 border border-gray-200/60 dark:border-gray-700/60 select-all">
+          <code class="px-2.5 py-1.5 rounded-md bg-muted text-xs font-mono text-toned border border-default select-all">
             <span data-testid="device-token-cell">{{ row.original.maskedToken }}</span>
           </code>
         </div>
@@ -80,7 +80,7 @@ const formatDate = (dateStr: string) =>
       </template>
 
       <template #lastSeen-cell="{ row }">
-        <span class="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-400 whitespace-nowrap block py-1">
+        <span class="text-xs font-mono tabular-nums text-muted whitespace-nowrap block py-1">
           {{ formatDate(row.original.lastSeen) }}
         </span>
       </template>
@@ -92,7 +92,7 @@ const formatDate = (dateStr: string) =>
             color="error"
             variant="ghost"
             icon="i-heroicons-trash"
-            class="hover:bg-red-50 dark:hover:bg-red-950/40"
+            class="hover:bg-error/10"
             :aria-label="t('devices.deleteAria', { token: row.original.maskedToken })"
             @click="emit('delete', row.original)"
           >
@@ -102,7 +102,7 @@ const formatDate = (dateStr: string) =>
       </template>
 
       <template #empty>
-        <div class="flex flex-col items-center justify-center gap-2 py-10 text-sm text-gray-500 dark:text-gray-400">
+        <div class="flex flex-col items-center justify-center gap-2 py-10 text-sm text-muted">
           <UIcon name="i-heroicons-device-phone-mobile" class="w-6 h-6" aria-hidden="true" />
           <span>{{ t('devices.emptyDevices') }}</span>
         </div>

@@ -92,12 +92,12 @@ onMounted(() => {
 
 <template>
   <div class="space-y-8 max-w-7xl mx-auto">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-default">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white [text-wrap:balance]">
+        <h1 class="text-2xl font-semibold tracking-tight text-highlighted [text-wrap:balance]">
           {{ t('history.title') }}
         </h1>
-        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        <p class="text-sm text-muted mt-1">
           {{ t('history.subtitle') }}
         </p>
       </div>
@@ -129,7 +129,7 @@ onMounted(() => {
       v-if="errorMessage"
       role="alert"
       aria-live="polite"
-      class="p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm"
+      class="p-4 rounded-xl bg-error/10 text-error border border-error/25 text-sm"
     >
       {{ errorMessage }}
     </div>
@@ -152,7 +152,7 @@ onMounted(() => {
     <!-- Cancel Confirmation Modal -->
     <UModal v-model:open="isCancelModalOpen" :title="t('common.cancel')">
       <template #body>
-        <p class="text-sm text-gray-600 dark:text-gray-300">
+        <p class="text-sm text-toned">
           {{ itemToCancel ? t('history.cancelConfirm', { title: itemToCancel.title }) : '' }}
         </p>
       </template>

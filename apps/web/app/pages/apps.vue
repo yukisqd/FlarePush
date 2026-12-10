@@ -95,12 +95,12 @@ onMounted(() => {
 
 <template>
   <div class="space-y-8">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-default">
       <div>
-        <h1 class="text-xl font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2] [text-wrap:balance]">
+        <h1 class="text-xl font-semibold text-highlighted [text-wrap:balance]">
           {{ t('apps.title') }}
         </h1>
-        <p class="text-xs text-[#71717B] dark:text-[#A3A3A3] mt-1">
+        <p class="text-xs text-muted mt-1">
           {{ t('apps.subtitle') }}
         </p>
       </div>
@@ -109,7 +109,7 @@ onMounted(() => {
         icon="i-heroicons-plus"
         color="primary"
         size="md"
-        class="uppercase text-xs font-bold tracking-wider"
+        class="text-xs font-semibold"
         @click="handleCreate"
       >
         {{ t('apps.add') }}
@@ -121,40 +121,40 @@ onMounted(() => {
       v-if="errorMessage"
       role="alert"
       aria-live="polite"
-      class="p-4 bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900"
+      class="p-4 bg-error/10 text-error border border-error/25"
     >
       {{ errorMessage }}
     </div>
 
     <!-- Loading State -->
     <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <UCard v-for="i in 3" :key="i" class="animate-pulse border border-[#D4D4DB] dark:border-[#2A2B2C]">
-        <div class="h-4 bg-gray-200 dark:bg-gray-700 w-1/2 mb-4"></div>
-        <div class="h-3 bg-gray-100 dark:bg-gray-800 w-3/4 mb-2"></div>
-        <div class="h-3 bg-gray-100 dark:bg-gray-800 w-1/4"></div>
+      <UCard v-for="i in 3" :key="i" class="animate-pulse">
+        <div class="h-4 bg-accented w-1/2 mb-4"></div>
+        <div class="h-3 bg-accented w-3/4 mb-2"></div>
+        <div class="h-3 bg-accented w-1/4"></div>
       </UCard>
     </div>
 
     <!-- Empty State -->
     <div
       v-else-if="apps.length === 0"
-      class="text-center py-16 px-6 border-2 border-dashed border-[#D4D4DB] dark:border-[#2A2B2C] bg-[#EDEDF5]/50 dark:bg-[#161718]/50"
+      class="text-center py-16 px-6 border-2 border-dashed border-default bg-muted"
     >
-      <div class="w-12 h-12 mx-auto mb-4 bg-[#0000F2] text-white flex items-center justify-center">
+      <div class="w-12 h-12 mx-auto mb-4 bg-primary text-white flex items-center justify-center">
         <UIcon name="i-heroicons-squares-plus" class="w-6 h-6" aria-hidden="true" />
       </div>
-      <h2 class="text-sm font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
+      <h2 class="text-sm font-semibold text-highlighted">
         {{ t('apps.empty') }}
       </h2>
-      <p class="text-xs text-[#71717B] dark:text-[#A3A3A3] max-w-sm mx-auto mt-1.5 mb-6">
+      <p class="text-xs text-muted max-w-sm mx-auto mt-1.5 mb-6">
         {{ t('apps.emptyHint') }}
       </p>
       <UButton
         icon="i-heroicons-plus"
         color="primary"
-        variant="solid"
+        variant="subtle"
         size="md"
-        class="uppercase text-xs font-bold tracking-wider"
+        class="text-xs font-semibold"
         @click="handleCreate"
       >
         {{ t('apps.add') }}
@@ -184,7 +184,7 @@ onMounted(() => {
     <!-- Delete Confirmation Modal -->
     <UModal v-model:open="isDeleteModalOpen" :title="t('common.delete')">
       <template #body>
-        <p class="text-sm text-gray-600 dark:text-gray-300">
+        <p class="text-sm text-toned">
           {{ appToDelete ? t('apps.confirmDelete', { name: appToDelete.name }) : '' }}
         </p>
       </template>

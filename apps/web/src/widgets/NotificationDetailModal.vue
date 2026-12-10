@@ -101,9 +101,9 @@ watch(
         <div class="flex items-center gap-2">
           <UBadge
             :color="statusBadge(notification.status).color"
-            variant="solid"
-            size="xs"
-            class="flex items-center gap-1 uppercase text-[10px] font-bold tracking-widest px-2 py-0.5"
+            variant="subtle"
+            size="sm"
+            class="flex items-center gap-1 text-xs font-semibold px-2 py-0.5"
           >
             <UIcon :name="statusBadge(notification.status).icon" class="w-3 h-3" aria-hidden="true" />
             <span>{{ statusBadge(notification.status).label }}</span>
@@ -111,11 +111,11 @@ watch(
         </div>
 
         <!-- Message Summary -->
-        <div class="p-4 bg-[#EDEDF5] dark:bg-[#161718] border border-[#D4D4DB] dark:border-[#2A2B2C] space-y-1.5">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
+        <div class="p-4 bg-muted border border-default space-y-1.5">
+          <h3 class="text-xs font-semibold text-highlighted">
             {{ notification.title }}
           </h3>
-          <p class="text-xs text-[#71717B] dark:text-[#A3A3A3] leading-relaxed">
+          <p class="text-xs text-muted leading-relaxed">
             {{ notification.body }}
           </p>
           <div v-if="notification.imageUrl" class="pt-2 space-y-2">
@@ -125,17 +125,17 @@ watch(
               :alt="t('history.imageAlt')"
               width="400"
               height="176"
-              class="w-full max-h-44 object-cover border border-[#D4D4DB] dark:border-[#2A2B2C] bg-[#EDEDF5] dark:bg-[#1F2022]"
+              class="w-full max-h-44 object-cover border border-default bg-muted"
               loading="lazy"
               @error="imageBroken = true"
             />
-            <div class="flex items-center gap-1 text-[11px] text-[#71717B] dark:text-[#A3A3A3]">
-              <span class="font-bold uppercase tracking-wider text-[10px]">{{ t('history.imageLabel') }}</span>
+            <div class="flex items-center gap-1 text-xs text-muted">
+              <span class="font-semibold text-xs">{{ t('history.imageLabel') }}</span>
               <a
                 :href="notification.imageUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-[#0000F2] dark:text-[#4545FF] hover:underline truncate inline-block max-w-sm font-mono"
+                class="text-primary hover:underline truncate inline-block max-w-sm font-mono"
               >
                 {{ notification.imageUrl }}
               </a>
@@ -145,7 +145,7 @@ watch(
 
         <!-- Delivery Targets (P3-C: all devices vs topic) -->
         <div v-if="notification.targets?.length">
-          <h3 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
+          <h3 class="text-xs font-semibold text-muted mb-3">
             {{ t('history.deliveryTargets') }}
           </h3>
           <div class="flex flex-wrap gap-2">
@@ -154,7 +154,7 @@ watch(
               :key="target.appId"
               :color="target.topic ? 'primary' : 'neutral'"
               variant="soft"
-              size="xs"
+              size="sm"
               class="font-medium"
             >
               {{ appNameFor(target.appId) }}
@@ -175,47 +175,47 @@ watch(
 
         <!-- Per-App Delivery Results -->
         <div>
-          <h3 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
+          <h3 class="text-xs font-semibold text-muted mb-3">
             {{ t('history.deliveryResults') }}
           </h3>
 
           <div
             v-if="notification.deliveries.length === 0"
-            class="p-6 rounded-xl border border-dashed border-gray-200 dark:border-gray-800 text-center text-xs text-gray-500 bg-gray-50/40 dark:bg-gray-900/20"
+            class="p-6 rounded-xl border border-dashed border-default text-center text-xs text-muted bg-muted"
           >
             {{ t('history.deliveryPending') }}
           </div>
 
           <!-- Indented Delivery List -->
-          <div v-else class="space-y-3.5 pl-3 border-l-2 border-primary-500/40">
+          <div v-else class="space-y-3.5 pl-3 border-l-2 border-primary/40">
             <div
               v-for="delivery in notification.deliveries"
               :key="delivery.id"
-              class="p-4 rounded-xl border border-gray-200/80 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs space-y-2.5"
+              class="p-4 rounded-xl border border-default bg-elevated space-y-2.5"
             >
               <div class="flex items-center justify-between">
                 <div>
-                  <span class="text-xs font-semibold text-gray-900 dark:text-white">
+                  <span class="text-xs font-semibold text-highlighted">
                     {{ delivery.appName || t('history.appFallback') }}
                   </span>
-                  <span v-if="topicForApp(delivery.appId)" class="text-[11px] font-mono ml-2 text-primary-600 dark:text-primary-400">
+                  <span v-if="topicForApp(delivery.appId)" class="text-xs font-mono ml-2 text-primary">
                     {{ t('history.targets') }}: {{ topicForApp(delivery.appId) }}
                   </span>
-                  <span v-else class="text-[11px] ml-2 text-gray-500">
+                  <span v-else class="text-xs ml-2 text-muted">
                     {{ t('history.allDevices') }}
                   </span>
-                  <span v-if="delivery.firebaseProjectId" class="text-[11px] text-gray-500 font-mono ml-2">
+                  <span v-if="delivery.firebaseProjectId" class="text-xs text-muted font-mono ml-2">
                     ({{ delivery.firebaseProjectId }})
                   </span>
                 </div>
 
                 <div class="flex items-center gap-3 text-xs font-mono tabular-nums">
-                  <span class="text-green-600 dark:text-green-400 font-semibold">
+                  <span class="text-success font-semibold">
                     <span aria-hidden="true">✓ </span>{{ t('history.sent', { count: delivery.successCount }) }}
                   </span>
                   <span
                     v-if="delivery.failureCount > 0"
-                    class="text-red-500 font-semibold"
+                    class="text-error font-semibold"
                   >
                     <span aria-hidden="true">✗ </span>{{ t('history.failedCount', { count: delivery.failureCount }) }}
                   </span>
@@ -225,9 +225,9 @@ watch(
               <!-- Sanitized error details: code/message/masked token only -->
               <div
                 v-if="delivery.error"
-                class="mt-2.5 p-3 bg-red-50/60 dark:bg-red-950/40 rounded-lg border border-red-200/80 dark:border-red-900/60 text-xs text-red-600 dark:text-red-400 max-h-36 overflow-y-auto"
+                class="mt-2.5 p-3 bg-error/10 rounded-lg border border-error/25 text-xs text-error max-h-36 overflow-y-auto"
               >
-                <ul class="space-y-1.5 font-mono text-[11px] leading-relaxed">
+                <ul class="space-y-1.5 font-mono text-xs leading-relaxed">
                   <li
                     v-for="(failure, idx) in sanitizeFailures(delivery.error)"
                     :key="idx"
@@ -249,7 +249,7 @@ watch(
       <div class="flex justify-end w-full">
         <UButton
           color="neutral"
-          variant="solid"
+          variant="subtle"
           size="sm"
           class="px-4 font-medium"
           @click="emit('update:modelValue', false)"

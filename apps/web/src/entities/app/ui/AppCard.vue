@@ -23,65 +23,62 @@ const formattedDate = computed(() =>
 
 <template>
   <UCard
-    class="hermes-shadow hover:border-[#0000F2] dark:hover:border-[#4545FF] transition-colors duration-150 border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718]"
+    class="transition-shadow duration-150 hover:ring-accented"
+    :ui="{ header: 'px-4 py-3 sm:px-4', body: 'px-4 py-4 sm:px-4 sm:py-4', footer: 'px-2 py-2 sm:px-2' }"
   >
     <template #header>
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#D4D4DB] dark:border-[#2A2B2C]">
-        <div class="flex items-center gap-2.5">
-          <div class="flex items-center justify-center shrink-0 w-7 h-7 bg-[#0000F2] text-white">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <div class="flex items-center justify-center shrink-0 size-7 rounded-md bg-primary/10 text-primary">
             <UIcon name="i-heroicons-squares-2x2" class="w-4 h-4" aria-hidden="true" />
           </div>
-          <h2 class="text-sm font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
+          <h2 class="truncate text-sm font-semibold text-highlighted">
             {{ app.name }}
           </h2>
         </div>
-        <UBadge
-          :color="app.isActive ? 'primary' : 'neutral'"
-          variant="solid"
-          size="sm"
-          class="uppercase text-[10px] font-bold tracking-widest px-2 py-0.5"
-        >
+        <span class="flex shrink-0 items-center gap-1.5 text-xs" :class="app.isActive ? 'text-success' : 'text-muted'">
+          <span class="size-1.5 rounded-full" :class="app.isActive ? 'bg-success' : 'bg-(--ui-text-dimmed)'" aria-hidden="true" />
           {{ app.isActive ? t('app.card.active') : t('app.card.inactive') }}
-        </UBadge>
+        </span>
       </div>
     </template>
 
-    <div class="space-y-4 p-5">
+    <div class="space-y-3">
       <div>
-        <label class="text-[11px] font-bold uppercase tracking-wider text-[#71717B] dark:text-[#A3A3A3] block mb-1.5">
+        <p class="text-xs text-muted mb-1">
           {{ t('app.card.projectId') }}
-        </label>
-        <div class="px-2.5 py-1.5 bg-[#EDEDF5] dark:bg-[#1F2022] border border-[#D4D4DB] dark:border-[#2A2B2C] text-xs font-mono text-[#10101C] dark:text-[#F2F2F2] truncate select-all">
+        </p>
+        <div class="rounded-md bg-muted px-2.5 py-1.5 text-xs font-mono text-toned truncate select-all">
           {{ app.firebaseProjectId }}
         </div>
       </div>
 
-      <div class="flex items-center justify-between text-xs text-[#71717B] dark:text-[#A3A3A3] pt-3 border-t border-[#D4D4DB] dark:border-[#2A2B2C]">
-        <span class="uppercase tracking-wider text-[11px] font-medium">{{ t('app.card.registered') }}</span>
-        <span class="font-mono tabular-nums text-[#10101C] dark:text-[#F2F2F2]">{{ formattedDate }}</span>
+      <div class="flex items-center justify-between text-xs text-muted">
+        <span>{{ t('app.card.registered') }}</span>
+        <span class="font-mono tabular-nums text-toned">{{ formattedDate }}</span>
       </div>
     </div>
 
     <template #footer>
-      <div class="flex items-center justify-between gap-2 px-5 py-3 border-t border-[#D4D4DB] dark:border-[#2A2B2C] bg-[#EDEDF5]/40 dark:bg-[#1F2022]/40">
+      <div class="flex items-center justify-between gap-2">
         <UButton
           size="xs"
-          :color="app.isActive ? 'error' : 'primary'"
-          variant="outline"
+          :color="app.isActive ? 'neutral' : 'primary'"
+          :variant="app.isActive ? 'ghost' : 'soft'"
           :loading="loading"
-          class="uppercase text-[11px] font-bold tracking-wider"
+          class="text-xs"
           @click="emit('toggle-status', app)"
         >
           {{ app.isActive ? t('apps.deactivate') : t('apps.activate') }}
         </UButton>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1">
           <UButton
             size="xs"
             color="neutral"
             variant="ghost"
             icon="i-heroicons-pencil-square"
-            class="uppercase text-[11px] font-bold tracking-wider"
+            class="text-xs"
             @click="emit('edit', app)"
           >
             {{ t('common.edit') }}

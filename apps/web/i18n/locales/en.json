@@ -64,7 +64,8 @@
     "viewAllHistory": "View all history",
     "noSends": "No notifications sent yet",
     "noSendsHint": "Send your first notification to see it here.",
-    "quickSend": "Send a notification"
+    "quickSend": "Send a notification",
+    "totalSends": "Notifications sent"
   },
   "apps": {
     "title": "Firebase Applications",

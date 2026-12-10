@@ -187,12 +187,12 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-8 max-w-7xl mx-auto">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-default">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white [text-wrap:balance]">
+        <h1 class="text-2xl font-semibold tracking-tight text-highlighted [text-wrap:balance]">
           {{ t('devices.title') }}
         </h1>
-        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        <p class="text-sm text-muted mt-1">
           {{ t('devices.subtitle') }}
         </p>
       </div>
@@ -213,15 +213,15 @@ onMounted(async () => {
       v-if="errorMessage"
       role="alert"
       aria-live="polite"
-      class="p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm"
+      class="p-4 rounded-xl bg-error/10 text-error border border-error/25 text-sm"
     >
       {{ errorMessage }}
     </div>
 
     <!-- App Filter and Controls -->
-    <div v-if="apps.length > 0" class="flex flex-wrap items-center gap-5 bg-gray-50/80 dark:bg-gray-900/60 p-5 rounded-xl border border-gray-200/80 dark:border-gray-800">
+    <div v-if="apps.length > 0" class="flex flex-wrap items-center gap-5 bg-muted p-5 rounded-xl border border-default">
       <div class="w-72">
-        <label for="devices-app-select" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
+        <label for="devices-app-select" class="block text-xs font-medium text-muted mb-1.5">
           {{ t('devices.selectedApplication') }}
         </label>
         <USelectMenu
@@ -237,7 +237,7 @@ onMounted(async () => {
       </div>
 
       <div class="w-48">
-        <label for="devices-platform-select" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
+        <label for="devices-platform-select" class="block text-xs font-medium text-muted mb-1.5">
           {{ t('devices.platformFilter') }}
         </label>
         <USelectMenu
@@ -250,23 +250,23 @@ onMounted(async () => {
         />
       </div>
 
-      <div class="sm:ml-auto self-end text-xs text-gray-500 dark:text-gray-400 pb-2 font-medium">
-        {{ t('devices.totalTokens') }}: <span class="font-bold text-gray-900 dark:text-white font-mono tabular-nums">{{ totalDevices }}</span>
+      <div class="sm:ml-auto self-end text-xs text-muted pb-2 font-medium">
+        {{ t('devices.totalTokens') }}: <span class="font-semibold text-highlighted font-mono tabular-nums">{{ totalDevices }}</span>
       </div>
     </div>
 
     <!-- Empty apps state -->
     <div
       v-if="apps.length === 0 && !isLoading"
-      class="text-center py-16 px-6 border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-2xl bg-gray-50/50 dark:bg-gray-900/30"
+      class="text-center py-16 px-6 border-2 border-dashed border-default rounded-xl bg-muted"
     >
-      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-primary-50 dark:bg-primary-950/50 text-primary-500 flex items-center justify-center">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
         <UIcon name="i-heroicons-device-phone-mobile" class="w-8 h-8" aria-hidden="true" />
       </div>
-      <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+      <h2 class="text-lg font-semibold text-highlighted">
         {{ t('devices.noAppsTitle') }}
       </h2>
-      <p class="text-sm text-gray-500 dark:text-gray-400 max-w-sm mx-auto mt-1.5 mb-6">
+      <p class="text-sm text-muted max-w-sm mx-auto mt-1.5 mb-6">
         {{ t('devices.noAppsHint') }}
       </p>
       <UButton to="/apps" color="primary" size="md">
@@ -287,7 +287,7 @@ onMounted(async () => {
         v-if="totalDevices > pageSize"
         class="flex items-center justify-between mt-4 px-1"
       >
-        <p class="text-xs text-gray-500 dark:text-gray-400 font-mono tabular-nums">
+        <p class="text-xs text-muted font-mono tabular-nums">
           {{ t('devices.showing', { from: rangeStart, to: rangeEnd, total: totalDevices }) }}
         </p>
         <div class="flex items-center gap-2">
@@ -301,7 +301,7 @@ onMounted(async () => {
           >
             {{ t('devices.prev') }}
           </UButton>
-          <span class="text-xs text-gray-500 dark:text-gray-400 font-mono tabular-nums">
+          <span class="text-xs text-muted font-mono tabular-nums">
             {{ t('devices.page', { current: currentPage + 1, total: pageCount }) }}
           </span>
           <UButton
@@ -329,7 +329,7 @@ onMounted(async () => {
             v-if="modalError"
             role="alert"
             aria-live="polite"
-            class="p-3 text-sm text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-400 rounded-lg border border-red-200 dark:border-red-900"
+            class="p-3 text-sm bg-error/10 text-error rounded-lg border border-error/25"
           >
             {{ modalError }}
           </div>
@@ -378,7 +378,7 @@ onMounted(async () => {
     <!-- Delete Confirmation Modal -->
     <UModal v-model:open="isDeleteModalOpen" :title="t('common.delete')">
       <template #body>
-        <p class="text-sm text-gray-600 dark:text-gray-300">
+        <p class="text-sm text-toned">
           {{ deviceToDelete ? t('devices.confirmDelete', { token: deviceToDelete.maskedToken }) : '' }}
         </p>
       </template>

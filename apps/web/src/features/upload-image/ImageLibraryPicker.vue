@@ -69,19 +69,19 @@ const selectImage = (img: ImagePublic) => {
           <UButton icon="i-lucide-x" color="neutral" variant="ghost" size="sm" :aria-label="t('common.close')" @click="isOpen = false" />
         </div>
 
-        <p class="text-sm text-gray-500 dark:text-gray-400">
+        <p class="text-sm text-muted">
           {{ $t('send.imageLibraryHelp') }}
         </p>
 
-        <div v-if="loading" class="py-12 text-center text-sm text-gray-500">
+        <div v-if="loading" class="py-12 text-center text-sm text-muted">
           {{ $t('common.loading') }}
         </div>
 
-        <div v-else-if="error" role="alert" aria-live="polite" class="py-6 text-center text-sm text-red-500">
+        <div v-else-if="error" role="alert" aria-live="polite" class="py-6 text-center text-sm text-error">
           {{ error }}
         </div>
 
-        <div v-else-if="images.length === 0" class="py-12 text-center text-sm text-gray-500" data-testid="image-picker-empty">
+        <div v-else-if="images.length === 0" class="py-12 text-center text-sm text-muted" data-testid="image-picker-empty">
           {{ $t('send.pickerEmpty') }}
         </div>
 
@@ -90,11 +90,11 @@ const selectImage = (img: ImagePublic) => {
             v-for="img in images"
             :key="img.id"
             type="button"
-            class="group relative border rounded-lg overflow-hidden cursor-pointer hover:border-primary-500 bg-gray-50 dark:bg-gray-800 text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            class="group relative border rounded-lg overflow-hidden cursor-pointer hover:border-primary bg-muted text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             data-testid="image-picker-tile"
             @click="selectImage(img)"
           >
-            <div class="aspect-video w-full bg-gray-100 dark:bg-gray-900 flex items-center justify-center overflow-hidden">
+            <div class="aspect-video w-full bg-muted flex items-center justify-center overflow-hidden">
               <img
                 :src="img.url"
                 :alt="img.key"
@@ -104,9 +104,9 @@ const selectImage = (img: ImagePublic) => {
                 class="object-cover w-full h-full group-hover:scale-105 transition-transform"
               />
             </div>
-            <div class="p-2 text-xs truncate bg-white dark:bg-gray-800">
+            <div class="p-2 text-xs truncate bg-elevated">
               <div class="font-medium truncate">{{ img.key }}</div>
-              <div class="text-gray-400 dark:text-gray-500 text-[10px]">{{ formatExpiry(img) }}</div>
+              <div class="text-dimmed text-xs">{{ formatExpiry(img) }}</div>
             </div>
           </button>
         </div>

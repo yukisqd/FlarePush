@@ -116,7 +116,7 @@ const formatUtcDate = (dateStr: string) => {
 </script>
 
 <template>
-  <div class="border border-gray-200/80 dark:border-gray-800/80 rounded-2xl overflow-hidden bg-white dark:bg-gray-900 shadow-xs">
+  <div class="surface overflow-hidden">
     <UTable
       :data="notifications"
       :columns="columns"
@@ -131,26 +131,26 @@ const formatUtcDate = (dateStr: string) => {
             alt=""
             width="44"
             height="44"
-            class="w-11 h-11 object-cover border border-[#D4D4DB] dark:border-[#2A2B2C] bg-[#EDEDF5] dark:bg-[#1F2022]"
+            class="size-9 rounded-md object-cover ring-1 ring-default bg-muted"
             loading="lazy"
             @error="($event.target as HTMLImageElement).style.display = 'none'"
           />
           <div
             v-else
-            class="w-11 h-11 border border-dashed border-[#D4D4DB] dark:border-[#2A2B2C] flex items-center justify-center text-[#71717B] dark:text-[#A3A3A3]"
+            class="size-9 rounded-md bg-muted flex items-center justify-center text-dimmed"
           >
-            <UIcon name="i-heroicons-photo" class="w-5 h-5" aria-hidden="true" />
+            <UIcon name="i-heroicons-photo" class="size-4" aria-hidden="true" />
           </div>
         </div>
       </template>
 
       <!-- Title & Body -->
       <template #title-cell="{ row }">
-        <div class="space-y-1 pr-6 max-w-sm py-1">
-          <div class="font-bold text-xs uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2] leading-snug truncate">
+        <div class="space-y-1 pr-4 min-w-48 max-w-sm py-1 whitespace-normal">
+          <div class="font-medium text-sm text-highlighted leading-snug truncate">
             {{ row.original.title }}
           </div>
-          <div class="text-xs text-[#71717B] dark:text-[#A3A3A3] leading-relaxed line-clamp-2">
+          <div class="text-xs text-muted leading-relaxed line-clamp-2">
             {{ row.original.body }}
           </div>
         </div>
@@ -161,9 +161,9 @@ const formatUtcDate = (dateStr: string) => {
         <div class="py-1">
           <UBadge
             :color="getStatusBadge(row.original.status).color"
-            variant="solid"
+            variant="subtle"
             size="sm"
-            class="flex items-center gap-1.5 w-fit uppercase text-[10px] font-bold tracking-widest px-2 py-0.5"
+            class="flex items-center gap-1.5 w-fit text-xs font-semibold px-2 py-0.5"
             data-testid="history-status-badge"
             :data-status="row.original.status"
           >
@@ -181,7 +181,7 @@ const formatUtcDate = (dateStr: string) => {
             :key="app.id"
             :color="app.topic ? 'primary' : 'neutral'"
             variant="soft"
-            size="xs"
+            size="sm"
             class="font-medium px-2 py-0.5"
             :title="app.topic ? `FCM topic: ${app.topic}` : 'All stored device tokens'"
           >
@@ -200,7 +200,7 @@ const formatUtcDate = (dateStr: string) => {
               </span>
             </span>
           </UBadge>
-          <span v-if="!row.original.targetApps?.length" class="text-xs text-gray-400 font-mono tabular-nums">
+          <span v-if="!row.original.targetApps?.length" class="text-xs text-dimmed font-mono tabular-nums">
             {{ t('history.appCount', { count: row.original.targetAppIds?.length || 0 }) }}
           </span>
         </div>
@@ -209,13 +209,13 @@ const formatUtcDate = (dateStr: string) => {
       <!-- Delivery Stats -->
       <template #stats-cell="{ row }">
         <div class="flex items-center gap-3 text-xs font-mono tabular-nums py-1">
-          <span class="inline-flex items-center gap-1.5 text-green-600 dark:text-green-400 font-semibold bg-green-50/70 dark:bg-green-950/40 px-2 py-1 rounded-md">
+          <span class="inline-flex items-center gap-1.5 text-success font-semibold bg-success/10 px-2 py-1 rounded-md">
             <UIcon name="i-heroicons-arrow-up-right" class="w-3.5 h-3.5" aria-hidden="true" />
             {{ row.original.totalSuccess || 0 }}
           </span>
           <span
             v-if="(row.original.totalFailure || 0) > 0"
-            class="inline-flex items-center gap-1.5 text-red-500 font-semibold bg-red-50/70 dark:bg-red-950/40 px-2 py-1 rounded-md"
+            class="inline-flex items-center gap-1.5 text-error font-semibold bg-error/10 px-2 py-1 rounded-md"
           >
             <UIcon name="i-heroicons-arrow-down-right" class="w-3.5 h-3.5" aria-hidden="true" />
             {{ row.original.totalFailure }}
@@ -225,14 +225,14 @@ const formatUtcDate = (dateStr: string) => {
 
       <!-- Created At -->
       <template #createdAt-cell="{ row }">
-        <span class="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-400 whitespace-nowrap block py-1">
+        <span class="text-xs font-mono tabular-nums text-muted whitespace-nowrap block py-1">
           {{ formatDate(row.original.createdAt) }}
         </span>
         <span
           v-if="row.original.sendAt"
-          class="text-[11px] font-mono tabular-nums text-primary-600 dark:text-primary-400 whitespace-nowrap block"
+          class="text-xs font-mono tabular-nums text-primary whitespace-nowrap block"
         >
-          <span data-testid="history-send-at"><span aria-hidden="true">⏰ </span>{{ formatUtcDate(row.original.sendAt) }}</span>
+          <span data-testid="history-send-at"><UIcon name="i-heroicons-clock" class="mr-1 size-3 align-[-2px]" aria-hidden="true" />{{ formatUtcDate(row.original.sendAt) }}</span>
         </span>
       </template>
 
@@ -259,7 +259,7 @@ const formatUtcDate = (dateStr: string) => {
             color="neutral"
             variant="ghost"
             icon="i-heroicons-chart-bar"
-            class="font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
+            class="font-medium hover:bg-muted"
             data-testid="history-view-detail"
             :aria-label="t('common.details')"
             @click="emit('view-detail', row.original)"
@@ -270,7 +270,7 @@ const formatUtcDate = (dateStr: string) => {
       </template>
 
       <template #empty>
-        <div class="flex flex-col items-center justify-center gap-2 py-10 text-sm text-gray-500 dark:text-gray-400">
+        <div class="flex flex-col items-center justify-center gap-2 py-10 text-sm text-muted">
           <UIcon name="i-heroicons-paper-airplane" class="w-6 h-6" aria-hidden="true" />
           <span>{{ t('history.emptyNotifications') }}</span>
         </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { AppResponse } from '@flare/shared';
 
 const { t } = useI18n();
@@ -15,6 +15,17 @@ const emit = defineEmits<{
 }>();
 
 const activeApps = computed(() => props.apps.filter((a) => a.isActive));
+
+// Client-side filter so long app lists stay usable. Selection is unaffected:
+// hidden apps keep their checked state.
+const query = ref('');
+const visibleApps = computed(() => {
+  const q = query.value.trim().toLowerCase();
+  if (!q) return props.apps;
+  return props.apps.filter(
+    (a) => a.name.toLowerCase().includes(q) || a.firebaseProjectId.toLowerCase().includes(q)
+  );
+});
 
 const isAllSelected = computed(
   () =>
@@ -48,12 +59,13 @@ const deselectAll = () => {
 <template>
   <div class="space-y-4">
     <!-- Header Toolbar with divider -->
-    <div class="flex items-center justify-between pb-3 border-b border-[#D4D4DB] dark:border-[#2A2B2C]">
+    <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <label class="block text-xs font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
-          {{ t('send.targetApplications') }} <span class="text-red-500">*</span>
-        </label>
-        <p class="text-[11px] text-[#71717B] dark:text-[#A3A3A3] mt-0.5">
+        <p class="block text-sm font-semibold text-highlighted">
+          {{ t('send.targetApplications') }} <span class="text-error" aria-hidden="true">*</span>
+          <span v-if="modelValue.length" class="ml-2 font-mono text-xs font-normal text-primary tabular-nums">{{ modelValue.length }}/{{ activeApps.length }}</span>
+        </p>
+        <p class="text-xs text-muted mt-0.5">
           {{ t('send.targetHint') }}
         </p>
       </div>
@@ -63,18 +75,18 @@ const deselectAll = () => {
           size="xs"
           color="primary"
           variant="ghost"
-          class="uppercase text-[11px] font-bold tracking-wider"
+          class="text-xs"
           :disabled="disabled || activeApps.length === 0 || isAllSelected"
           @click="selectAll"
         >
           {{ t('send.selectAll') }}
         </UButton>
-        <span class="text-[#D4D4DB] dark:text-[#2A2B2C] text-xs" aria-hidden="true">|</span>
+        <span class="h-3 w-px bg-accented" aria-hidden="true" />
         <UButton
           size="xs"
           color="neutral"
           variant="ghost"
-          class="uppercase text-[11px] font-bold tracking-wider"
+          class="text-xs"
           :disabled="disabled || modelValue.length === 0"
           @click="deselectAll"
         >
@@ -86,24 +98,29 @@ const deselectAll = () => {
     <!-- Empty State -->
     <div
       v-if="apps.length === 0"
-      class="p-6 border border-dashed border-[#D4D4DB] dark:border-[#2A2B2C] text-center text-xs uppercase tracking-wider text-[#71717B] bg-[#EDEDF5]/50 dark:bg-[#161718]/50"
+      class="rounded-lg border border-dashed border-default p-6 text-center text-sm text-muted"
     >
       {{ t('send.noApps') }}
     </div>
 
-    <!-- App Cards Grid with Sharp Selection -->
-    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <UInput
+      v-if="apps.length > 6"
+      v-model="query"
+      icon="i-heroicons-magnifying-glass"
+      size="sm"
+      :placeholder="`${t('common.search')}…`"
+      :aria-label="t('common.search')"
+      class="w-full"
+    />
+
+    <!-- App grid: capped height, scrolls past ~4 rows -->
+    <div v-if="apps.length > 0" class="-mx-1 max-h-80 overflow-y-auto px-1 py-1">
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
       <label
-        v-for="app in apps"
+        v-for="app in visibleApps"
         :key="app.id"
-        class="group relative flex items-center p-3 border transition-colors duration-150 select-none"
-        :class="[
-          !app.isActive || disabled
-            ? 'opacity-40 bg-[#EDEDF5] dark:bg-[#161718] border-[#D4D4DB] dark:border-[#2A2B2C] cursor-not-allowed'
-            : modelValue.includes(app.id)
-            ? 'border-[#0000F2] dark:border-[#4545FF] bg-[#0000F2]/10 dark:bg-[#4545FF]/10 ring-1 ring-[#0000F2] dark:ring-[#4545FF] cursor-pointer'
-            : 'border-[#D4D4DB] dark:border-[#2A2B2C] hover:border-[#0000F2] dark:hover:border-[#4545FF] bg-white dark:bg-[#161718] cursor-pointer',
-        ]"
+        class="group relative flex items-center rounded-lg border px-3 py-2.5 transition-colors duration-150 select-none"
+        :class="[ !app.isActive || disabled ? 'opacity-40 bg-muted border-default cursor-not-allowed' : modelValue.includes(app.id) ? 'border-primary/60 bg-primary/10 cursor-pointer' : 'border-default hover:border-accented bg-elevated cursor-pointer', ]"
       >
         <div class="flex items-center h-5 mr-3">
           <UCheckbox
@@ -118,17 +135,13 @@ const deselectAll = () => {
 
         <div class="flex-1 min-w-0">
           <p
-            class="text-xs font-bold uppercase tracking-wider truncate transition-colors"
-            :class="[
-              modelValue.includes(app.id)
-                ? 'text-[#0000F2] dark:text-[#4545FF]'
-                : 'text-[#10101C] dark:text-[#F2F2F2]'
-            ]"
+            class="text-sm font-medium truncate transition-colors"
+            :class="[ modelValue.includes(app.id) ? 'text-primary' : 'text-highlighted' ]"
           >
             {{ app.name }}
           </p>
           <p
-            class="text-[11px] font-mono truncate mt-0.5 text-[#71717B] dark:text-[#A3A3A3]"
+            class="text-xs font-mono truncate mt-0.5 text-muted"
           >
             {{ app.firebaseProjectId }}
           </p>
@@ -137,22 +150,24 @@ const deselectAll = () => {
         <UBadge
           v-if="!app.isActive"
           color="neutral"
-          variant="solid"
-          size="xs"
-          class="ml-2 uppercase text-[9px] font-bold tracking-widest px-1.5 py-0.5"
+          variant="subtle"
+          size="sm"
+          class="ml-2"
         >
           {{ t('send.inactiveApp') }}
         </UBadge>
       </label>
+    </div>
+    <p v-if="visibleApps.length === 0" class="py-6 text-center text-sm text-muted">{{ t('common.none') }}</p>
     </div>
 
     <p
       v-if="modelValue.length === 0 && activeApps.length > 0"
       role="status"
       aria-live="polite"
-      class="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 font-semibold uppercase tracking-wider text-[11px]"
+      class="flex items-center gap-1.5 text-xs text-warning"
     >
-      <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4" aria-hidden="true" />
+      <UIcon name="i-heroicons-exclamation-triangle" class="size-4" aria-hidden="true" />
       {{ t('send.needOneApp') }}
     </p>
   </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { fetchApps } from '../../src/entities/app';
 import { fetchNotifications, fetchNotificationDetail, type NotificationDetail } from '../../src/entities/notification';
 import { HistoryTable, NotificationDetailModal } from '../../src/widgets';
@@ -55,112 +55,94 @@ const handleViewDetail = async (item: any) => {
 onMounted(() => {
   loadDashboardData();
 });
+
+const quickActions = computed(() => [
+  { label: t('dashboard.quickSend'), icon: 'i-heroicons-paper-airplane', to: '/notifications/send' },
+  { label: t('nav.devices'), icon: 'i-heroicons-device-phone-mobile', to: '/devices' },
+  { label: t('nav.templates'), icon: 'i-heroicons-document-duplicate', to: '/templates' },
+]);
 </script>
 
 <template>
-  <div class="space-y-10 max-w-7xl mx-auto">
+  <div class="space-y-8">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-100 dark:border-gray-800/80">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white [text-wrap:balance]">
+        <h1 class="text-2xl font-semibold tracking-tight text-highlighted [text-wrap:balance]">
           {{ t('dashboard.title') }}
         </h1>
-        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        <p class="mt-1 text-sm text-muted">
           {{ t('dashboard.subtitle') }}
         </p>
       </div>
 
-      <div class="flex items-center gap-2.5">
-        <UButton
-          to="/apps"
-          color="neutral"
-          variant="ghost"
-          icon="i-heroicons-squares-plus"
-          size="md"
-        >
+      <div class="flex items-center gap-2">
+        <UButton to="/apps" color="neutral" variant="outline" icon="i-heroicons-squares-plus">
           {{ t('nav.apps') }}
         </UButton>
-        <UButton
-          to="/notifications/send"
-          color="primary"
-          icon="i-heroicons-paper-airplane"
-          size="md"
-        >
+        <UButton to="/notifications/send" color="primary" icon="i-heroicons-paper-airplane">
           {{ t('nav.sendPush') }}
         </UButton>
       </div>
     </div>
 
-    <!-- Stats Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-      <UCard class="hermes-shadow hover:border-[#0000F2] dark:hover:border-[#4545FF] transition-colors border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718] p-5">
-        <div class="flex items-center gap-4">
-          <div class="flex items-center justify-center shrink-0 w-11 h-11 bg-[#0000F2] text-white">
-            <UIcon name="i-heroicons-squares-2x2" class="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717B] dark:text-[#A3A3A3]">{{ t('dashboard.totalApps') }}</p>
-            <p class="text-2xl font-bold tracking-tight text-[#10101C] dark:text-[#F2F2F2] mt-0.5 font-mono tabular-nums">
-              {{ totalApps }}
-            </p>
-            <p class="text-[10px] font-bold uppercase tracking-widest text-[#0000F2] dark:text-[#4545FF] mt-0.5">
-              {{ activeAppsCount }} {{ t('apps.active').toUpperCase() }}
-            </p>
-          </div>
-        </div>
-      </UCard>
+    <!-- KPI strip -->
+    <div class="surface grid grid-cols-1 divide-y divide-default sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <div class="p-5">
+        <p class="flex items-center gap-2 text-sm text-muted">
+          <UIcon name="i-heroicons-squares-2x2" class="size-4" aria-hidden="true" />
+          {{ t('dashboard.totalApps') }}
+        </p>
+        <USkeleton v-if="isLoading" class="mt-3 h-8 w-16" />
+        <p v-else class="mt-2 font-mono text-3xl font-semibold tracking-tight text-highlighted tabular-nums">
+          {{ totalApps }}
+        </p>
+        <p class="mt-1 flex items-center gap-1.5 text-xs text-muted">
+          <span class="size-1.5 rounded-full bg-success" aria-hidden="true" />
+          {{ activeAppsCount }} {{ t('apps.active').toLowerCase() }}
+        </p>
+      </div>
 
-      <UCard class="hermes-shadow hover:border-[#0000F2] dark:hover:border-[#4545FF] transition-colors border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718] p-5">
-        <div class="flex items-center gap-4">
-          <div class="flex items-center justify-center shrink-0 w-11 h-11 bg-[#0000F2] text-white">
-            <UIcon name="i-heroicons-paper-airplane" class="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717B] dark:text-[#A3A3A3]">{{ t('dashboard.totalDevices') }}</p>
-            <p class="text-2xl font-bold tracking-tight text-[#10101C] dark:text-[#F2F2F2] mt-0.5 font-mono tabular-nums">
-              {{ totalNotifications }}
-            </p>
-            <p class="text-[10px] font-bold uppercase tracking-wider text-[#71717B] dark:text-[#A3A3A3] mt-0.5">{{ t('dashboard.quickSend') }}</p>
-          </div>
-        </div>
-      </UCard>
+      <div class="p-5">
+        <p class="flex items-center gap-2 text-sm text-muted">
+          <UIcon name="i-heroicons-paper-airplane" class="size-4" aria-hidden="true" />
+          {{ t('dashboard.totalSends') }}
+        </p>
+        <USkeleton v-if="isLoading" class="mt-3 h-8 w-16" />
+        <p v-else class="mt-2 font-mono text-3xl font-semibold tracking-tight text-highlighted tabular-nums">
+          {{ totalNotifications }}
+        </p>
+        <NuxtLink to="/notifications" class="mt-1 inline-flex text-xs text-primary hover:underline">
+          {{ t('dashboard.viewAllHistory') }} &rarr;
+        </NuxtLink>
+      </div>
 
-      <UCard class="hermes-shadow hover:border-[#0000F2] dark:hover:border-[#4545FF] transition-colors border border-[#D4D4DB] dark:border-[#2A2B2C] bg-white dark:bg-[#161718] p-5">
-        <div class="flex items-center gap-4">
-          <div class="flex items-center justify-center shrink-0 w-11 h-11 bg-[#0000F2] text-white">
-            <UIcon name="i-heroicons-device-phone-mobile" class="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717B] dark:text-[#A3A3A3]">{{ t('devices.title') }}</p>
-            <p class="text-xl font-bold uppercase tracking-tight text-[#10101C] dark:text-[#F2F2F2] mt-0.5">
-              {{ t('devices.platform') }}
-            </p>
-            <NuxtLink to="/devices" class="text-[10px] uppercase font-bold tracking-wider text-[#0000F2] hover:text-[#000091] dark:text-[#4545FF] hover:underline mt-0.5 block">
-              {{ t('devices.title') }} &rarr;
-            </NuxtLink>
-          </div>
-        </div>
-      </UCard>
+      <div class="flex flex-col gap-1 p-3">
+        <NuxtLink
+          v-for="action in quickActions"
+          :key="action.to"
+          :to="action.to"
+          class="group flex items-center gap-3 rounded-md px-2 py-2 text-sm text-toned transition-colors hover:bg-muted hover:text-highlighted"
+        >
+          <UIcon :name="action.icon" class="size-4 text-muted group-hover:text-primary" aria-hidden="true" />
+          <span class="flex-1">{{ action.label }}</span>
+          <UIcon name="i-heroicons-arrow-up-right" class="size-3.5 text-dimmed opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
+        </NuxtLink>
+      </div>
     </div>
 
-    <!-- Recent Activity Section with Distinct Header & Spacing -->
-    <div class="space-y-4 pt-2">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-1 border-b border-[#D4D4DB] dark:border-[#2A2B2C]">
-        <div>
-          <h2 class="text-base font-bold uppercase tracking-wider text-[#10101C] dark:text-[#F2F2F2]">
-            {{ t('dashboard.recentSends') }}
-          </h2>
-          <p class="text-xs text-[#71717B] dark:text-[#A3A3A3] mt-0.5">
-            {{ t('dashboard.subtitle') }}
-          </p>
-        </div>
+    <!-- Recent activity -->
+    <section class="space-y-3" aria-labelledby="recent-sends-heading">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="recent-sends-heading" class="text-sm font-semibold text-highlighted">
+          {{ t('dashboard.recentSends') }}
+        </h2>
         <UButton
           to="/notifications"
-          color="primary"
-          variant="ghost"
+          color="neutral"
+          variant="link"
           size="sm"
           trailing-icon="i-heroicons-arrow-right"
-          class="uppercase text-xs font-bold tracking-wider self-start sm:self-auto"
         >
           {{ t('dashboard.viewAllHistory') }}
         </UButton>
@@ -171,9 +153,8 @@ onMounted(() => {
         :loading="isLoading"
         @view-detail="handleViewDetail"
       />
-    </div>
+    </section>
 
-    <!-- Detail Modal -->
     <NotificationDetailModal
       v-model="isDetailOpen"
       :notification="selectedNotification"

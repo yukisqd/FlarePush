@@ -372,21 +372,21 @@ const handleSubmit = () => {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
     <!-- Left column: Composition Form -->
-    <div class="md:col-span-7 space-y-6">
+    <div class="lg:col-span-8 space-y-6">
       <form @submit.prevent="handleSubmit" class="space-y-6">
         <div
           v-if="formError"
           role="alert"
           aria-live="polite"
-          class="p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm font-medium"
+          class="p-4 rounded-xl bg-error/10 text-error border border-error/25 text-sm font-medium"
         >
           {{ formError }}
         </div>
 
         <!-- Target App Selector -->
-        <UCard class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80">
+        <UCard>
           <AppSelector
             v-model="form.appIds"
             :apps="apps"
@@ -395,14 +395,14 @@ const handleSubmit = () => {
 
           <div
             v-if="form.appIds.length > 0"
-            class="mt-5 pt-5 border-t border-gray-200/80 dark:border-gray-800/80 space-y-4"
+            class="mt-5 pt-5 border-t border-default space-y-4"
           >
             <div class="flex items-start justify-between gap-4">
               <div>
-                <label class="block text-sm font-semibold tracking-tight text-gray-900 dark:text-white">
+                <label class="block text-sm font-semibold tracking-tight text-highlighted">
                   {{ t('send.deliveryMode') }}
                 </label>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                <p class="text-xs text-muted mt-0.5">
                   {{ t('send.deliveryModeHint') }}
                 </p>
               </div>
@@ -422,10 +422,10 @@ const handleSubmit = () => {
             <div
               v-for="appId in form.appIds"
               :key="appId"
-              class="rounded-xl border border-gray-200/80 dark:border-gray-800/80 bg-gray-50/60 dark:bg-gray-900/40 p-3.5 space-y-3"
+              class="rounded-xl border border-default bg-muted p-3.5 space-y-3"
             >
               <div class="flex items-center justify-between gap-3">
-                <p class="text-xs font-semibold text-gray-900 dark:text-100 truncate">
+                <p class="text-xs font-semibold text-highlighted dark:text-100 truncate">
                   {{ appName(appId) }}
                 </p>
                 <URadioGroup
@@ -446,7 +446,7 @@ const handleSubmit = () => {
               <UFormField
                 v-if="targetModes[appId] === 'topic'"
                 :name="`topic-${appId}`"
-                :error="topicErrors[appId]"
+                :error="topicErrors[appId] || undefined"
                 :help="t('send.topicLabel')"
               >
                 <div class="space-y-2">
@@ -481,18 +481,18 @@ const handleSubmit = () => {
 
         <!-- Message Details Card -->
         <UCard
-          class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80"
+          
         >
           <template #header>
-            <h2 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
+            <h2 class="text-sm font-semibold text-highlighted">
               {{ t('send.messageContent') }}
             </h2>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            <p class="text-xs text-muted mt-0.5">
               {{ t('send.messageContentHint') }}
             </p>
           </template>
 
-          <div class="space-y-6 p-6 sm:p-7">
+          <div class="space-y-6">
             <UFormField
               v-if="templates && templates.length > 0"
               :label="t('send.loadTemplate')"
@@ -509,7 +509,7 @@ const handleSubmit = () => {
                 :disabled="loading"
               />
             </UFormField>
-            <UFormField :label="t('send.notificationTitle')" name="title" required :help="t('send.titleHint')" :error="fieldErrors.title">
+            <UFormField :label="t('send.notificationTitle')" name="title" required :help="t('send.titleHint')" :error="fieldErrors.title || undefined">
               <UInput
                 v-model="form.title"
                 data-testid="composer-title"
@@ -521,7 +521,7 @@ const handleSubmit = () => {
               />
             </UFormField>
 
-            <UFormField :label="t('send.messageBody')" name="body" required :help="t('send.bodyHint')" :error="fieldErrors.body">
+            <UFormField :label="t('send.messageBody')" name="body" required :help="t('send.bodyHint')" :error="fieldErrors.body || undefined">
               <UTextarea
                 v-model="form.body"
                 data-testid="composer-body"
@@ -538,7 +538,7 @@ const handleSubmit = () => {
               :label="t('send.image')"
               name="imageUrl"
               :help="t('send.imageHelp')"
-              :error="fieldErrors.imageUrl || uploadError || expiryWarning"
+              :error="fieldErrors.imageUrl || uploadError || expiryWarning || undefined"
             >
               <div class="space-y-3">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -607,7 +607,7 @@ const handleSubmit = () => {
 
                 <!-- Expiry selector rendered when imageMode !== 'url' -->
                 <div v-if="imageMode !== 'url'" class="pt-2 space-y-1.5">
-                  <label for="composer-image-expiry" class="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                  <label for="composer-image-expiry" class="block text-xs font-medium text-toned">
                     {{ t('send.imageExpiry') }}
                   </label>
                   <USelect
@@ -620,16 +620,16 @@ const handleSubmit = () => {
                     data-testid="composer-image-expiry"
                     :disabled="loading"
                   />
-                  <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                  <p class="text-xs text-muted">
                     {{ t('send.imageExpiryHelp') }}
                   </p>
                 </div>
 
                 <div
                   v-if="form.imageUrl"
-                  class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700"
+                  class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-muted border border-default"
                 >
-                  <span class="text-[11px] font-mono text-gray-600 dark:text-gray-300 truncate">
+                  <span class="text-xs font-mono text-toned truncate">
                     {{ form.imageUrl }}
                   </span>
                   <UButton
@@ -651,7 +651,7 @@ const handleSubmit = () => {
               :label="t('send.sendAt')"
               name="sendAt"
               :help="t('send.sendAtHint')"
-              :error="fieldErrors.sendAt"
+              :error="fieldErrors.sendAt || undefined"
             >
               <UInput
                 v-model="form.sendAt"
@@ -666,15 +666,15 @@ const handleSubmit = () => {
 
         <!-- Custom Data Key-Value Pairs Card with Indented Sub-panel -->
         <UCard
-          class="shadow-xs rounded-xl border border-gray-200/80 dark:border-gray-800/80"
+          
         >
           <template #header>
             <div class="flex items-center justify-between">
               <div>
-                <h2 class="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
+                <h2 class="text-sm font-semibold text-highlighted">
                   {{ t('send.customData') }}
                 </h2>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                <p class="text-xs text-muted mt-0.5">
                   {{ t('send.customDataHint') }}
                 </p>
               </div>
@@ -690,10 +690,10 @@ const handleSubmit = () => {
             </div>
           </template>
 
-          <div class="p-5 rounded-xl border-l-4 border-primary-500 bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800 ml-1 space-y-3.5">
+          <div class="space-y-3">
             <div
               v-if="form.dataEntries.length === 0"
-              class="text-xs text-gray-500 dark:text-gray-400 text-center py-2"
+              class="text-xs text-muted text-center py-2"
             >
               {{ t('send.noDataEntries') }}
             </div>
@@ -748,9 +748,9 @@ const handleSubmit = () => {
           <UButton
             type="submit"
             color="primary"
-            size="xl"
+            size="lg"
             icon="i-heroicons-paper-airplane"
-            class="px-8 shadow-sm font-semibold"
+            class="px-5"
             data-testid="composer-submit"
             :data-mode="form.sendAt ? 'schedule' : 'immediate'"
             :loading="loading"
@@ -763,36 +763,36 @@ const handleSubmit = () => {
     </div>
 
     <!-- Right column: Live Notification Preview -->
-    <div class="md:col-span-5">
-      <div class="sticky top-24 space-y-5">
+    <div class="lg:col-span-4 lg:self-stretch">
+      <div class="sticky top-6 space-y-4">
         <div class="flex items-center justify-between pb-1">
-          <h2 class="text-sm font-semibold tracking-tight text-gray-800 dark:text-gray-200">
+          <h2 class="text-sm font-semibold tracking-tight text-toned">
             {{ t('send.devicePreview') }}
           </h2>
-          <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('send.livePreview') }}</span>
+          <span class="text-xs text-muted">{{ t('send.livePreview') }}</span>
         </div>
 
-        <div class="border border-[#D4D4DB] dark:border-[#2A2B2C] p-5 bg-white dark:bg-[#161718] hermes-shadow space-y-3.5">
-          <div class="flex items-center justify-between text-xs text-[#71717B] dark:text-[#A3A3A3]">
+        <div class="surface p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-muted">
             <div class="flex items-center gap-2">
-              <div class="flex items-center justify-center shrink-0 w-6 h-6 bg-[#0000F2] text-white">
+              <div class="flex items-center justify-center shrink-0 size-6 rounded-md bg-primary text-inverted">
                 <UIcon name="i-heroicons-bell" class="w-3.5 h-3.5" aria-hidden="true" />
               </div>
-              <span class="font-bold uppercase tracking-wider text-xs text-[#10101C] dark:text-[#F2F2F2]">{{ t('common.appName') }}</span>
+              <span class="font-semibold text-xs text-highlighted">{{ t('common.appName') }}</span>
             </div>
-            <span class="font-mono text-[11px] uppercase tracking-wider text-[#71717B] dark:text-[#A3A3A3]">NOW</span>
+            <span class="font-mono text-xs text-muted">now</span>
           </div>
 
           <div class="space-y-1.5 pt-1">
-            <h3 class="text-sm font-bold tracking-tight text-[#10101C] dark:text-[#F2F2F2] leading-snug break-words">
+            <h3 class="text-sm font-semibold tracking-tight text-highlighted leading-snug break-words">
               {{ form.title || t('send.notificationTitle') }}
             </h3>
-            <p class="text-xs text-[#71717B] dark:text-[#A3A3A3] leading-relaxed break-words whitespace-pre-wrap">
+            <p class="text-xs text-muted leading-relaxed break-words whitespace-pre-wrap">
               {{ form.body || t('send.previewPlaceholder') }}
             </p>
           </div>
 
-          <div v-if="form.imageUrl && !previewBroken" class="mt-3 overflow-hidden border border-[#D4D4DB] dark:border-[#2A2B2C] max-h-48 bg-[#EDEDF5] dark:bg-[#1F2022]">
+          <div v-if="form.imageUrl && !previewBroken" class="mt-3 overflow-hidden rounded-md max-h-48 bg-muted">
             <img
               :src="form.imageUrl"
               :alt="t('history.imageAlt')"
@@ -805,19 +805,19 @@ const handleSubmit = () => {
           </div>
           <div
             v-else-if="form.imageUrl && previewBroken"
-            class="mt-3 border border-dashed border-[#D4D4DB] dark:border-[#2A2B2C] bg-[#EDEDF5] dark:bg-[#1F2022] p-4 flex items-center gap-2.5 text-xs text-[#71717B] dark:text-[#A3A3A3]"
+            class="mt-3 rounded-md border border-dashed border-default p-4 flex items-center gap-2.5 text-xs text-muted"
           >
             <UIcon name="i-heroicons-photo" class="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>{{ t('send.imageFailedLoad') }}</span>
           </div>
         </div>
 
-        <div class="text-xs text-[#10101C] dark:text-[#F2F2F2] bg-[#EDEDF5] dark:bg-[#161718] p-4 border border-[#D4D4DB] dark:border-[#2A2B2C] space-y-1.5">
-          <div class="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[11px] text-[#0000F2] dark:text-[#4545FF]">
+        <div class="rounded-lg border border-dashed border-default p-4 space-y-1.5">
+          <div class="flex items-center gap-1.5 font-medium text-xs text-toned">
             <UIcon name="i-heroicons-information-circle" class="w-4 h-4" aria-hidden="true" />
             <span>{{ t('send.fanoutTitle') }}</span>
           </div>
-          <p class="leading-relaxed text-xs text-[#71717B] dark:text-[#A3A3A3]">
+          <p class="leading-relaxed text-xs text-muted">
             {{ t('send.fanoutDescription', { count: form.appIds.length }) }}
           </p>
         </div>

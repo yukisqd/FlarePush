@@ -163,7 +163,7 @@ const filterItems = computed(() => [
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-100 dark:border-gray-800/80">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-default">
       <div class="flex items-center gap-3 flex-wrap">
         <USelectMenu
           v-model="statusFilter"
@@ -177,7 +177,7 @@ const filterItems = computed(() => [
       </div>
 
       <div class="flex items-center gap-3">
-        <span v-if="syncResult" role="status" aria-live="polite" class="text-xs text-green-600 dark:text-green-400 font-medium">
+        <span v-if="syncResult" role="status" aria-live="polite" class="text-xs text-success font-medium">
           {{ syncResult }}
         </span>
         <UButton
@@ -199,36 +199,36 @@ const filterItems = computed(() => [
       v-if="errorMessage || loadError"
       role="alert"
       aria-live="polite"
-      class="p-4 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-900 text-sm"
+      class="p-4 rounded-xl bg-error/10 text-error border border-error/25 text-sm"
     >
       {{ errorMessage || loadError }}
     </div>
 
     <!-- Loading State -->
     <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      <UCard v-for="i in 4" :key="i" class="animate-pulse rounded-xl border border-gray-200/80 dark:border-gray-800/80">
-        <div class="aspect-video bg-gray-200 dark:bg-gray-700 rounded-lg mb-4"></div>
-        <div class="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2 mb-2"></div>
-        <div class="h-3 bg-gray-100 dark:bg-gray-800 rounded w-3/4"></div>
+      <UCard v-for="i in 4" :key="i" class="animate-pulse">
+        <div class="aspect-video bg-accented rounded-lg mb-4"></div>
+        <div class="h-4 bg-accented rounded w-1/2 mb-2"></div>
+        <div class="h-3 bg-accented rounded w-3/4"></div>
       </UCard>
     </div>
 
     <!-- Empty State -->
     <div
       v-else-if="images.length === 0"
-      class="text-center py-20 px-6 border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-2xl bg-gray-50/50 dark:bg-gray-900/30"
+      class="text-center py-20 px-6 border-2 border-dashed border-default rounded-xl bg-muted"
     >
-      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-primary-50 dark:bg-primary-950/50 text-primary-500 flex items-center justify-center">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
         <UIcon name="i-heroicons-photo" class="w-8 h-8" aria-hidden="true" />
       </div>
-      <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+      <h2 class="text-lg font-semibold text-highlighted">
         {{ t('images.empty') }}
       </h2>
       <div class="mt-6">
         <UButton
           icon="i-heroicons-arrow-path"
           color="primary"
-          variant="solid"
+          variant="subtle"
           size="md"
           :loading="syncing"
           data-testid="images-sync"
@@ -254,8 +254,8 @@ const filterItems = computed(() => [
       </div>
 
       <!-- Pagination Controls -->
-      <div v-if="total > limit" class="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-800/80">
-        <div class="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-400">
+      <div v-if="total > limit" class="flex items-center justify-between pt-4 border-t border-default">
+        <div class="text-xs font-mono tabular-nums text-muted">
           {{ t('images.page', { current: currentPage, total: totalPages }) }}
         </div>
         <div class="flex items-center gap-2">
@@ -285,20 +285,20 @@ const filterItems = computed(() => [
     <UModal v-model:open="expiryModalOpen">
       <template #content>
         <div class="p-6 space-y-4">
-          <h2 class="text-base font-semibold text-gray-900 dark:text-white">
+          <h2 class="text-base font-semibold text-highlighted">
             {{ t('images.expiryTitle') }}
           </h2>
-          <p class="text-xs text-gray-500 dark:text-gray-400">
+          <p class="text-xs text-muted">
             {{ t('images.expiryHelp') }}
           </p>
 
-          <div v-if="expiryTarget?.pinned && expiryChoice === 'never'" class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2">
+          <div v-if="expiryTarget?.pinned && expiryChoice === 'never'" class="p-3 rounded-lg bg-warning/10 text-warning text-xs flex items-start gap-2">
             <UIcon name="i-heroicons-information-circle" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{{ t('images.pinnedNote') }}</span>
           </div>
 
           <div class="space-y-2">
-            <label for="image-expiry-select" class="text-xs font-medium text-gray-700 dark:text-gray-300">
+            <label for="image-expiry-select" class="text-xs font-medium text-toned">
               {{ t('images.setExpiry') }}
             </label>
             <USelect
@@ -314,7 +314,7 @@ const filterItems = computed(() => [
             />
           </div>
 
-          <div class="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+          <div class="flex justify-end gap-3 pt-4 border-t border-default">
             <UButton color="neutral" variant="ghost" size="sm" @click="expiryTarget = null">
               {{ t('common.cancel') }}
             </UButton>
@@ -330,13 +330,13 @@ const filterItems = computed(() => [
     <UModal v-model:open="deleteModalOpen">
       <template #content>
         <div class="p-6 space-y-4">
-          <h2 class="text-base font-semibold text-gray-900 dark:text-white">
+          <h2 class="text-base font-semibold text-highlighted">
             {{ t('images.deleteConfirm') }}
           </h2>
-          <p v-if="deleteTarget" class="text-xs text-gray-500 dark:text-gray-400 font-mono break-all">
+          <p v-if="deleteTarget" class="text-xs text-muted font-mono break-all">
             {{ deleteTarget.key || deleteTarget.id }}
           </p>
-          <div class="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+          <div class="flex justify-end gap-3 pt-4 border-t border-default">
             <UButton color="neutral" variant="ghost" size="sm" @click="deleteTarget = null">
               {{ t('common.cancel') }}
             </UButton>
